@@ -154,7 +154,7 @@ jobs:
           write_pacman_conf() { # $1 = smoothie, to put [smoothie] first (once the local repo exists)
             {
               printf '%s\n' '[options]' 'Architecture = auto' 'SigLevel = Required' \
-                'LocalFileSigLevel = Required' 'ParallelDownloads = 5' ''
+                'LocalFileSigLevel = Optional' 'ParallelDownloads = 5' ''
               if [ "$1" = smoothie ]; then
                 printf '%s\n' '[smoothie]' 'SigLevel = Required' \
                   'Include = /etc/pacman.d/smoothie-mirrorlist' ''
