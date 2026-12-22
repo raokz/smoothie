@@ -1,76 +1,82 @@
 @import "tailwindcss";
 @import "./theme.css";
 
-@property --color-space {
+@property --color-ink {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #0b0909;
+	initial-value: #1c1420;
 }
-@property --color-space-2 {
+@property --color-ink-2 {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #141010;
+	initial-value: #251a2b;
 }
-@property --color-space-3 {
+@property --color-ink-3 {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #1e1716;
+	initial-value: #33243b;
 }
-@property --color-dust {
+@property --color-cream {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #f3e7df;
+	initial-value: #fff6ec;
 }
-@property --color-dust-2 {
+@property --color-cream-2 {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #cdbfb6;
+	initial-value: #ddcfd1;
 }
-@property --color-dust-3 {
+@property --color-cream-3 {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #8f817a;
+	initial-value: #a897a6;
 }
 @property --color-hairline {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: rgb(243 231 223 / 0.12);
+	initial-value: rgb(255 246 236 / 0.12);
 }
-@property --color-sky {
+@property --color-berry {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #f47a4d;
+	initial-value: #ff4d8d;
 }
-@property --color-sky-light {
+@property --color-berry-light {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #ffb08a;
+	initial-value: #ff8fb8;
 }
-@property --color-ground {
+@property --color-mango {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #b9341b;
+	initial-value: #ffb533;
 }
-@property --color-ground-deep {
+@property --color-blueberry {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: #5e1a0e;
+	initial-value: #8b5cff;
+}
+@property --color-berry-deep {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: #4f1d52;
 }
 @property --color-glass {
 	syntax: "<color>";
 	inherits: true;
-	initial-value: rgb(26 20 19 / 0.85);
+	initial-value: rgb(37 26 43 / 0.85);
 }
 
 @layer base {
 	html {
 		-webkit-text-size-adjust: 100%;
-		background: var(--color-space);
+		background: var(--color-ink);
 		color-scheme: dark;
 		transition-property:
-			--color-space, --color-space-2, --color-space-3, --color-dust,
-			--color-dust-2, --color-dust-3, --color-hairline, --color-sky,
-			--color-sky-light, --color-ground, --color-ground-deep, --color-glass;
+			--color-ink, --color-ink-2, --color-ink-3, --color-cream,
+			--color-cream-2, --color-cream-3, --color-hairline, --color-berry,
+			--color-berry-light, --color-mango, --color-blueberry,
+			--color-berry-deep, --color-glass;
 		transition-duration: 150ms;
 		transition-timing-function: ease-out;
 	}
@@ -82,15 +88,15 @@
 	}
 
 	body {
-		@apply bg-space font-text text-dust antialiased;
+		@apply bg-ink font-text text-cream antialiased;
 	}
 
 	::selection {
-		@apply bg-sky text-space;
+		@apply bg-berry text-ink;
 	}
 
 	:focus-visible {
-		@apply outline-2 outline-offset-2 outline-sky;
+		@apply outline-2 outline-offset-2 outline-berry;
 	}
 }
 

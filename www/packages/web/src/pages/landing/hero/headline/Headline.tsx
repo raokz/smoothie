@@ -15,7 +15,7 @@ export function Headline({
 	wordSize?: string;
 	only?: AudienceId;
 }) {
-	const amp = <span className="text-(--word-sky)">&amp;</span>;
+	const amp = <span className="text-(--word-berry)">&amp;</span>;
 	return (
 		<h1
 			className={cn(

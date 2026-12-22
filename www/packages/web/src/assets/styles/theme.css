@@ -3,18 +3,19 @@
 	--font-text: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
 	--font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
-	--color-space: #0b0909;
-	--color-space-2: #141010;
-	--color-space-3: #1e1716;
-	--color-dust: #f3e7df;
-	--color-dust-2: #cdbfb6;
-	--color-dust-3: #8f817a;
-	--color-hairline: rgb(243 231 223 / 0.12);
-	--color-sky: #f47a4d;
-	--color-sky-light: #ffb08a;
-	--color-ground: #b9341b;
-	--color-ground-deep: #5e1a0e;
-	--color-glass: rgb(26 20 19 / 0.85);
+	--color-ink: #1c1420;
+	--color-ink-2: #251a2b;
+	--color-ink-3: #33243b;
+	--color-cream: #fff6ec;
+	--color-cream-2: #ddcfd1;
+	--color-cream-3: #a897a6;
+	--color-hairline: rgb(255 246 236 / 0.12);
+	--color-berry: #ff4d8d;
+	--color-berry-light: #ff8fb8;
+	--color-mango: #ffb533;
+	--color-blueberry: #8b5cff;
+	--color-berry-deep: #4f1d52;
+	--color-glass: rgb(37 26 43 / 0.85);
 
 	--radius-window: 12px;
 	--radius-card: 24px;
@@ -58,18 +59,18 @@
 }
 
 @utility tone-night {
-	--word-ink: var(--color-dust);
-	--word-sky: var(--color-sky);
-	--word-sky-light: var(--color-sky-light);
-	--word-ground: var(--color-ground);
-	--word-rain-head: #fff3ea;
+	--word-ink: var(--color-cream);
+	--word-berry: var(--color-berry);
+	--word-mango: var(--color-mango);
+	--word-blueberry: var(--color-blueberry);
+	--word-rain-head: var(--color-cream);
 }
 
 @utility tone-day {
-	--word-ink: var(--color-space);
-	--word-sky: #fff3ea;
-	--word-sky-light: #ffffff;
-	--word-ground: var(--color-ground-deep);
+	--word-ink: var(--color-ink);
+	--word-berry: var(--color-cream);
+	--word-mango: #ffffff;
+	--word-blueberry: var(--color-berry-deep);
 	--word-rain-head: #ffffff;
 }
 

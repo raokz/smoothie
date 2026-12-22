@@ -255,7 +255,7 @@
       return merge(theme, { accent: role ?? '', colors: { accent: colour, border_glow: `rgba(${r}, ${g}, ${b}, 0.682)` }, palette });
     }
 
-    const DEFAULT_ORIGINAL = { path: '/demo/olympus-mons.jpg', origin: '', name: 'olympus mons', madeFor: ['smoothie'], depth: '/demo/olympus-mons-depth.png' };
+    const DEFAULT_ORIGINAL = { path: '/demo/olympus-mons.jpg', origin: '', name: 'smoothie', madeFor: ['smoothie'], depth: '/demo/olympus-mons-depth.png' };
     let wallOriginal = { ...DEFAULT_ORIGINAL };
     let wallJob = 0;
 

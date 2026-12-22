@@ -40,8 +40,8 @@ export function EngineersWord({ text, reduced, onEntered }: WordProps) {
 		canvas.style.transform = `translateY(${-fontSize * rainAbove}px)`;
 		const rain = createRain(canvas, letters.length, cellWidth, height, {
 			head: cssVar(word, "--word-rain-head"),
-			body: cssVar(word, "--word-sky"),
-			tail: cssVar(word, "--word-ground"),
+			body: cssVar(word, "--word-berry"),
+			tail: cssVar(word, "--word-blueberry"),
 		});
 
 		const typedAt = letters.map((_, i) => 0.15 + i * 0.075 + between(0, 0.035));
@@ -94,7 +94,7 @@ export function EngineersWord({ text, reduced, onEntered }: WordProps) {
 					<span
 						ref={cursorRef}
 						data-blinking={settled || undefined}
-						className="absolute top-[-0.8em] left-0 h-[0.98em] w-[0.085em] rounded-full bg-(--word-sky) data-blinking:animate-blink"
+						className="absolute top-[-0.8em] left-0 h-[0.98em] w-[0.085em] rounded-full bg-(--word-berry) data-blinking:animate-blink"
 					/>
 				</BaselineAnchor>
 				{letters.map((letter, i) => (
@@ -105,7 +105,7 @@ export function EngineersWord({ text, reduced, onEntered }: WordProps) {
 							letterRefs.current[i] = element;
 						}}
 						style={{ opacity: reduced ? 1 : 0 }}
-						className="relative inline-block data-[state=scrambling]:text-(--word-sky)"
+						className="relative inline-block data-[state=scrambling]:text-(--word-berry)"
 					>
 						{letter}
 					</span>

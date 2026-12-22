@@ -23,10 +23,10 @@ export function GamersWord({ text, reduced, onEntered }: WordProps) {
 		}
 		const block = drawing.clientWidth / word.columns;
 		const assembly = createAssembly(canvas, word, block, [
-			cssVar(drawing, "--word-sky"),
-			cssVar(drawing, "--word-sky"),
+			cssVar(drawing, "--word-berry"),
+			cssVar(drawing, "--word-berry"),
 			cssVar(drawing, "--word-ink"),
-			cssVar(drawing, "--word-ground"),
+			cssVar(drawing, "--word-blueberry"),
 		]);
 		return runTimeline(assembly.seconds, assembly.draw, () => {
 			assembly.clear();
@@ -46,7 +46,7 @@ export function GamersWord({ text, reduced, onEntered }: WordProps) {
 			<PixelText
 				ref={drawingRef}
 				word={word}
-				shadow="var(--word-ground)"
+				shadow="var(--word-blueberry)"
 				className="opacity-0 group-data-landed:animate-[land_0.42s_steps(6)_both]"
 			/>
 		</span>

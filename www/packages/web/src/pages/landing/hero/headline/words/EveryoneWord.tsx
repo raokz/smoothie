@@ -6,12 +6,12 @@ import { pixelWord } from "./pixelLetters";
 import type { WordProps } from "./types";
 
 const guises = [
-	"pixel text-[1em] text-(--word-sky)",
+	"pixel text-[1em] text-(--word-berry)",
 	"font-mono text-[0.8em] font-semibold text-(--word-ink)",
-	"font-text text-[0.92em] font-[300] italic text-(--word-sky-light)",
-	"pixel text-[1em] text-(--word-ground)",
-	"font-mono text-[0.8em] font-semibold text-(--word-sky)",
-	"font-text text-[0.92em] font-[800] text-(--word-ground)",
+	"font-text text-[0.92em] font-[300] italic text-(--word-mango)",
+	"pixel text-[1em] text-(--word-blueberry)",
+	"font-mono text-[0.8em] font-semibold text-(--word-berry)",
+	"font-text text-[0.92em] font-[800] text-(--word-blueberry)",
 ];
 const guiseBase =
 	"group absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap leading-[1.1]";
@@ -114,7 +114,7 @@ export function EveryoneWord({ text, reduced, onEntered }: WordProps) {
 					final.style.opacity = pose ? "1" : "0";
 					if (!pose) return;
 					final.style.transform = `translateY(${pose.y}em) scale(${pose.sx}, ${pose.sy})`;
-					final.style.color = pose.lit ? "var(--word-sky)" : "";
+					final.style.color = pose.lit ? "var(--word-berry)" : "";
 				});
 			},
 			onEntered,

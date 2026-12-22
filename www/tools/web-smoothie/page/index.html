@@ -20,27 +20,27 @@
 <style>
   @font-face { font-family: Geist; src: url(fonts/Geist-Medium.otf); font-weight: 500; }
   @font-face { font-family: Geist; src: url(fonts/Geist-Regular.otf); font-weight: 400; }
-  html, body { margin: 0; height: 100%; background: #0b0909; overflow: hidden; overscroll-behavior: none; touch-action: none; }
+  html, body { margin: 0; height: 100%; background: #1c1420; overflow: hidden; overscroll-behavior: none; touch-action: none; }
   #screen { position: fixed; inset: 0; transition: filter .25s ease-out; }
   #pointer { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; display: none; will-change: transform; user-select: none; }
   html.locked, html.locked * { cursor: none !important; user-select: none !important; -moz-user-select: none !important; -webkit-user-drag: none !important; }
-  #veil { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0909;
+  #veil { position: fixed; inset: 0; display: grid; place-items: center; background: #1c1420;
           transition: opacity .7s cubic-bezier(.2, .7, .2, 1); z-index: 2; }
   #veil.gone { opacity: 0; pointer-events: none; }
   #veil .stack { display: grid; justify-items: center; gap: 22px; font-family: Geist, system-ui, sans-serif; }
-  #veil h1 { margin: 0; color: #f0e9e4; font-weight: 500; font-size: clamp(48px, 9vw, 104px); letter-spacing: -.04em; }
-  #veil .line { width: 180px; height: 2px; border-radius: 2px; background: rgba(240, 233, 228, .12); overflow: hidden; }
-  #veil .line i { display: block; height: 100%; width: 100%; background: #ff8a4c; transform-origin: left;
+  #veil h1 { margin: 0; color: #fff6ec; font-weight: 500; font-size: clamp(48px, 9vw, 104px); letter-spacing: -.04em; }
+  #veil .line { width: 180px; height: 2px; border-radius: 2px; background: rgba(255, 246, 236, .12); overflow: hidden; }
+  #veil .line i { display: block; height: 100%; width: 100%; background: #ff4d8d; transform-origin: left;
                   transform: scaleX(0); transition: transform .25s linear; }
-  #veil p { margin: 0; color: rgba(240, 233, 228, .5); font-size: 13px; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
-  #veil button { font: 500 14px Geist, system-ui, sans-serif; color: #0b0909; background: #f0e9e4; border: 0; border-radius: 999px;
+  #veil p { margin: 0; color: rgba(255, 246, 236, .5); font-size: 13px; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+  #veil button { font: 500 14px Geist, system-ui, sans-serif; color: #1c1420; background: #fff6ec; border: 0; border-radius: 999px;
                  padding: 10px 20px; cursor: pointer; display: none; }
   #hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 18px;
-          font: 400 12.5px Geist, system-ui, sans-serif; color: rgba(240, 233, 228, .72); pointer-events: none;
+          font: 400 12.5px Geist, system-ui, sans-serif; color: rgba(255, 246, 236, .72); pointer-events: none;
           padding: 9px 16px; border-radius: 12px; background: rgba(18, 18, 18, .55); backdrop-filter: blur(14px);
           opacity: 0; transition: opacity .8s; z-index: 1; white-space: nowrap; }
   #hint.shown { opacity: 1; }
-  #hint kbd { font: inherit; color: #f0e9e4; padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, .1); margin-right: 5px; }
+  #hint kbd { font: inherit; color: #fff6ec; padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, .1); margin-right: 5px; }
 </style>
 <style id="cursors"></style>
 </head>

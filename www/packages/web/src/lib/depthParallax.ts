@@ -57,20 +57,14 @@ vec2 drawnFrom(vec2 screen, float aspect) {
 export const parallax = {
 	reach: 0.015,
 	edgeRoom: 2.2,
-	stepBackGrowth: 0.06,
 	nudgeSeconds: 1,
 	nudgeSize: 0.6,
 	nudgePeakAt: 1 / 3,
-	settleSeconds: 1.2,
 };
 
 export function nudgedBy(at: number) {
 	const peak = parallax.nudgePeakAt;
 	return (at / peak) ** 2 * ((1 - at) / (1 - peak)) ** 4;
-}
-
-export function settledFrom(at: number) {
-	return (1 - at) ** 3 * (1 + 3 * at);
 }
 
 export type Crop = { origin: [number, number]; size: [number, number] };

@@ -1,10 +1,6 @@
-import desktopUrl from "../assets/images/screens/desktop.webp";
-import lockUrl from "../assets/images/screens/lock.webp";
-import overviewUrl from "../assets/images/screens/overview.webp";
-import settingsUrl from "../assets/images/screens/settings.webp";
 import storeUrl from "../assets/images/screens/store.webp";
 import { introText, site } from "../lib/about";
-import { film } from "../lib/film";
+import { introFilm } from "../lib/intro";
 import { release } from "../lib/release";
 import { everything } from "../pages/landing/sections/index/everything";
 
@@ -51,28 +47,22 @@ export function structuredData() {
 				url: at("/"),
 				...(iso ? { downloadUrl: at(iso.url), fileSize: iso.size } : {}),
 				image: at("/og.png"),
-				screenshot: [
-					desktopUrl,
-					overviewUrl,
-					storeUrl,
-					settingsUrl,
-					lockUrl,
-				].map(at),
+				screenshot: at(storeUrl),
 				featureList: everything.flatMap((group) => group.items),
 				sameAs: [release.repoUrl],
 				publisher: project,
 			},
 			{
 				"@type": "VideoObject",
-				"@id": at("/#film"),
-				name: film.name,
-				description: film.description,
-				thumbnailUrl: at(film.poster),
-				uploadDate: film.uploaded,
-				duration: film.duration,
-				contentUrl: at(film.mp4),
-				width: film.width,
-				height: film.height,
+				"@id": at("/#intro"),
+				name: introFilm.name,
+				description: introFilm.description,
+				thumbnailUrl: at(introFilm.poster),
+				uploadDate: introFilm.uploaded,
+				duration: introFilm.duration,
+				contentUrl: at(introFilm.mp4),
+				width: introFilm.width,
+				height: introFilm.height,
 				publisher: project,
 			},
 		],

@@ -2,9 +2,6 @@ import { useSyncExternalStore } from "react";
 import { hexToRgb } from "../utils/cssColor";
 import { type Scheme, smoothieScheme } from "./schemes";
 
-const smoothieRamp = ["#0b0909", "#24100c", "#4e170d", "#8a2b16", "#d65f39"];
-const rampStops = [0, 0.07, 0.16, 0.32, 0.62];
-
 function toHex([r, g, b]: [number, number, number]) {
 	return `#${[r, g, b]
 		.map((channel) =>
@@ -32,24 +29,44 @@ function withAlpha(hex: string, alpha: number) {
 
 function tokensOf(scheme: Scheme): Record<string, string> {
 	return {
-		"--color-space": scheme.bg,
-		"--color-space-2": scheme.bgAlt,
-		"--color-space-3": scheme.surface,
-		"--color-dust": scheme.fg,
-		"--color-dust-2": mix(scheme.fg, scheme.bg, 0.18),
-		"--color-dust-3": mix(scheme.fg, scheme.bg, 0.42),
+		"--color-ink": scheme.bg,
+		"--color-ink-2": scheme.bgAlt,
+		"--color-ink-3": scheme.surface,
+		"--color-cream": scheme.fg,
+		"--color-cream-2": mix(scheme.fg, scheme.bg, 0.18),
+		"--color-cream-3": mix(scheme.fg, scheme.bg, 0.42),
 		"--color-hairline": withAlpha(scheme.fg, 0.12),
-		"--color-sky": scheme.accent,
-		"--color-sky-light": mix(scheme.accent, scheme.fg, 0.4),
-		"--color-ground": mix(scheme.accent, scheme.bg, 0.4),
-		"--color-ground-deep": mix(scheme.accent, scheme.bg, 0.7),
+		"--color-berry": scheme.accent,
+		"--color-berry-light": mix(scheme.accent, scheme.fg, 0.4),
+		"--color-mango": mix(scheme.accent, scheme.fg, 0.55),
+		"--color-blueberry": mix(scheme.accent, scheme.bg, 0.4),
+		"--color-berry-deep": mix(scheme.accent, scheme.bg, 0.7),
 		"--color-glass": withAlpha(scheme.bgAlt, 0.85),
 	};
 }
 
-export function rampOf(scheme: Scheme) {
-	if (scheme.id === smoothieScheme.id) return smoothieRamp;
-	return rampStops.map((stop) => mix(scheme.bg, scheme.accent, stop));
+export type Blend = {
+	base: string;
+	cream: string;
+	fruits: [string, string, string];
+};
+
+const smoothieFruits: Blend["fruits"] = ["#ff4d8d", "#ffb533", "#8b5cff"];
+
+export function blendOf(scheme: Scheme): Blend {
+	const tokens = tokensOf(scheme);
+	return {
+		base: scheme.bg,
+		cream: scheme.fg,
+		fruits:
+			scheme.id === smoothieScheme.id
+				? smoothieFruits
+				: [
+						scheme.accent,
+						tokens["--color-mango"] ?? scheme.fg,
+						tokens["--color-blueberry"] ?? scheme.accent,
+					],
+	};
 }
 
 let current: Scheme = smoothieScheme;

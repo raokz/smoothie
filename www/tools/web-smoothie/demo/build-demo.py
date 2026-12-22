@@ -34,7 +34,7 @@ vpn = vpn.replace('Albania', 'Netherlands').replace('al-tia-wg-001', 'nl-ams-wg-
 T['vpn']['data'] = json.loads(vpn)
 
 put('wallpaper', {'busy': False, 'bytes': 0, 'default_strength': 0.85, 'favourites': {},
-                  'file': '/demo/olympus-mons.jpg', 'follow': True, 'name': 'olympus mons',
+                  'file': '/demo/olympus-mons.jpg', 'follow': True, 'name': 'smoothie',
                   'origin': '', 'recolour': True, 'recolours': {'made_for_scheme': False, 'other': True},
                   'strength': 0.85})
 R['wallpaper.catalog'] = {'t': 'err', 'code': 'unavailable', 'msg': 'Wallpapers download in the real Smoothie'}
@@ -69,15 +69,15 @@ put('audio.sinks', [{'id': 'speakers', 'node': 41, 'label': 'Speakers', 'icon': 
                     {'id': 'headphones', 'node': 43, 'label': 'Headphones', 'icon': 'audio-headphones', 'default': False}])
 put('audio.sources', [{'id': 'mic', 'node': 42, 'label': 'Microphone', 'icon': 'audio-input-microphone', 'default': True}])
 
-nets = [('Smoothie Base', 4, True), ('Olympus Mons', 3, False), ('Valles Marineris', 2, False), ('Gale Crater', 1, False)]
+nets = [('Smoothie Bar', 4, True), ('Berry Corner', 3, False), ('Mango Loft', 2, False), ('Blueberry Hill', 1, False)]
 put('wifi', {'state': 'connected', 'powered': True, 'scanning': False,
-             'network': {'id': 'net0', 'name': 'Smoothie Base', 'bars': 4, 'dbm': -48}, 'subtitle': 'Smoothie Base',
-             'bar': {'glyph': '󰤨', 'tooltip': 'Smoothie Base'}})
-put('wifi.bar', {'kind': 'connected', 'name': 'Smoothie Base', 'bars': 4, 'hotspot': False, 'glyph': '󰤨', 'tooltip': 'Smoothie Base'})
+             'network': {'id': 'net0', 'name': 'Smoothie Bar', 'bars': 4, 'dbm': -48}, 'subtitle': 'Smoothie Bar',
+             'bar': {'glyph': '󰤨', 'tooltip': 'Smoothie Bar'}})
+put('wifi.bar', {'kind': 'connected', 'name': 'Smoothie Bar', 'bars': 4, 'hotspot': False, 'glyph': '󰤨', 'tooltip': 'Smoothie Bar'})
 put('wifi.networks', [{'id': f'net{i}', 'name': n, 'security': 'psk', 'known': k, 'open': False, 'enterprise': False,
                        'bars': b, 'dbm': -40 - 10 * i, 'joining': False, 'asking': False, 'tooltip': n}
                       for i, (n, b, k) in enumerate(nets) if i])
-put('wifi.saved', [{'id': 'net0', 'name': 'Smoothie Base', 'hidden': False, 'auto': True, 'sub': 'Joins automatically', 'kind': 'psk'}])
+put('wifi.saved', [{'id': 'net0', 'name': 'Smoothie Bar', 'hidden': False, 'auto': True, 'sub': 'Joins automatically', 'kind': 'psk'}])
 
 put('bluetooth', {'state': 'on', 'discovering': False, 'subtitle': '1 connected', 'bar': {'glyph': '󰂱', 'tooltip': 'Headphones'}})
 put('bluetooth.bar', {'kind': 'connected', 'devices': ['Headphones'], 'glyph': '󰂱', 'tooltip': 'Headphones · 70%'})

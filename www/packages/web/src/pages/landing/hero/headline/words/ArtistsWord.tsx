@@ -61,9 +61,9 @@ export function ArtistsWord({ reduced, onEntered }: WordProps) {
 					x2={artistsLettering.width}
 					y2={artistsLettering.bottom}
 				>
-					<stop offset="0" stopColor="var(--word-sky-light)" />
-					<stop offset="0.55" stopColor="var(--word-sky)" />
-					<stop offset="1" stopColor="var(--word-sky)" />
+					<stop offset="0" stopColor="var(--word-mango)" />
+					<stop offset="0.55" stopColor="var(--word-berry)" />
+					<stop offset="1" stopColor="var(--word-berry)" />
 				</linearGradient>
 			</defs>
 			<g fill={`url(#${ink})`}>

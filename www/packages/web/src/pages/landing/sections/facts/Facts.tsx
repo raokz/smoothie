@@ -6,7 +6,7 @@ import { madeOf, needs, sendsHome, talksTo, testedOn } from "./facts";
 function Column({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<div className="flex flex-col gap-4">
-			<h3 className="border-b border-hairline pb-2 font-mono text-[0.75rem] tracking-[0.08em] text-dust uppercase">
+			<h3 className="border-b border-hairline pb-2 font-mono text-[0.75rem] tracking-[0.08em] text-cream uppercase">
 				{title}
 			</h3>
 			{children}
@@ -16,7 +16,7 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
 
 function Lines({ children }: { children: ReactNode }) {
 	return (
-		<ul className="flex flex-col gap-2 text-[0.9375rem] leading-6 text-dust-2">
+		<ul className="flex flex-col gap-2 text-[0.9375rem] leading-6 text-cream-2">
 			{children}
 		</ul>
 	);
@@ -47,7 +47,7 @@ export function Facts() {
 					<Column title="Tested on">
 						<Lines>
 							{testedOn.map(({ text, notYet }) => (
-								<li key={text} className={notYet ? "text-dust-3" : undefined}>
+								<li key={text} className={notYet ? "text-cream-3" : undefined}>
 									{text}
 								</li>
 							))}
@@ -61,7 +61,7 @@ export function Facts() {
 						</Lines>
 					</Column>
 					<Column title="Sends home">
-						<p className="text-[0.9375rem] leading-6 text-dust-2">
+						<p className="text-[0.9375rem] leading-6 text-cream-2">
 							{sendsHome}
 						</p>
 						<button
@@ -69,7 +69,7 @@ export function Facts() {
 							aria-expanded={serversShown}
 							aria-controls={servers}
 							onClick={() => setServersShown((shown) => !shown)}
-							className="flex items-center gap-1.5 self-start text-[0.9375rem] leading-6 text-sky transition-colors hover:text-sky-light"
+							className="flex items-center gap-1.5 self-start text-[0.9375rem] leading-6 text-berry transition-colors hover:text-berry-light"
 						>
 							The servers it does talk to, and why
 							<Icon
@@ -90,8 +90,8 @@ export function Facts() {
 							key={name}
 							className="mb-5 break-inside-avoid text-[0.9375rem] leading-6"
 						>
-							<dt className="text-dust">{name}</dt>
-							<dd className="text-dust-2">{why}</dd>
+							<dt className="text-cream">{name}</dt>
+							<dd className="text-cream-2">{why}</dd>
 						</div>
 					))}
 				</dl>

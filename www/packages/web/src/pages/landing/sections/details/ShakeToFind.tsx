@@ -96,7 +96,7 @@ export function ShakeToFind() {
 			>
 				<path
 					d="M5.5 3.2v15.6c0 .5.6.8 1 .4l3.6-3.4 2.3 5.2c.2.4.7.6 1.1.4l1.6-.7c.4-.2.6-.7.4-1.1l-2.3-5.1 5-.4c.5 0 .7-.6.3-1L6.4 2.8c-.4-.3-.9 0-.9.4Z"
-					fill="#0b0909"
+					fill="#1c1420"
 					stroke="#ffffff"
 					strokeWidth="1.3"
 					strokeLinejoin="round"

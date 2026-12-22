@@ -35,20 +35,22 @@ function ResultRow({
 		<div
 			className={cn(
 				"squircle flex items-center gap-3 rounded-control px-3 py-2.5",
-				selected && "bg-dust/[0.08]",
+				selected && "bg-cream/[0.08]",
 			)}
 		>
-			<span className="squircle flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-sky/15 text-sky">
+			<span className="squircle flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-berry/15 text-berry">
 				<Icon name={glyphs[row.kind]} size={19} />
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col">
-				<span className="truncate text-[0.9375rem] font-medium text-dust">
+				<span className="truncate text-[0.9375rem] font-medium text-cream">
 					{row.title}
 				</span>
-				<span className="truncate text-[0.8125rem] text-dust-3">{row.sub}</span>
+				<span className="truncate text-[0.8125rem] text-cream-3">
+					{row.sub}
+				</span>
 			</span>
 			{trailing ? (
-				<span className="shrink-0 font-mono text-[0.6875rem] tracking-[0.04em] text-dust-3 uppercase">
+				<span className="shrink-0 font-mono text-[0.6875rem] tracking-[0.04em] text-cream-3 uppercase">
 					{trailing}
 				</span>
 			) : null}
@@ -74,16 +76,16 @@ export function LauncherAsk() {
 	};
 
 	return (
-		<Stage className="flex min-h-[26rem] flex-col items-center justify-start gap-5 max-sm:aspect-auto bg-[radial-gradient(90%_70%_at_50%_0%,var(--color-space-3),var(--color-space-2)_70%)] p-4 sm:p-8 sm:pt-[11%]">
+		<Stage className="flex min-h-[26rem] flex-col items-center justify-start gap-5 max-sm:aspect-auto bg-[radial-gradient(90%_70%_at_50%_0%,var(--color-ink-3),var(--color-ink-2)_70%)] p-4 sm:p-8 sm:pt-[11%]">
 			<form
 				onSubmit={submit}
-				className="squircle w-full max-w-[34rem] rounded-[18px] bg-glass p-2 shadow-[0_24px_60px_rgb(0_0_0/0.45)] ring-1 ring-dust/12 backdrop-blur-2xl ring-inset"
+				className="squircle w-full max-w-[34rem] rounded-[18px] bg-glass p-2 shadow-[0_24px_60px_rgb(0_0_0/0.45)] ring-1 ring-cream/12 backdrop-blur-2xl ring-inset"
 			>
 				<label
 					htmlFor={inputId}
-					className="flex items-center gap-3 border-b border-dust/8 px-3 pt-2 pb-3"
+					className="flex items-center gap-3 border-b border-cream/8 px-3 pt-2 pb-3"
 				>
-					<Icon name="search" size={19} className="shrink-0 text-dust-3" />
+					<Icon name="search" size={19} className="shrink-0 text-cream-3" />
 					<input
 						id={inputId}
 						value={text}
@@ -91,9 +93,9 @@ export function LauncherAsk() {
 						spellCheck={false}
 						autoComplete="off"
 						placeholder="Type a time, the way you'd say it"
-						className="min-w-0 flex-1 bg-transparent text-[1.0625rem] text-dust caret-sky outline-none placeholder:text-dust-3"
+						className="min-w-0 flex-1 bg-transparent text-[1.0625rem] text-cream caret-berry outline-none placeholder:text-cream-3"
 					/>
-					<kbd className="hidden rounded-[6px] px-1.5 py-0.5 font-mono text-[0.6875rem] text-dust-3 ring-1 ring-hairline ring-inset sm:block">
+					<kbd className="hidden rounded-[6px] px-1.5 py-0.5 font-mono text-[0.6875rem] text-cream-3 ring-1 ring-hairline ring-inset sm:block">
 						Enter
 					</kbd>
 				</label>
@@ -102,14 +104,14 @@ export function LauncherAsk() {
 						<ResultRow row={row} selected trailing={row.kindName} />
 					) : (
 						<div className="flex items-center gap-3 px-3 py-2.5">
-							<span className="squircle flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-dust/[0.06] text-dust-3">
+							<span className="squircle flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-cream/[0.06] text-cream-3">
 								<Icon name="hourglass" size={19} />
 							</span>
 							<span className="flex min-w-0 flex-col">
-								<span className="text-[0.9375rem] font-medium text-dust">
+								<span className="text-[0.9375rem] font-medium text-cream">
 									No Timers or Reminders Set
 								</span>
-								<span className="text-[0.8125rem] text-dust-3">
+								<span className="text-[0.8125rem] text-cream-3">
 									Type one to set it: tea 10m, timer 25, dentist tomorrow 9am
 								</span>
 							</span>
@@ -139,8 +141,8 @@ export function LauncherAsk() {
 						className={cn(
 							"rounded-full px-3 py-1.5 font-mono text-[0.75rem] ring-1 transition-colors ring-inset",
 							text === example
-								? "bg-sky/15 text-sky ring-sky/30"
-								: "text-dust-2 ring-hairline hover:bg-dust/[0.06] hover:text-dust",
+								? "bg-berry/15 text-berry ring-berry/30"
+								: "text-cream-2 ring-hairline hover:bg-cream/[0.06] hover:text-cream",
 						)}
 					>
 						{example}

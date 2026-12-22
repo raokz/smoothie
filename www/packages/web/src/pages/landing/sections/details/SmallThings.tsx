@@ -26,13 +26,13 @@ function Detail({
 }) {
 	return (
 		<li className="group flex flex-col gap-4">
-			<div className="squircle aspect-[4/3] overflow-hidden rounded-card bg-space-2 ring-1 ring-hairline ring-inset">
+			<div className="squircle aspect-[4/3] overflow-hidden rounded-card bg-ink-2 ring-1 ring-hairline ring-inset">
 				{drawing}
 			</div>
-			<p className="px-1 text-[0.9375rem] leading-6 text-pretty text-dust-2">
-				<span className="font-medium text-dust">{label}</span> {text}
+			<p className="px-1 text-[0.9375rem] leading-6 text-pretty text-cream-2">
+				<span className="font-medium text-cream">{label}</span> {text}
 				{aside ? (
-					<span className="mt-1.5 block font-mono text-[0.75rem] text-sky">
+					<span className="mt-1.5 block font-mono text-[0.75rem] text-berry">
 						{aside}
 					</span>
 				) : null}

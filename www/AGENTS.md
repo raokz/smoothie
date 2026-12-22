@@ -9,7 +9,8 @@ aren't yours.
 
 - `packages/`: a Bun workspace. `packages/web` is the site: Vite, React, Tailwind 4, motion.
   Pages are in `src/pages` (`landing/` is the home page, `mockups/` holds hero trials), shared
-  pieces in `src/ui` and `src/components`, and the planet mark in `src/brand`.
+  pieces in `src/ui` and `src/components`, and the glass mark in `src/brand` (its drawing is
+  `recursos/kit/logo`).
 - `packages/web/wrangler.jsonc`: served as static assets from Cloudflare Workers on
   `raokz.github.io/smoothie` and `www.raokz.github.io/smoothie`. `packages/web/worker` answers what isn't a file:
   `/download` and `/download.sha256` redirect to the newest ISO, which `latest.json` in the ISO
@@ -26,8 +27,8 @@ aren't yours.
     website's CI takes it from. Run it after every `package.sh` whose result should go live.
   - `vm/` is the terminal's Buildroot machine (`BR`).
   - `demo/` builds the demo's data files.
-- `tools/terrain`: turns MOLA elevation data into `public/terrain`. `tools/lettering`: the
-  script lettering SVGs.
+- `tools/wallpaper`: draws the waves in `src/assets/images` (`wallpaper.webp` with its depth
+  map, and `waves.webp`). `tools/lettering`: the script lettering SVGs.
 
 ## Commands
 

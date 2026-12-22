@@ -56,15 +56,15 @@ export function SchemePicker() {
 							className={cn(
 								"squircle flex flex-col gap-2 rounded-[14px] p-1.5 pb-2 text-left ring-1 transition-[background-color,box-shadow] duration-150 ring-inset",
 								chosen
-									? "bg-dust/[0.06] ring-2 ring-sky"
-									: "ring-transparent hover:bg-dust/[0.05]",
+									? "bg-cream/[0.06] ring-2 ring-berry"
+									: "ring-transparent hover:bg-cream/[0.05]",
 							)}
 						>
 							<Preview scheme={scheme} />
 							<span
 								className={cn(
 									"truncate px-1 text-[0.8125rem]",
-									chosen ? "text-dust" : "text-dust-2",
+									chosen ? "text-cream" : "text-cream-2",
 								)}
 							>
 								{scheme.name}

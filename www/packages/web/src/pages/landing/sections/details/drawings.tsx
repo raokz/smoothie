@@ -25,8 +25,8 @@ export function PointerDrawing() {
 			<svg viewBox="0 0 24 24" className="w-6" aria-hidden>
 				<path
 					d={arrowPath}
-					fill="var(--color-space)"
-					stroke="var(--color-dust)"
+					fill="var(--color-ink)"
+					stroke="var(--color-cream)"
 					strokeWidth="1.4"
 					strokeLinejoin="round"
 				/>
@@ -34,8 +34,8 @@ export function PointerDrawing() {
 			<svg viewBox="0 0 24 24" className="w-20" aria-hidden>
 				<path
 					d={arrowPath}
-					fill="var(--color-space)"
-					stroke="var(--color-dust)"
+					fill="var(--color-ink)"
+					stroke="var(--color-cream)"
 					strokeWidth="0.7"
 					strokeLinejoin="round"
 				/>
@@ -67,7 +67,7 @@ export function CupDrawing({ level }: { level: number }) {
 						style={{ animationDelay: `${index * 0.4}s` }}
 						d={`M${x} 22c-4-5 4-8 0-14`}
 						fill="none"
-						stroke="var(--color-dust-3)"
+						stroke="var(--color-cream-3)"
 						strokeWidth="2.4"
 						strokeLinecap="round"
 					/>
@@ -77,19 +77,19 @@ export function CupDrawing({ level }: { level: number }) {
 					y={fillTop}
 					width="52"
 					height={bottom - fillTop}
-					fill="var(--color-sky)"
+					fill="var(--color-berry)"
 					clipPath="url(#cup-inside)"
 				/>
 				<path
 					d="M30 30h52v38a14 14 0 0 1-14 14H44a14 14 0 0 1-14-14Z"
 					fill="none"
-					stroke="var(--color-dust)"
+					stroke="var(--color-cream)"
 					strokeWidth="3"
 				/>
 				<path
 					d="M82 40h6a9 9 0 0 1 0 18h-6"
 					fill="none"
-					stroke="var(--color-dust)"
+					stroke="var(--color-cream)"
 					strokeWidth="3"
 				/>
 			</svg>
@@ -111,16 +111,16 @@ function Note({
 	return (
 		<div
 			className={cn(
-				"squircle w-full max-w-[17rem] rounded-[14px] bg-glass p-3 shadow-[0_12px_30px_rgb(0_0_0/0.35)] ring-1 ring-dust/12 ring-inset",
+				"squircle w-full max-w-[17rem] rounded-[14px] bg-glass p-3 shadow-[0_12px_30px_rgb(0_0_0/0.35)] ring-1 ring-cream/12 ring-inset",
 				className,
 			)}
 		>
-			<p className="flex items-center gap-1.5 text-[0.6875rem] text-dust-3">
-				<span className="size-3 rounded-[4px] bg-sky/80" />
+			<p className="flex items-center gap-1.5 text-[0.6875rem] text-cream-3">
+				<span className="size-3 rounded-[4px] bg-berry/80" />
 				{app} · now
 			</p>
-			<p className="mt-1.5 text-[0.875rem] font-medium text-dust">{title}</p>
-			<p className="text-[0.8125rem] leading-5 text-dust-2">{body}</p>
+			<p className="mt-1.5 text-[0.875rem] font-medium text-cream">{title}</p>
+			<p className="text-[0.8125rem] leading-5 text-cream-2">{body}</p>
 		</div>
 	);
 }
@@ -140,18 +140,18 @@ export function SleepDrawing() {
 export function CameraDrawing() {
 	return (
 		<div className="grid h-full grid-cols-2 gap-2 p-5">
-			<div className="squircle relative overflow-hidden rounded-[12px] bg-[linear-gradient(160deg,var(--color-space-3),var(--color-ground-deep))]">
-				<div className="absolute bottom-0 left-1/2 h-[46%] w-[62%] -translate-x-1/2 rounded-t-full bg-dust/25" />
-				<div className="absolute top-[24%] left-1/2 size-[30%] -translate-x-1/2 rounded-full bg-dust/30" />
-				<p className="absolute bottom-1.5 left-2 text-[0.625rem] text-dust/80">
+			<div className="squircle relative overflow-hidden rounded-[12px] bg-[linear-gradient(160deg,var(--color-ink-3),var(--color-berry-deep))]">
+				<div className="absolute bottom-0 left-1/2 h-[46%] w-[62%] -translate-x-1/2 rounded-t-full bg-cream/25" />
+				<div className="absolute top-[24%] left-1/2 size-[30%] -translate-x-1/2 rounded-full bg-cream/30" />
+				<p className="absolute bottom-1.5 left-2 text-[0.625rem] text-cream/80">
 					Sam
 				</p>
 			</div>
-			<div className="squircle relative overflow-hidden rounded-[12px] bg-black ring-1 ring-sky ring-inset">
-				<p className="absolute bottom-1.5 left-2 text-[0.625rem] text-dust/80">
+			<div className="squircle relative overflow-hidden rounded-[12px] bg-black ring-1 ring-berry ring-inset">
+				<p className="absolute bottom-1.5 left-2 text-[0.625rem] text-cream/80">
 					You
 				</p>
-				<p className="absolute inset-0 flex items-center justify-center font-mono text-[0.625rem] tracking-[0.06em] text-dust-3 uppercase">
+				<p className="absolute inset-0 flex items-center justify-center font-mono text-[0.625rem] tracking-[0.06em] text-cream-3 uppercase">
 					Camera off
 				</p>
 			</div>
@@ -168,17 +168,17 @@ export function PlanDrawing() {
 	];
 	return (
 		<div className="flex h-full items-center justify-center px-5">
-			<div className="squircle w-full max-w-[17rem] rounded-[14px] bg-glass p-3 ring-1 ring-dust/12 ring-inset">
-				<p className="text-[0.875rem] font-medium text-dust">Install Krita</p>
+			<div className="squircle w-full max-w-[17rem] rounded-[14px] bg-glass p-3 ring-1 ring-cream/12 ring-inset">
+				<p className="text-[0.875rem] font-medium text-cream">Install Krita</p>
 				<dl className="mt-2 flex flex-col gap-1 text-[0.75rem]">
 					{rows.map(([name, value]) => (
 						<div key={name} className="flex justify-between gap-3">
-							<dt className="text-dust-3">{name}</dt>
-							<dd className="text-dust-2 tabular-nums">{value}</dd>
+							<dt className="text-cream-3">{name}</dt>
+							<dd className="text-cream-2 tabular-nums">{value}</dd>
 						</div>
 					))}
 				</dl>
-				<span className="squircle mt-3 flex h-7 items-center justify-center rounded-[8px] bg-sky text-[0.75rem] font-medium text-space">
+				<span className="squircle mt-3 flex h-7 items-center justify-center rounded-[8px] bg-berry text-[0.75rem] font-medium text-ink">
 					Install…
 				</span>
 			</div>
@@ -189,10 +189,10 @@ export function PlanDrawing() {
 export function NightDrawing({ zone }: { zone: string }) {
 	return (
 		<div className="relative h-full overflow-hidden">
-			<div className="absolute inset-0 bg-[linear-gradient(var(--color-space-2)_10%,var(--color-ground-deep)_70%,var(--color-ground))]" />
-			<div className="absolute top-[58%] left-1/2 size-16 -translate-x-1/2 rounded-full bg-sky-light/90 blur-[1px]" />
-			<div className="absolute inset-x-0 top-[70%] bottom-0 bg-space-2" />
-			<p className="absolute inset-x-0 bottom-[10%] text-center font-mono text-[0.75rem] text-dust-2">
+			<div className="absolute inset-0 bg-[linear-gradient(var(--color-ink-2)_10%,var(--color-berry-deep)_45%,var(--color-berry)_80%)]" />
+			<div className="absolute top-[58%] left-1/2 size-16 -translate-x-1/2 rounded-full bg-mango/90 blur-[1px]" />
+			<div className="absolute inset-x-0 top-[70%] bottom-0 bg-ink-2" />
+			<p className="absolute inset-x-0 bottom-[10%] text-center font-mono text-[0.75rem] text-cream-2">
 				{zone}
 			</p>
 		</div>
@@ -209,14 +209,14 @@ export function RenameDrawing() {
 		<div className="flex h-full flex-col justify-center gap-1.5 px-5 font-mono text-[0.6875rem]">
 			{files.map(([from, to]) => (
 				<p key={from} className="flex items-center gap-2 truncate">
-					<span className="text-dust-3 line-through decoration-dust-3/50">
+					<span className="text-cream-3 line-through decoration-cream-3/50">
 						{from}
 					</span>
-					<span className="text-sky">→</span>
-					<span className="text-dust">{to}</span>
+					<span className="text-berry">→</span>
+					<span className="text-cream">{to}</span>
 				</p>
 			))}
-			<p className="mt-2 text-dust-3">…211 more · Ctrl+Z undoes all</p>
+			<p className="mt-2 text-cream-3">…211 more · Ctrl+Z undoes all</p>
 		</div>
 	);
 }
@@ -228,19 +228,19 @@ export function GameDrawing() {
 				<path
 					d="M18 6h28a14 14 0 0 1 14 14v2a12 12 0 0 1-21 8l-3-3h-8l-3 3A12 12 0 0 1 4 22v-2A14 14 0 0 1 18 6Z"
 					fill="none"
-					stroke="var(--color-dust)"
+					stroke="var(--color-cream)"
 					strokeWidth="2.4"
 				/>
 				<path
 					d="M17 14v10M12 19h10"
-					stroke="var(--color-dust)"
+					stroke="var(--color-cream)"
 					strokeWidth="2.4"
 					strokeLinecap="round"
 				/>
-				<circle cx="45" cy="16" r="2.4" fill="var(--color-sky)" />
-				<circle cx="50" cy="22" r="2.4" fill="var(--color-dust)" />
+				<circle cx="45" cy="16" r="2.4" fill="var(--color-berry)" />
+				<circle cx="50" cy="22" r="2.4" fill="var(--color-cream)" />
 			</svg>
-			<span className="absolute top-[18%] right-[18%] rounded-full bg-space-3 px-2 py-0.5 font-mono text-[0.6875rem] text-dust-2 ring-1 ring-hairline ring-inset">
+			<span className="absolute top-[18%] right-[18%] rounded-full bg-ink-3 px-2 py-0.5 font-mono text-[0.6875rem] text-cream-2 ring-1 ring-hairline ring-inset">
 				3 waiting
 			</span>
 		</div>

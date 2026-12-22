@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import desktopUrl from "../../../../assets/images/screens/desktop.webp";
+import wavesUrl from "../../../../assets/images/waves.webp";
+import { SmoothieMark } from "../../../../brand/SmoothieMark";
 import { release } from "../../../../lib/release";
 import { actionVariants } from "../../../../ui/action";
 import { Icon } from "../../../../ui/Icon";
@@ -41,16 +42,16 @@ export function LiveSmoothie() {
 
 				<div
 					style={{ aspectRatio: aspect }}
-					className="squircle relative mx-auto w-full max-w-[80rem] overflow-hidden rounded-card bg-space-2 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.8)]"
+					className="squircle relative mx-auto w-full max-w-[80rem] overflow-hidden rounded-card bg-ink-2 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.8)]"
 				>
 					<img
-						src={desktopUrl}
-						alt="The Smoothie desktop: a thin bar along the top, over a dark orange view of Olympus Mons"
+						src={wavesUrl}
+						alt=""
 						width={1920}
 						height={1200}
 						loading="lazy"
 						decoding="async"
-						className="absolute inset-0 size-full object-cover object-top"
+						className="absolute inset-0 size-full object-cover"
 					/>
 					{running ? (
 						<iframe
@@ -62,19 +63,20 @@ export function LiveSmoothie() {
 							className="absolute inset-0 size-full border-0"
 						/>
 					) : (
-						<div className="absolute inset-0 flex items-center justify-center bg-space/25 p-6">
+						<div className="absolute inset-0 flex flex-col items-center justify-center gap-7 bg-ink/45 p-6">
+							<SmoothieMark size={112} className="max-sm:size-16" />
 							<button
 								type="button"
 								onClick={() => setRunning(true)}
 								className={cn(
-									actionVariants({ tone: "sky" }),
+									actionVariants({ tone: "berry" }),
 									"pointer-coarse:hidden",
 								)}
 							>
 								<Icon name="play" size={18} />
 								Start Smoothie
 							</button>
-							<p className="hidden max-w-[18rem] text-center text-[1.0625rem] leading-7 text-balance text-dust pointer-coarse:block">
+							<p className="hidden max-w-[18rem] text-center text-[1.0625rem] leading-7 text-balance text-cream pointer-coarse:block">
 								Smoothie wants a keyboard and a pointer. Open this page on a
 								computer to start it.
 							</p>
@@ -83,10 +85,10 @@ export function LiveSmoothie() {
 					<div className="squircle pointer-events-none absolute inset-0 rounded-card ring-1 ring-hairline ring-inset" />
 				</div>
 
-				<div className="mx-auto flex min-h-9 max-w-[80rem] flex-wrap items-center gap-x-7 gap-y-3 pt-5 pb-4 text-[0.875rem] text-dust-2 pointer-coarse:hidden">
+				<div className="mx-auto flex min-h-9 max-w-[80rem] flex-wrap items-center gap-x-7 gap-y-3 pt-5 pb-4 text-[0.875rem] text-cream-2 pointer-coarse:hidden">
 					{keys.map(([key, what]) => (
 						<p key={key} className="flex items-center gap-2">
-							<kbd className="rounded-small bg-dust/[0.06] px-2 py-0.5 font-mono text-[0.75rem] text-dust ring-1 ring-hairline ring-inset">
+							<kbd className="rounded-small bg-cream/[0.06] px-2 py-0.5 font-mono text-[0.75rem] text-cream ring-1 ring-hairline ring-inset">
 								{key}
 							</kbd>
 							{what}

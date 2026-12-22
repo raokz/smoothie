@@ -28,13 +28,13 @@ export function SiteHeader({
 					<span
 						className={cn(
 							"font-display text-[1.375rem] font-semibold tracking-[-0.03em]",
-							day ? "text-space" : "text-dust",
+							day ? "text-ink" : "text-cream",
 						)}
 					>
 						Smoothie
 					</span>
 				</a>
-				<nav className="hidden flex-1 items-center gap-7 md:flex">
+				<nav className="hidden flex-1 items-center gap-7 lg:flex">
 					{links.map((link) => (
 						<a
 							key={link.label}
@@ -42,8 +42,8 @@ export function SiteHeader({
 							className={cn(
 								"text-[0.9375rem] transition-colors",
 								day
-									? "text-space/70 hover:text-space"
-									: "text-dust-2 hover:text-dust",
+									? "text-ink/70 hover:text-ink"
+									: "text-cream-2 hover:text-cream",
 							)}
 						>
 							{link.label}
@@ -56,8 +56,8 @@ export function SiteHeader({
 						className={cn(
 							"hidden items-center gap-1.5 text-[0.9375rem] sm:flex",
 							day
-								? "text-space/70 hover:text-space"
-								: "text-dust-2 hover:text-dust",
+								? "text-ink/70 hover:text-ink"
+								: "text-cream-2 hover:text-cream",
 						)}
 					>
 						<Icon name="github" size={18} />
@@ -66,7 +66,7 @@ export function SiteHeader({
 					<a
 						href={release.iso?.url ?? release.tryUrl}
 						className={actionVariants({
-							tone: day ? "dust" : "sky",
+							tone: day ? "cream" : "berry",
 							size: "sm",
 						})}
 					>

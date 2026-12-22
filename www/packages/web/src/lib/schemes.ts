@@ -11,11 +11,11 @@ export type Scheme = {
 export const smoothieScheme: Scheme = {
 	id: "smoothie",
 	name: "Smoothie",
-	bg: "#0b0909",
-	bgAlt: "#141010",
-	surface: "#1e1716",
-	fg: "#f3e7df",
-	accent: "#f47a4d",
+	bg: "#1c1420",
+	bgAlt: "#251a2b",
+	surface: "#33243b",
+	fg: "#fff6ec",
+	accent: "#ff4d8d",
 };
 
 export const schemes: Scheme[] = [

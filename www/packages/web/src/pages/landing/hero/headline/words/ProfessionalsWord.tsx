@@ -25,7 +25,7 @@ const slackEm = 0.08;
 const guideReachEm = 0.35;
 const unit = 100;
 const handle =
-	"absolute top-0 left-0 size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-[1px] bg-space ring-1 ring-(--word-sky)";
+	"absolute top-0 left-0 size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-[1px] bg-ink ring-1 ring-(--word-berry)";
 
 function spread(index: number, salt: number) {
 	return hash(index, salt) * 2 - 1;
@@ -113,7 +113,7 @@ function Selection({
 			`${Math.round(Number(w)).toLocaleString("en")} × ${Math.round(Number(h))}`,
 	);
 	const shown = deselectAt + 0.16;
-	const line = "absolute top-0 left-0 bg-(--word-sky)";
+	const line = "absolute top-0 left-0 bg-(--word-berry)";
 
 	return (
 		<BaselineAnchor>
@@ -163,7 +163,7 @@ function Selection({
 					/>
 				))}
 				<motion.span
-					className="absolute top-0 left-0 -translate-x-1/2 rounded-[3px] bg-(--word-sky) px-1.5 py-[3px] font-mono text-[0.6875rem] leading-none font-medium tracking-normal whitespace-nowrap text-space"
+					className="absolute top-0 left-0 -translate-x-1/2 rounded-[3px] bg-(--word-berry) px-1.5 py-[3px] font-mono text-[0.6875rem] leading-none font-medium tracking-normal whitespace-nowrap text-ink"
 					style={{ x: middle, y: below }}
 				>
 					{label}

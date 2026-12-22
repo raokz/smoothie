@@ -1,5 +1,5 @@
 import { introText, site } from "../lib/about";
-import { film } from "../lib/film";
+import { introFilm } from "../lib/intro";
 import { release } from "../lib/release";
 import {
 	madeOf,
@@ -54,7 +54,7 @@ function links() {
 		list([
 			`[${site.name}](${at("/")}): the home page, with what it does and what it needs`,
 			`[Try it in your browser](${at(release.tryUrl)}): the desktop itself, running in a browser tab with nothing to install`,
-			`[The film](${at(film.mp4)}): 1 min 46 s, music only. ${film.description}`,
+			`[The intro](${at(introFilm.mp4)}): 4.6 seconds, sound but no speech. ${introFilm.description}`,
 			...(iso
 				? [
 						`[Download ISO](${at(iso.url)}): ${site.name} ${release.version}, ${iso.size} ([SHA-256](${at(iso.sha256Url)}))`,

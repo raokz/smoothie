@@ -15,9 +15,9 @@ export function HeroActions({
 	const day = tone === "day";
 	const ghost = cn(
 		actionVariants({ tone: "ghost" }),
-		day && "bg-space/10 text-space ring-space/20 hover:bg-space/20",
+		day && "bg-ink/10 text-ink ring-ink/20 hover:bg-ink/20",
 	);
-	const main = actionVariants({ tone: day ? "dust" : "sky" });
+	const main = actionVariants({ tone: day ? "cream" : "berry" });
 	const { iso } = release;
 	return (
 		<div
@@ -53,7 +53,7 @@ export function HeroActions({
 			<p
 				className={cn(
 					"font-mono text-[0.8125rem] tracking-[-0.01em] text-balance",
-					day ? "text-space/75" : "text-dust-3",
+					day ? "text-ink/75" : "text-cream-3",
 				)}
 			>
 				Free and open source · {release.requirements}

@@ -27,7 +27,7 @@ export function Kicker({
 	return (
 		<p
 			className={cn(
-				"font-mono text-[0.75rem] tracking-[0.08em] text-sky uppercase",
+				"font-mono text-[0.75rem] tracking-[0.08em] text-berry uppercase",
 				className,
 			)}
 		>
@@ -46,7 +46,7 @@ export function Heading({
 	return (
 		<h2
 			className={cn(
-				"font-display text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.02] font-[640] tracking-[-0.035em] text-balance text-dust",
+				"font-display text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.02] font-[640] tracking-[-0.035em] text-balance text-cream",
 				className,
 			)}
 		>
@@ -65,7 +65,7 @@ export function Lede({
 	return (
 		<p
 			className={cn(
-				"max-w-[36rem] text-[1.0625rem] leading-7 text-pretty text-dust-2",
+				"max-w-[36rem] text-[1.0625rem] leading-7 text-pretty text-cream-2",
 				className,
 			)}
 		>

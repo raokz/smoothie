@@ -335,7 +335,7 @@ export function WorkspaceSwipe() {
 				onPointerCancel={up}
 				className="absolute inset-0 cursor-grab touch-pan-y outline-none active:cursor-grabbing"
 			>
-				<div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_45%_35%,var(--color-ground-deep),var(--color-space)_70%)]" />
+				<div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_45%_35%,var(--color-berry-deep),var(--color-ink)_70%)]" />
 				<canvas
 					ref={canvasRef}
 					aria-hidden
@@ -353,7 +353,7 @@ export function WorkspaceSwipe() {
 						))}
 					</div>
 				</div>
-				<div className="squircle absolute inset-x-3 top-3 z-10 flex h-9 items-center gap-3 rounded-[10px] bg-glass px-3 ring-1 ring-dust/10 backdrop-blur-2xl ring-inset">
+				<div className="squircle absolute inset-x-3 top-3 z-10 flex h-9 items-center gap-3 rounded-[10px] bg-glass px-3 ring-1 ring-cream/10 backdrop-blur-2xl ring-inset">
 					<SmoothieMark size={16} />
 					<fieldset
 						onKeyDown={key}
@@ -374,22 +374,22 @@ export function WorkspaceSwipe() {
 								className="relative flex h-6 items-center justify-center"
 								style={{ width: dotStep }}
 							>
-								<span className="size-1.5 rounded-full bg-dust/35" />
+								<span className="size-1.5 rounded-full bg-cream/35" />
 							</button>
 						))}
 						<span
 							ref={pillRef}
 							aria-hidden
-							className="pointer-events-none absolute left-[-3px] h-1.5 w-5 rounded-full bg-sky"
+							className="pointer-events-none absolute left-[-3px] h-1.5 w-5 rounded-full bg-berry"
 						/>
 					</fieldset>
-					<span className="absolute left-1/2 -translate-x-1/2 text-[0.75rem] font-medium text-dust tabular-nums">
+					<span className="absolute left-1/2 -translate-x-1/2 text-[0.75rem] font-medium text-cream tabular-nums">
 						{clock}
 					</span>
 				</div>
 				{touched ? null : (
 					<StageHint>
-						<Icon name="grab" size={15} className="text-sky" />
+						<Icon name="grab" size={15} className="text-berry" />
 						Drag sideways
 					</StageHint>
 				)}

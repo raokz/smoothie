@@ -1,6 +1,3 @@
-import lockUrl from "../../../../assets/images/screens/lock.webp";
-import overviewUrl from "../../../../assets/images/screens/overview.webp";
-import settingsUrl from "../../../../assets/images/screens/settings.webp";
 import storeUrl from "../../../../assets/images/screens/store.webp";
 import { Container, Heading, Kicker, Lede } from "../../../../ui/Section";
 import { useBrowserValue } from "../../../../utils/useBrowserValue";
@@ -29,29 +26,6 @@ const builtIn = [
 	},
 ];
 
-const screens = [
-	{
-		src: storeUrl,
-		alt: "The Store's Today page, with KeePassXC as app of the day and lists of photo and video apps",
-		caption: "The Store. A new front page every day.",
-	},
-	{
-		src: settingsUrl,
-		alt: "Settings open on Theme, with a preview of the desktop, sixteen colour schemes and a row of wallpapers",
-		caption: "Settings. Every look, with a preview before you pick.",
-	},
-	{
-		src: overviewUrl,
-		alt: "The overview, with five workspaces and an empty place for a new one",
-		caption: "The overview. Pinch, and see every workspace.",
-	},
-	{
-		src: lockUrl,
-		alt: "The lock screen, with a large glass clock over a blurred Martian landscape",
-		caption: "The lock screen. It is also the login.",
-	},
-];
-
 function timeZone() {
 	return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
 }
@@ -75,7 +49,7 @@ export function Things() {
 				<Chapter
 					verb="Move"
 					title="It follows your fingers."
-					body="Swipe between workspaces and the desktop moves with your hand, not after it. Let go and it carries on at your speed. Behind it, the near ground slides against the far ridge, then rests."
+					body="Swipe between workspaces and the desktop moves with your hand, not after it. Let go and it carries on at your speed. Behind it, the near waves slide against the far ones, then rest."
 					note="The depth is worked out once per wallpaper, on your machine."
 					stage={<WorkspaceSwipe />}
 				/>
@@ -104,46 +78,42 @@ export function Things() {
 
 				<div className="grid gap-10 border-t border-hairline py-16 sm:py-24 lg:grid-cols-12 lg:gap-12">
 					<div className="flex flex-col gap-5 lg:col-span-4">
-						<p className="font-mono text-[0.75rem] tracking-[0.08em] text-dust-3 uppercase">
+						<p className="font-mono text-[0.75rem] tracking-[0.08em] text-cream-3 uppercase">
 							Already there
 						</p>
-						<h3 className="font-display text-[clamp(1.875rem,3vw,2.625rem)] leading-[1.04] font-[640] tracking-[-0.032em] text-balance text-dust">
+						<h3 className="font-display text-[clamp(1.875rem,3vw,2.625rem)] leading-[1.04] font-[640] tracking-[-0.032em] text-balance text-cream">
 							Nothing to add on day one.
 						</h3>
 					</div>
-					<dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:col-span-8">
-						{builtIn.map((item) => (
-							<div key={item.label} className="flex flex-col gap-1.5">
-								<dt className="font-display text-[1.375rem] leading-tight font-[600] tracking-[-0.02em] text-dust">
-									{item.label}
-								</dt>
-								<dd className="text-[1.0625rem] leading-7 text-pretty text-dust-2">
-									{item.text}
-								</dd>
-							</div>
-						))}
-					</dl>
+					<div className="flex flex-col gap-12 lg:col-span-8">
+						<dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+							{builtIn.map((item) => (
+								<div key={item.label} className="flex flex-col gap-1.5">
+									<dt className="font-display text-[1.375rem] leading-tight font-[600] tracking-[-0.02em] text-cream">
+										{item.label}
+									</dt>
+									<dd className="text-[1.0625rem] leading-7 text-pretty text-cream-2">
+										{item.text}
+									</dd>
+								</div>
+							))}
+						</dl>
+						<figure className="flex flex-col gap-4">
+							<img
+								src={storeUrl}
+								alt="The Store's Today page, with KeePassXC as app of the day, two apps of the week and lists of editing apps"
+								width={1256}
+								height={785}
+								loading="lazy"
+								decoding="async"
+								className="squircle aspect-[16/10] w-full rounded-card object-cover ring-1 ring-hairline"
+							/>
+							<figcaption className="px-1 text-[0.9375rem] leading-6 text-cream-2">
+								The Store. A new front page every day.
+							</figcaption>
+						</figure>
+					</div>
 				</div>
-				<ul className="grid gap-x-6 gap-y-10 pb-16 sm:pb-24 md:grid-cols-2">
-					{screens.map((screen) => (
-						<li key={screen.src}>
-							<figure className="flex flex-col gap-4">
-								<img
-									src={screen.src}
-									alt={screen.alt}
-									width={1280}
-									height={800}
-									loading="lazy"
-									decoding="async"
-									className="squircle aspect-[16/10] w-full rounded-card object-cover ring-1 ring-hairline"
-								/>
-								<figcaption className="px-1 text-[0.9375rem] leading-6 text-dust-2">
-									{screen.caption}
-								</figcaption>
-							</figure>
-						</li>
-					))}
-				</ul>
 			</Container>
 		</section>
 	);

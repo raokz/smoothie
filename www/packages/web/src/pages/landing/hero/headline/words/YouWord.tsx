@@ -2,35 +2,29 @@ import { motion } from "motion/react";
 import { spring } from "../../../../../lib/feels";
 import type { WordProps } from "./types";
 
-const ridge = [
-	[100, 62],
-	[70.3, 44.3],
-	[62.9, 40.9],
-	[55.6, 40],
-	[44.5, 40],
-	[37.1, 40.9],
-	[29.7, 44.3],
-	[0, 62],
-] as const;
-const cut = 6;
-
-function polygon(points: readonly (readonly [number, number])[]) {
-	return `polygon(${points.map(([x, y]) => `${x}% ${y}%`).join(", ")})`;
-}
-
-const skyFrom = polygon([
-	[0, -40],
-	[100, -40],
-	...ridge.map(([x]) => [x, -40] as const),
-]);
-const skyTo = polygon([[0, -40], [100, -40], ...ridge]);
-const groundClip = polygon([
-	...ridge.map(([x, y]) => [x, y + cut] as const).reverse(),
-	[100, 140],
-	[0, 140],
-]);
+const tiles = [
+	{
+		id: "berry",
+		tone: "text-(--word-berry)",
+		empty: "inset(110% 53.5% -20% -10%)",
+		full: "inset(-20% 53.5% -20% -10%)",
+	},
+	{
+		id: "mango",
+		tone: "text-(--word-mango)",
+		empty: "inset(50% -10% 50% 49%)",
+		full: "inset(-20% -10% 50% 49%)",
+	},
+	{
+		id: "blueberry",
+		tone: "text-(--word-blueberry)",
+		empty: "inset(110% -10% -20% 49%)",
+		full: "inset(53.5% -10% -20% 49%)",
+	},
+];
 
 const letterStagger = 0.05;
+const tileStagger = 0.09;
 
 function Letters({ text, reduced }: { text: string; reduced: boolean }) {
 	return text.split("").map((letter, index) => (
@@ -51,25 +45,31 @@ function Letters({ text, reduced }: { text: string; reduced: boolean }) {
 }
 
 export function YouWord({ text, reduced, onEntered }: WordProps) {
-	const skyDelay = text.length * letterStagger + 0.12;
+	const pourDelay = text.length * letterStagger + 0.12;
+	const last = tiles.length - 1;
 	return (
 		<span className="relative inline-block pr-[0.04em]">
-			<span
-				className="block text-(--word-ground)"
-				style={{ clipPath: groundClip }}
-			>
-				<Letters text={text} reduced={reduced} />
-			</span>
 			<motion.span
-				aria-hidden
-				className="absolute inset-0 block text-(--word-sky)"
-				initial={reduced ? false : { clipPath: skyFrom }}
-				animate={{ clipPath: skyTo }}
-				transition={spring("ENTER", skyDelay)}
-				onAnimationComplete={onEntered}
+				className="block text-ink-3"
+				initial={reduced ? false : { opacity: 1 }}
+				animate={{ opacity: 0 }}
+				transition={spring("FADE", pourDelay + tiles.length * tileStagger)}
 			>
 				<Letters text={text} reduced={reduced} />
 			</motion.span>
+			{tiles.map((tile, index) => (
+				<motion.span
+					key={tile.id}
+					aria-hidden
+					className={`absolute inset-0 block ${tile.tone}`}
+					initial={reduced ? false : { clipPath: tile.empty }}
+					animate={{ clipPath: tile.full }}
+					transition={spring("NUDGE", pourDelay + index * tileStagger)}
+					onAnimationComplete={index === last ? onEntered : undefined}
+				>
+					<Letters text={text} reduced={reduced} />
+				</motion.span>
+			))}
 		</span>
 	);
 }

@@ -23,9 +23,9 @@ export function Everything() {
 				<div className="columns-1 gap-10 sm:columns-2 lg:columns-3 xl:columns-4">
 					{everything.map((group) => (
 						<div key={group.name} className="mb-10 break-inside-avoid">
-							<h3 className="flex items-baseline justify-between border-b border-hairline pb-2 font-mono text-[0.75rem] tracking-[0.08em] text-dust uppercase">
+							<h3 className="flex items-baseline justify-between border-b border-hairline pb-2 font-mono text-[0.75rem] tracking-[0.08em] text-cream uppercase">
 								{group.name}
-								<span className="text-dust-3 tabular-nums">
+								<span className="text-cream-3 tabular-nums">
 									{group.items.length}
 								</span>
 							</h3>
@@ -33,7 +33,7 @@ export function Everything() {
 								{group.items.map((item) => (
 									<li
 										key={item}
-										className="text-[0.9375rem] leading-6 text-pretty text-dust-2"
+										className="text-[0.9375rem] leading-6 text-pretty text-cream-2"
 									>
 										{item}
 									</li>
