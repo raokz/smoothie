@@ -124,13 +124,15 @@ fn app_hits(
         if scanned % CHECK_SUPERSEDED_EVERY == 0 && superseded() {
             return Ok(None);
         }
-        let Some(score) = score_of(words, catalog.search_text(index)?) else {
+        let app = catalog.app(index)?;
+        let by_text = score_of(words, catalog.search_text(index)?);
+        let by_package = score_of(words, app.package);
+        let Some(score) = by_text.into_iter().chain(by_package).reduce(f64::max) else {
             continue;
         };
-        let popularity = catalog.app(index)?.popularity;
         hits.push(Hit {
             score,
-            popularity,
+            popularity: app.popularity,
             item: index,
         });
     }

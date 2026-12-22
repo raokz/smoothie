@@ -426,6 +426,21 @@ fn search_puts_typo_matches_below_exact_ones() {
 }
 
 #[test]
+fn search_finds_an_app_by_the_name_of_its_package() {
+    let mut store = Store::started("search-by-package");
+    store.call(1, "follow", &json!({}));
+    store.call(
+        2,
+        "query",
+        &json!({"gen": 9, "text": "smoothie-ext-claude"}),
+    );
+    let results = store.pushed("store.results", |value| value["gen"] == 9);
+    assert_eq!(ids(&results["apps"], "id"), ["smoothie-ext-claude"]);
+    assert_eq!(results["packages_first"], false);
+    store.finished();
+}
+
+#[test]
 fn search_puts_packages_first_when_a_name_matches_better_than_any_app() {
     let mut store = Store::started("search-packages");
     store.call(1, "follow", &json!({}));
