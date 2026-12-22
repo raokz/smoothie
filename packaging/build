@@ -51,9 +51,10 @@ for recipe in "${recipes[@]}"; do
   (cd "$work" && as_user makepkg --force --nodeps --noconfirm --sign --key "$key")
 done
 
-# The repository: the newest build of each package and nothing older
+# The repository: the newest build of each package and nothing older, less the debug symbols
 rm -f "$repo"/*
 mapfile -t newest < <(cd "$build/packages" && for f in *.pkg.tar.zst; do
+  [[ $f == *-debug-* ]] && continue
   pacman -Qp "$f" | { read -r name ver; printf '%s\t%s\t%s\n' "$name" "$(stat -c %Y "$f")" "$f"; }
 done | sort -t $'\t' -k1,1 -k2,2nr | awk -F '\t' '!seen[$1]++ { print $3 }')
 for f in "${newest[@]}"; do cp "$build/packages/$f" "$build/packages/$f.sig" "$repo/"; done
