@@ -19,5 +19,6 @@ Hacen falta `ffmpeg`, `playwright` y [Piper](https://github.com/OHF-Voice/piper1
 
 Las grabaciones del instalador son del programa real contra una máquina de mentira:
 `smoothie-installd --fixture src/smoothie-installer/fixtures/two-disks-windows-and-linux.json`.
+Las del arranque, la llave de Secure Boot y el escritorio salen de la ISO en QEMU, instalada de verdad.
 
 Voz: «Daniela» de Piper, entrenada con [OpenSLR 61](https://www.openslr.org/61/) (CC BY-SA 4.0).
