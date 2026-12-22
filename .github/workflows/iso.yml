@@ -1,0 +1,294 @@
+name: ISO
+
+# Builds Smoothie's packages and ISO — packaging/build, then packaging/iso — in a privileged
+# Arch container pinned to packaging/arch-day, and uploads the ISO as an artifact: the manual
+# release of docs/RELEASES.md as a pipe, same scripts and same order.
+#
+# Signing keys come from repository secrets, never from the repo (packaging/README.md, "The keys"):
+#   SMOOTHIE_GPG_PRIVATE_KEY   the builder's GPG secret key (its fingerprint is smoothie_key in
+#                              src/smoothie-iso/lib.sh; packaging/build signs with it)
+#   SMOOTHIE_GPG_PASSPHRASE    optional, only when that key has a passphrase
+#   SMOOTHIE_MINISIGN_KEY      minisign.key, matching src/smoothie-installer/release.pub
+#   SMOOTHIE_MOK_KEY, SMOOTHIE_MOK_CRT   the MOK pair that signs the boot image
+# Dispatching with publish=true additionally runs packaging/publicar (paquetes, then the ISO).
+# A pushed vAAAA.MM.DD tag only builds (artifact), as a dispatch without publish does.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Build day (2026.12.22); empty = the tag, or today (UTC)"
+        required: false
+        type: string
+      commit:
+        description: "Commit or ref to build; empty = the dispatch's or tag's commit"
+        required: false
+        type: string
+      publish:
+        description: "Publish paquetes and the ISO as releases when the build ends"
+        required: false
+        type: boolean
+        default: false
+  push:
+    tags: ["v[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]*"]
+
+concurrency:
+  group: iso-${{ github.ref }}
+  cancel-in-progress: false
+
+# Only the publish step writes; the build itself only reads the repo.
+permissions:
+  contents: write
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      # The public half of the signing key: smoothie_key in src/smoothie-iso/lib.sh and
+      # packaging/smoothie-keyring/smoothie-trusted say the same.
+      SMOOTHIE_KEY: F2EBE76BC4A2786263E22087E3346CE20DC3A157
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 0
+
+      - name: Resolve version and commit
+        id: resolve
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [ -z "$version" ] && [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          [ -n "$version" ] || version=$(date -u +%Y.%m.%d)
+          [[ $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || {
+            echo "::error::version '$version' is not a build day (2026.12.22)"; exit 1; }
+          commit=$(git rev-parse HEAD)
+          day=$(tr -d '[:space:]' < packaging/arch-day)
+          {
+            echo "version=$version"
+            echo "commit=$commit"
+            echo "short=${commit:0:8}"
+            echo "arch_day=$day"
+            echo "arch_stamp=${day//\//}"
+          } >> "$GITHUB_OUTPUT"
+          echo "version $version, commit ${commit:0:8}, arch-day $day"
+
+      - name: Require the signing secrets and write them to runner temp
+        env:
+          SMOOTHIE_GPG_PRIVATE_KEY: ${{ secrets.SMOOTHIE_GPG_PRIVATE_KEY }}
+          SMOOTHIE_MINISIGN_KEY: ${{ secrets.SMOOTHIE_MINISIGN_KEY }}
+          SMOOTHIE_MOK_KEY: ${{ secrets.SMOOTHIE_MOK_KEY }}
+          SMOOTHIE_MOK_CRT: ${{ secrets.SMOOTHIE_MOK_CRT }}
+        run: |
+          missing=()
+          for name in SMOOTHIE_GPG_PRIVATE_KEY SMOOTHIE_MINISIGN_KEY SMOOTHIE_MOK_KEY SMOOTHIE_MOK_CRT; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::missing signing secrets: ${missing[*]} — set them with 'gh secret set <NAME> --repo $GITHUB_REPOSITORY' (the key files' contents; see packaging/README.md)"
+            exit 1
+          fi
+          umask 077
+          keys="$RUNNER_TEMP/smoothie-keys"
+          install -d "$keys"
+          printf '%s\n' "$SMOOTHIE_MINISIGN_KEY" > "$keys/minisign.key"
+          printf '%s\n' "$SMOOTHIE_MOK_KEY" > "$keys/mok.key"
+          printf '%s\n' "$SMOOTHIE_MOK_CRT" > "$keys/mok.crt"
+          printf '%s\n' "$SMOOTHIE_GPG_PRIVATE_KEY" > "$RUNNER_TEMP/smoothie-gpg.key"
+          chmod 600 "$keys"/* "$RUNNER_TEMP/smoothie-gpg.key"
+          # The MOK pair belongs together; build-iso checks it again, here it fails in seconds.
+          openssl x509 -in "$keys/mok.crt" -noout -pubkey 2>/dev/null | \
+            cmp -s - <(openssl pkey -in "$keys/mok.key" -pubout) || {
+            echo "::error::SMOOTHIE_MOK_CRT is not SMOOTHIE_MOK_KEY's certificate"; exit 1; }
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost 2>/dev/null || true
+          df -h "$RUNNER_TEMP"
+
+      - name: Pick the Arch image of packaging/arch-day
+        id: image
+        env:
+          ARCH_STAMP: ${{ steps.resolve.outputs.arch_stamp }}
+        run: |
+          image=
+          for page in 1 2 3 4 5; do
+            tags=$(curl -fsSL --retry 3 "https://hub.docker.com/v2/repositories/archlinux/archlinux/tags?page=$page&page_size=100&ordering=last_updated" || true)
+            image=$(printf '%s' "$tags" | grep -oE "base-devel-${ARCH_STAMP}\.[0-9]+\.[0-9]+" | head -1 || true)
+            [ -n "$image" ] && break
+          done
+          [ -n "$image" ] || image=base-devel   # no dated tag: the in-container -Syyu aligns to the snapshot anyway
+          echo "image=archlinux:$image" >> "$GITHUB_OUTPUT"
+          echo "archlinux:$image"
+
+      - name: Pull the builder image
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          for try in 1 2 3; do
+            docker pull "$IMAGE" && break
+            [ "$try" = 3 ] && exit 1
+            sleep 15
+          done
+
+      - name: Write the in-container build
+        run: |
+          cat > "$RUNNER_TEMP/iso-build.sh" <<'SMOOTHIE_CONTAINER_EOF'
+          set -euo pipefail
+          # Runs as root in the privileged Arch container: packaging/build, then packaging/iso, on the
+          # Arch day of packaging/arch-day. The checkout is /work/smoothie (read-only), the build lives
+          # in /build (SMOOTHIE_BUILD) and the signing keys in /run/secrets.
+          repo=/work/smoothie
+          build=/build
+          keys=/run/secrets/smoothie
+          day=$(tr -d '[:space:]' < "$repo/packaging/arch-day")
+          echo "iso-build: Arch $day, commit ${COMMIT:0:8}, version $VERSION"
+          git config --global --add safe.directory '*' || true
+
+          # Every Arch package comes from that day, as on the builder machine (packaging/README.md).
+          printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$day" > /etc/pacman.d/mirrorlist
+          write_pacman_conf() { # $1 = smoothie, to put [smoothie] first (once the local repo exists)
+            {
+              printf '%s\n' '[options]' 'Architecture = auto' 'SigLevel = Required' \
+                'LocalFileSigLevel = Required' 'ParallelDownloads = 5' ''
+              if [ "$1" = smoothie ]; then
+                printf '%s\n' '[smoothie]' 'SigLevel = Required' \
+                  'Include = /etc/pacman.d/smoothie-mirrorlist' ''
+              fi
+              for name in core extra multilib; do
+                printf '%s\n' "[$name]" 'SigLevel = Required DatabaseOptional' \
+                  'Include = /etc/pacman.d/mirrorlist' ''
+              done
+            } > /etc/pacman.conf
+          }
+          write_pacman_conf ""
+          pacman-key --init >/dev/null
+          pacman-key --populate archlinux >/dev/null
+          pacman -Syyu --noconfirm --noprogressbar
+
+          # The builder machine: packages.txt with its dev: lines (root/packages repo on a sysfs with
+          # no graphics chip, so no gpu- line counts), and the ISO's tools (src/smoothie-iso/CONTEXT.md).
+          mkdir -p /tmp/no-sysfs/sys/bus/pci/devices
+          list=$(mktemp)
+          SMOOTHIE_SYSROOT=/tmp/no-sysfs "$repo/root/packages" repo > "$list"
+          mapfile -t builder_packages < "$list"
+          [ "${#builder_packages[@]}" -gt 0 ]
+          pacman -S --noconfirm --noprogressbar --needed \
+            base-devel git gnupg libarchive python curl openssl \
+            arch-install-scripts archiso mkinitcpio-archiso syslinux systemd-ukify sbsigntools \
+            grub dosfstools mtools libisoburn cryptsetup btrfs-progs squashfs-tools minisign \
+            "${builder_packages[@]}"
+
+          # The builder user, with the packages' signing key (packaging/build signs as this user).
+          id builder >/dev/null 2>&1 || useradd -m -s /usr/bin/bash builder
+          install -d -m 0700 -o builder /home/builder/.gnupg
+          runuser -u builder -- env HOME=/home/builder git config --global --add safe.directory '*'
+          runuser -u builder -- env HOME=/home/builder gpg --batch --import /run/secrets/gpg.key
+          found=$(runuser -u builder -- env HOME=/home/builder gpg --batch --with-colons --list-secret-keys |
+            awk -F: '$1 == "fpr" { print $10; exit }')
+          [ "$found" = "$SMOOTHIE_KEY" ] || {
+            echo "iso-build: SMOOTHIE_GPG_PRIVATE_KEY is $found, not $SMOOTHIE_KEY" >&2; exit 1; }
+          if [ -n "${SMOOTHIE_GPG_PASSPHRASE:-}" ]; then
+            printf 'allow-preset-passphrase\n' > /home/builder/.gnupg/gpg-agent.conf
+            chown builder /home/builder/.gnupg/gpg-agent.conf
+            runuser -u builder -- env HOME=/home/builder gpgconf --kill agent >/dev/null 2>&1 || true
+            grip=$(runuser -u builder -- env HOME=/home/builder gpg --batch --with-colons --with-keygrip --list-secret-keys |
+              awk -F: '$1 == "grp" { print $10; exit }')
+            printf '%s\n' "$SMOOTHIE_GPG_PASSPHRASE" |
+              runuser -u builder -- env HOME=/home/builder gpg-preset-passphrase --preset "$grip"
+          fi
+
+          # shim-signed is not a Smoothie package: this builder only, from its AUR recipe.
+          install -d "$build/recipes"
+          rm -rf "$build/recipes/shim-signed"
+          cp -r "$repo/packaging/aur/shim-signed" "$build/recipes/shim-signed"
+          chown -R builder: "$build/recipes/shim-signed"
+          runuser -u builder -- env HOME=/home/builder bash -c 'cd "$1" && makepkg --noconfirm --force' _ "$build/recipes/shim-signed"
+          pacman -U --noconfirm "$build"/recipes/shim-signed/shim-signed-*.pkg.tar.zst
+
+          # The packages of the commit, signed, into /build/repo.
+          SMOOTHIE_KEY="$SMOOTHIE_KEY" SMOOTHIE_BUILD="$build" BUILD_USER=builder \
+            "$repo/packaging/build" "$COMMIT" "$VERSION"
+
+          # First time: the builder's [smoothie] is that local repo (packaging/README.md).
+          pacman -U --noconfirm "$build"/repo/smoothie-keyring-*.pkg.tar.zst \
+            "$build"/repo/smoothie-mirrorlist-*.pkg.tar.zst
+          printf 'Server = file://%s/repo\n' "$build" > /etc/pacman.d/smoothie-mirrorlist
+          write_pacman_conf smoothie
+          pacman -Sy --noconfirm --noprogressbar
+
+          # The ISO of the same commit and version, from those packages.
+          SMOOTHIE_KEYS="$keys" SMOOTHIE_BUILD="$build" "$repo/packaging/iso" "$COMMIT" "$VERSION"
+          ls -lh "$build/iso/out"
+          echo "iso-build: done"
+          SMOOTHIE_CONTAINER_EOF
+          bash -n "$RUNNER_TEMP/iso-build.sh"
+
+      - name: Build packages and ISO in Arch (privileged)
+        env:
+          COMMIT: ${{ steps.resolve.outputs.commit }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          IMAGE: ${{ steps.image.outputs.image }}
+          SMOOTHIE_GPG_PASSPHRASE: ${{ secrets.SMOOTHIE_GPG_PASSPHRASE }}
+        run: |
+          install -d "$RUNNER_TEMP/smoothie-build"
+          args=(--rm --privileged
+            -v "$PWD:/work/smoothie:ro"
+            -v "$RUNNER_TEMP/smoothie-build:/build"
+            -v "$RUNNER_TEMP/smoothie-keys:/run/secrets/smoothie:ro"
+            -v "$RUNNER_TEMP/smoothie-gpg.key:/run/secrets/gpg.key:ro"
+            -v "$RUNNER_TEMP/iso-build.sh:/iso-build.sh:ro"
+            -e "COMMIT=$COMMIT" -e "VERSION=$VERSION"
+            -e "SMOOTHIE_KEY=$SMOOTHIE_KEY" -e "SMOOTHIE_BUILD=/build")
+          if [ -n "$SMOOTHIE_GPG_PASSPHRASE" ]; then
+            args+=(-e "SMOOTHIE_GPG_PASSPHRASE=$SMOOTHIE_GPG_PASSPHRASE")
+          fi
+          docker run "${args[@]}" "$IMAGE" bash /iso-build.sh
+
+      - name: Hand the build back to the runner
+        run: sudo chown -R "$(id -un)" "$RUNNER_TEMP/smoothie-build"
+
+      - name: Publish paquetes and the ISO
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+        run: |
+          SMOOTHIE_BUILD="$RUNNER_TEMP/smoothie-build" packaging/publicar paquetes
+          SMOOTHIE_BUILD="$RUNNER_TEMP/smoothie-build" packaging/publicar iso "$VERSION"
+
+      - name: Collect the ISO
+        env:
+          VERSION: ${{ steps.resolve.outputs.version }}
+          COMMIT: ${{ steps.resolve.outputs.commit }}
+          ARCH_DAY: ${{ steps.resolve.outputs.arch_day }}
+        run: |
+          shopt -s nullglob
+          out="$RUNNER_TEMP/smoothie-build/iso/out"
+          install -d dist
+          parts=("$out"/*.iso.part-*)
+          if [ "${#parts[@]}" -gt 0 ]; then
+            mv "${parts[@]}" dist/
+          else
+            mv "$out"/*.iso dist/
+            (cd dist && sha256sum -- *.iso > SHA256SUMS)
+          fi
+          mv "$out"/*.build.txt "$out"/*.sha256 dist/ 2>/dev/null || true
+          ls -lh dist
+          {
+            echo "### Smoothie ISO $VERSION"
+            echo "- commit: $COMMIT"
+            echo "- packaging/arch-day: $ARCH_DAY"
+            echo "- files: $(ls dist | paste -sd ', ')"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoothie-${{ steps.resolve.outputs.version }}-${{ steps.resolve.outputs.short }}
+          path: dist
+          if-no-files-found: error
+          retention-days: 30

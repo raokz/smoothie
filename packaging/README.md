@@ -41,3 +41,12 @@ SMOOTHIE_KEYS=/root/keys packaging/iso v2026.12.22 2026.12.22
 packaging/publicar paquetes
 packaging/publicar iso 2026.12.22
 ```
+
+## In CI
+
+`.github/workflows/iso.yml` runs the same two steps on a GitHub-hosted runner, in a privileged
+Arch container of `arch-day`'s day, and leaves the ISO as a workflow artifact. It needs the keys
+above as repository secrets: `SMOOTHIE_GPG_PRIVATE_KEY` (and `SMOOTHIE_GPG_PASSPHRASE` only if
+that key has one), `SMOOTHIE_MINISIGN_KEY`, `SMOOTHIE_MOK_KEY` and `SMOOTHIE_MOK_CRT`. Dispatched
+with `publish=true`, it then runs `publicar` in the same order; a pushed `vAAAA.MM.DD` tag only
+builds.
