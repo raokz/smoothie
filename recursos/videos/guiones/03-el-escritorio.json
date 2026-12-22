@@ -1,1 +1,98 @@
-{ "titulo": "3 · El escritorio", "escenas": [] }
+{
+  "titulo": "3 · El escritorio",
+  "escenas": [
+    {
+      "nombre": "intro",
+      "cuerpo": "<h1>Tu primer rato con Smoothie</h1><p data-en='1'><kbd>Super</kbd> es la tecla con el logo de Windows. En una Mac, <kbd>⌘</kbd>.</p>",
+      "frases": [
+        { "texto": "Ya tenés Smoothie instalado. Veamos lo primero que conviene conocer." },
+        { "texto": "Casi todo empieza con una tecla: Super, la que tiene el logo de Windows." }
+      ]
+    },
+    {
+      "nombre": "entrar",
+      "frases": [
+        { "texto": "Si cifraste el disco, al prender la computadora te pide esa clave.", "clip": ["clave.mp4", 0.5, 9], "zona": [1080, 608, 420, 236] },
+        { "texto": "Después, tu contraseña. No hace falta tocar nada antes: empezá a escribir.", "clip": ["entrar2.mp4", 2, 18] }
+      ]
+    },
+    {
+      "nombre": "bienvenida",
+      "frases": [
+        { "texto": "La primera vez te recibe una guía corta, que te deja probar cada cosa en el momento.", "clip": ["tour.mp4", 14.5, 34], "zona": [1440, 810, 240, 135] },
+        { "texto": "Al final te ofrece conectar tu celular y tu cuenta de GitHub. Podés saltearlo.", "clip": ["tour.mp4", 60, 68], "zona": [1440, 810, 240, 135] }
+      ]
+    },
+    {
+      "nombre": "lanzador",
+      "frases": [
+        { "texto": "Con Super y Espacio abrís lo que sea: aplicaciones, archivos, ajustes, y hasta cuentas.", "clip": ["lanzador.mp4", 1.2, 13.5], "zona": [1440, 810, 240, 200] },
+        { "texto": "Escribí unas letras y apretá Enter.", "clip": ["lanzador.mp4", 14, 24] }
+      ]
+    },
+    {
+      "nombre": "ventanas",
+      "frases": [
+        { "texto": "Las ventanas se acomodan solas, sin taparse. Con Super y Enter abrís una terminal.", "clip": ["ventanas.mp4", 6, 14] },
+        { "texto": "Cada ventana nueva se hace lugar al lado de las otras.", "clip": ["ventanas.mp4", 20, 31] },
+        { "texto": "Con Super y las flechas pasás de una a otra. Con Super y W, la cerrás.", "decir": "Con Super y las flechas pasás de una a otra. Con Super y doble ve, la cerrás.", "clip": ["ventanas.mp4", 31, 38] }
+      ]
+    },
+    {
+      "nombre": "espacios",
+      "frases": [
+        { "texto": "También tenés varios escritorios. Con Super y un número saltás a cada uno.", "clip": ["ventanas.mp4", 36, 49] },
+        { "texto": "Y con Super y Escape los ves todos juntos.", "clip": ["general.mp4", 6, 13] }
+      ]
+    },
+    {
+      "nombre": "tema",
+      "frases": [
+        { "texto": "En Settings, que son los ajustes, elegís los colores de todo el sistema.", "decir": "En Sétings, que son los ajustes, elegís los colores de todo el sistema.", "clip": ["temas.mp4", 0, 3] },
+        { "texto": "Tocás uno, y cambia todo a la vez: la barra, las ventanas y las aplicaciones.", "clip": ["temas.mp4", 20, 30] },
+        { "texto": "Arriba comparás cómo estaba y cómo queda. Si te gusta, Save. Si no, Cancel.", "decir": "Arriba comparás cómo estaba y cómo queda. Si te gusta, Séiv. Si no, Cánsel.", "clip": ["temas.mp4", 34, 50] }
+      ]
+    },
+    {
+      "nombre": "tienda",
+      "frases": [
+        { "texto": "Para instalar programas está la tienda, que se llama Store.", "decir": "Para instalar programas está la tienda, que se llama Stor.", "clip": ["tienda.mp4", 0, 2.1] },
+        { "texto": "Podés recorrer las categorías.", "clip": ["tienda.mp4", 2.2, 11.8] },
+        { "texto": "O buscar por nombre, ver de qué se trata, y tocar Install.", "decir": "O buscar por nombre, ver de qué se trata, y tocar Instol.", "clip": ["tienda2.mp4", 26.5, 32.4] },
+        { "texto": "Las actualizaciones de todo, incluido el sistema, también llegan por ahí." }
+      ],
+      "cuerpo": "<h2>Una sola tienda para todo</h2><p>Aplicaciones, controladores y el propio sistema se actualizan juntos, con un botón.</p>"
+    },
+    {
+      "nombre": "atajos utiles",
+      "frases": [
+        { "texto": "Super y V muestra todo lo que copiaste.", "decir": "Super y ve corta muestra todo lo que copiaste.", "clip": ["portapapeles.mp4", 1, 7], "zona": [1440, 810, 240, 200] },
+        { "texto": "Control, Alt y Suprimir abre el menú para bloquear, suspender o apagar.", "clip": ["apagar.mp4", 1, 10], "zona": [1080, 608, 420, 236] }
+      ]
+    },
+    {
+      "nombre": "resumen",
+      "cuerpo": "<h2>Para tener a mano</h2><div class='pasos'><div class='paso' style='grid-template-columns:420px 1fr'><span><kbd>Impr Pant</kbd></span><span>Captura de una parte de la pantalla</span></div><div class='paso' style='grid-template-columns:420px 1fr'><span><kbd>Super</kbd> <kbd>B</kbd></span><span>El navegador</span></div><div class='paso' style='grid-template-columns:420px 1fr'><span><kbd>Super</kbd> <kbd>F</kbd></span><span>Tus archivos</span></div><div class='paso' data-en='1' style='grid-template-columns:420px 1fr'><span><kbd>Super</kbd> <kbd>K</kbd></span><span>Todos los atajos, y ahí mismo los cambiás</span></div></div>",
+      "frases": [
+        { "texto": "Imprimir pantalla captura la parte que elijas. Super y B abre el navegador, y Super y F, tus archivos.", "decir": "Imprimir pantalla captura la parte que elijas. Super y be larga abre el navegador, y Super y efe, tus archivos." },
+        { "texto": "¿No te acordás de alguno? Super y K los muestra todos.", "decir": "¿No te acordás de alguno? Super y ca los muestra todos." }
+      ]
+    },
+    {
+      "nombre": "deshacer",
+      "cuerpo": "<h2>Si una actualización sale mal</h2><div class='pasos'><div class='paso' data-en='0'><b>1</b><span>Antes de cada actualización se guarda una copia del sistema</span></div><div class='paso' data-en='1'><b>2</b><span>Si después no arranca, vuelve solo a esa copia<small>Prueba tres veces antes</small></span></div><div class='paso' data-en='2'><b>3</b><span>También podés volver vos<small>Settings, About, Update History</small></span></div></div>",
+      "frases": [
+        { "texto": "Y tranquilidad con las actualizaciones: antes de cada una se guarda una copia del sistema." },
+        { "texto": "Si después no arranca, a la tercera vez vuelve solo a como estaba." },
+        { "texto": "Y si algo no te gusta, podés volver vos desde los ajustes." }
+      ]
+    },
+    {
+      "nombre": "cierre",
+      "cuerpo": "<h1>¡Que lo disfrutes!</h1><p data-en='0'>github.com/raokz/smoothie</p>",
+      "frases": [
+        { "texto": "Eso es todo para empezar. ¡Que disfrutes Smoothie!", "pausa": 1.5 }
+      ]
+    }
+  ]
+}

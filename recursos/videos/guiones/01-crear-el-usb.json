@@ -52,14 +52,14 @@
     },
     {
       "nombre": "linux",
-      "cuerpo": "<h2>Desde Linux o Mac</h2><div class='fila'><div class='ficha' data-en='0'><b>Con ventanas</b>balenaEtcher: imagen, USB, grabar.</div></div><div data-en='1'><p>O desde la terminal:</p><code>sudo dd if=smoothie.iso of=/dev/sdX bs=4M oflag=sync status=progress</code></div><p class='aviso' data-en='2'>Cambiá sdX por tu USB. Si ponés otro disco, lo borra.</p>",
+      "cuerpo": "<h2>Desde Linux o Mac</h2><div class='fila'><div class='ficha' data-en='0'><b>Con ventanas</b>balenaEtcher: imagen, USB, grabar.</div></div><div data-en='1'><p>En Linux, desde la terminal:</p><code>sudo dd if=smoothie.iso of=/dev/sdX bs=4M oflag=sync status=progress</code></div><p class='aviso' data-en='2'>Cambiá sdX por tu USB. Si ponés otro disco, lo borra.</p>",
       "frases": [
         {
           "texto": "En Linux o en Mac, balenaEtcher hace lo mismo en tres pasos.",
           "decir": "En Linux o en Mac, balena Étcher hace lo mismo en tres pasos."
         },
         {
-          "texto": "Si preferís la terminal, alcanza con un comando."
+          "texto": "Si en Linux preferís la terminal, alcanza con un comando."
         },
         {
           "texto": "Revisá dos veces cuál es tu USB, porque ese comando no pregunta antes de borrar."
@@ -79,7 +79,7 @@
       ]
     },
     {
-      "nombre": "menu",
+      "nombre": "arranque",
       "frases": [
         {
           "texto": "Smoothie arranca solo, sin menús. La primera vez puede tardar un par de minutos.",
@@ -87,22 +87,88 @@
             "arranque.mp4",
             0,
             8
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            180
           ]
-        },
+        }
+      ]
+    },
+    {
+      "nombre": "la llave",
+      "frases": [
         {
-          "texto": "Si Secure Boot está activado, antes aparece una pantalla azul para aceptar la llave de Smoothie. Se hace una sola vez.",
+          "texto": "Si Secure Boot está activado, la primera vez aparece esta pantalla. No es una falla: falta aceptar la llave de Smoothie.",
           "clip": [
             "llave.mp4",
             0,
-            8
+            5
           ]
         },
+        {
+          "texto": "Apretá Enter, y enseguida cualquier tecla, antes de que termine la cuenta.",
+          "clip": [
+            "llave.mp4",
+            6,
+            12.5
+          ],
+          "zona": [
+            768,
+            432,
+            576,
+            290
+          ]
+        },
+        {
+          "texto": "Con las flechas elegí Enroll key from disk, y dale Enter. Enter otra vez en SMTH_EFI, y después elegí mok.cer.",
+          "decir": "Con las flechas elegí Enrol ki from disk, y dale Enter. Enter otra vez en el único disco, y después elegí mok punto cer.",
+          "clip": [
+            "llave.mp4",
+            13,
+            26
+          ],
+          "zona": [
+            768,
+            432,
+            576,
+            290
+          ]
+        },
+        {
+          "texto": "Continue, Yes, y Reboot. Listo: se hace una sola vez.",
+          "decir": "Continiu, Yes, y Ribut. Listo: se hace una sola vez.",
+          "clip": [
+            "llave.mp4",
+            26,
+            39
+          ],
+          "zona": [
+            768,
+            432,
+            576,
+            290
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "bienvenida",
+      "frases": [
         {
           "texto": "Y así llegás a la bienvenida. Podés probarlo primero, o instalarlo directamente.",
           "clip": [
             "bienvenida.mp4",
             0,
             6
+          ],
+          "zona": [
+            1500,
+            844,
+            210,
+            118
           ]
         }
       ]

@@ -372,6 +372,22 @@
       ]
     },
     {
+      "nombre": "secure boot",
+      "cuerpo": "<h2>¿Secure Boot estaba activado?</h2><div class='pasos'><div class='paso' data-en='0'><b>1</b><span>Al reiniciar, entrá a la configuración de la computadora<small>Suele ser F2, F10, F12 o Supr</small></span></div><div class='paso' data-en='1'><b>2</b><span>Buscá Secure Boot y apagalo<small>Si otro disco usa BitLocker, tené a mano su clave de recuperación</small></span></div><div class='paso' data-en='2'><b>3</b><span>Si después lo querés de vuelta, Smoothie te guía<small>En Settings, buscá «Secure Boot»</small></span></div></div>",
+      "frases": [
+        {
+          "texto": "Un detalle: si Secure Boot está activado, apagalo antes del primer arranque. Se hace en la configuración de la computadora."
+        },
+        {
+          "texto": "Buscá Secure Boot, apagalo, y guardá los cambios."
+        },
+        {
+          "texto": "Si después lo querés de vuelta, los ajustes de Smoothie te guían para activarlo.",
+          "pausa": 0.5
+        }
+      ]
+    },
+    {
       "nombre": "cierre",
       "cuerpo": "<h1>¡Smoothie instalado!</h1><p data-en='0'>Próximo video: el escritorio, y qué hacer si algo sale mal.</p>",
       "frases": [
