@@ -4,5 +4,33 @@
   },
   "display": {
     "color": { "keys": "38;2;255;77;141", "title": "38;2;255;77;141" }
-  }
+  },
+  // Named here because fastfetch prints only the logo when a config has no list
+  "modules": [
+    "title",
+    "separator",
+    "os",
+    "host",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "display",
+    "wm",
+    "theme",
+    "icons",
+    "font",
+    "cursor",
+    "terminal",
+    "terminalfont",
+    "cpu",
+    "gpu",
+    "memory",
+    "swap",
+    "disk",
+    "battery",
+    "locale",
+    "break",
+    "colors"
+  ]
 }
