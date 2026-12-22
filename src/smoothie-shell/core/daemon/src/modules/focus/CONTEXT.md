@@ -35,7 +35,8 @@ Raising `app-graphical.slice` also lifts the unfocused graphical apps against sc
 Inside the focused app's scope, a process whose `/proc/PID/exe` differs from the window
 process's is moved to a new scope `<app scope>-work-<first pid>.scope` in `app.slice` (weight
 not set) with `StartTransientUnit`. Its future children are born there. So a terminal's shells,
-cargo and rustc, java, rust-analyzer, the claude CLI keep a normal share, while the app's own
+cargo and rustc, java, rust-analyzer, the claude CLI keep a normal share (kitty puts each shell in a scope of its own, `kitty-PID-N.scope`,
+before this looks), while the app's own
 helper processes (a browser's content processes, an editor's renderers and extension host: the
 same executable) keep the boost. An executable replaced by an upgrade (`exe` ends in
 ` (deleted)`) still counts as the app's.

@@ -11,7 +11,7 @@ marks a keyring row, `source: "gnupg"` one of GnuPG's (core's `pinentry` module)
 - Who is asking leads (`AppBadge`): the row's `requester` app icon in the badge's place, a small
   key (keyring) or shield (admin) badge on its corner, and a headline with its name ("Chromium wants
   to unlock the “login” keyring", "Chromium wants to create a keyring" or "… change the password
-  of a keyring" by core's `purpose`, "Ghostty wants administrator access"). An app with no icon: the
+  of a keyring" by core's `purpose`, "kitty wants administrator access"). An app with no icon: the
   apps glyph. No app (a script, a service): a terminal badge and the process name. No requester: the lock badge and the old
   headline. Process, pid, command and the polkit action or keyring sit folded under Details
   (closed again for each new request).
@@ -52,7 +52,7 @@ marks a keyring row, `source: "gnupg"` one of GnuPG's (core's `pinentry` module)
 - The status line is one line: "Checking…" while checking, else a mismatch, core's `error`
   (red) or `info` (why a fingerprint step ended comes here).
 - `ask.echo` is honoured (shown as typed).
-- `send polkit preview` shows the sheet with a preview request (Ghostty running pkexec) and no
+- `send polkit preview` shows the sheet with a preview request (kitty running pkexec) and no
   row behind it; it never reaches core, so nothing can be answered. `send polkit preview touch`
   shows it in the fingerprint step; Use Password or a letter there turns the preview to asking.
   `gnupg`, `pin`, `new`, `confirm` and `message` there show GnuPG's. Core's front door passes only

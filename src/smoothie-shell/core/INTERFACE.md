@@ -3148,7 +3148,7 @@ xdg-desktop-portal-hyprland runs (core/sharepick). No topic.
   included, oldest first; `w`/`h` their size in layout px. While not `shown` the apps stay as
   last published.
 - Pins: settings.toml `[dock] pinned = [id]`; absent is `["com.smoothielinux.files", "zen",
-  "com.mitchellh.ghostty", "com.smoothielinux.store", "com.smoothielinux.settings"]`.
+  "kitty", "com.smoothielinux.store", "com.smoothielinux.settings"]`.
 - Commands, all acting but `dock.slots` (`--allow dock`; focusing also needs `hypr`, launching
   `spawn`), each -> `{}`: `dock.activate {app, token?}`: no window here -> `spawn.app`, a plain
   launch when the app has no window anywhere, else as `dock.new_window` does, so an app open on

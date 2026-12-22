@@ -34,9 +34,9 @@ it, the match is replaced), so adding the effect there would grow the rule at ea
 declaration sits last in windows.lua because a named rule keeps its first place and later rules win
 over earlier ones (the zen and steam rules would otherwise undo it). `windows.open_apps` offers only
 classes `windows.set` would take, and answers `full` with no apps once the list is at its cap.
-Ghostty keeps its text solid (terminal_glass.rs): core writes the focused number (1 when
-it is always solid) into `theme/ghostty-glass` and sends SIGUSR2 when the text changes, before the
-Lua runs, and window-choices.lua fades only an unfocused Ghostty, by others/focused, in
+kitty keeps its text solid (terminal_glass.rs): core writes the focused number (1 when
+it is always solid) into `theme/kitty-glass.conf` and sends SIGUSR1 when the text changes, before the
+Lua runs, and window-choices.lua fades only an unfocused kitty, by others/focused, in
 `smoothie-terminal-glass` (an opacity effect added again wins over the earlier ones).
 Panel glass (panel_look.rs, Settings > Bar & Panels): `panel_glass` is "clear" by default. Core
 writes the numbers in effect to the `panel_*` keys with each choice, and while following whenever a

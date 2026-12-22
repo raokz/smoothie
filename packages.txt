@@ -87,14 +87,14 @@ stow python jq
 # completion menus, zoxide behind cd, eza behind ls, bat behind cat (less: its pager, which
 # a plain Arch lacks)
 zsh fzf zoxide eza bat less
-# the terminal (ghostty/; the repo's prebuilt one, so updates never compile it)
-ghostty
+# the terminal (kitty/)
+kitty
 # which terminal opens (Settings > Apps > Terminal): xdg-terminals.list, read by smoothie-app -t,
 # smoothie-core's terminal commands and GLib's Terminal=true apps
 xdg-terminal-exec
-# the rescue terminal: Hyprland's safe mode (after a crash it skips hypr/) opens the first of
-# kitty, alacritty, foot, wezterm, gnome-terminal and xterm on SUPER+Q, never ghostty. foot is
-# the smallest of them and draws on the CPU, so it still opens when the GPU is what crashed.
+# the rescue terminal: what xdg-terminal-exec falls back to without kitty, and Hyprland's safe
+# mode too (after a crash it skips hypr/, and opens kitty on SUPER+Q, else foot). It is small and
+# draws on the CPU, so it still opens when the GPU is what crashed.
 foot
 # game mode (smoothie-game, Settings > Play): its overlay, mangohud, isn't part of Smoothie (with its
 # python-matplotlib and numpy about 120 MB): Settings > Play installs it through the Store the
@@ -187,8 +187,11 @@ poppler
 # video and audio files open in mpv until the viewer app's own player (libmpv, from the same
 # package) takes them over
 optional: mpv
-# text files open in micro, in a terminal, until the notes app is the text editor
-optional: micro
+# text files open in Neovim, in a terminal, until the notes app is the text editor. It runs LazyVim
+# with Omarchy's plugins (nvim/), fetched at the first login: search (ripgrep, fd), Git (lazygit),
+# and the languages' parsers and tools (tree-sitter-cli with base-devel's compiler, unzip)
+optional: neovim
+ripgrep fd lazygit tree-sitter-cli unzip
 # smoothie-theme refreshes the user's hicolor icon cache after it recolours an app icon there
 gtk-update-icon-cache
 # gone: what this setup used to install and has replaced, removed where it's still there
@@ -204,11 +207,10 @@ gtk-update-icon-cache
 # gamescope: GE-Proton's FSR upscales games instead (a game in a nested gamescope never goes
 # straight to the display). hyprlock: smoothie-shell draws the lock screen.
 gone: anyrun waybar swayosd polkit-kde-agent dunst wofi hyprsunset nautilus nwg-displays nwg-look gamescope hyprlock
-# ghostty-git: built from source on every update (Zig, plus ~240 Haskell packages for
-# pandoc), where the repo's ghostty is a download. It provides "ghostty", so it goes first.
-gone: ghostty-git ghostty-shell-integration-git ghostty-terminfo-git
-# kitty: foot is the rescue terminal instead (its pieces go once kitty has left them orphaned)
-gone: kitty kitty-shell-integration? kitty-terminfo?
+# ghostty: kitty is the terminal instead (its pieces go once ghostty has left them orphaned)
+gone: ghostty ghostty-shell-integration? ghostty-terminfo?
+# Neovim is the terminal's text editor
+gone: micro
 # blueberry, iwgtk and emote: the Bluetooth panel, the Wi-Fi panel and the emoji picker
 # (SUPER+period) replaced them; installed, each would open its tray or helper at login
 gone: blueberry iwgtk emote

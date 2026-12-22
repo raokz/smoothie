@@ -126,6 +126,7 @@ const scripts = {
     "open-files": opening("files"),
     "open-browser": opening("browser"),
     "open-chat": opening("chat"),
+    "open-editor": opening("editor"),
     "open-vault": opening("vault"),
     "close": { scene: scene(two, { focus: 1 }), taps: [[null, also(at(1, { shown: false }), at(0, { tile: "full" }), { focus: 0 })]] },
     "split": { scene: scene(two), taps: [[null, also(at(0, { tile: "top" }), at(1, { tile: "bottom" }))], [null, also(at(0, { tile: "left" }), at(1, { tile: "right" }))]] },

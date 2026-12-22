@@ -149,5 +149,5 @@ in. Goldens in `goldens/claude.jsonl`.
   session's ask: on the card, or in front of you (`cancel`). Over fullscreen it stays (the
   center's call: `pass`). A Claude asking note with no known ask yet is a maybe (`wait`): the
   status file can land just after it. The manifest narrows the hook to the exact app names
-  and ids of VS Code (Insiders too) and Ghostty, since core matches whole names; the substring
+  and ids of VS Code (Insiders too), kitty and Ghostty, since core matches whole names; the substring
   matching in `popup.rs` then tells a terminal's note from VS Code's. A new sender goes in both.

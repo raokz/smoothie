@@ -44,7 +44,7 @@ Fonts reach apps three ways. Through fontconfig (templates/fontconfig-fonts.conf
 apps asking for the generic names follow with no reload (VS Code's editor, Lens, Overview).
 Through gsettings org.gnome.desktop.interface font-name, document-font-name and
 monospace-font-name (apply only; the size already set is kept), which GTK apps and the settings
-portal pick up at once. And through generated files: Ghostty (reloaded on SIGUSR2), foot and
+portal pick up at once. And through generated files: kitty (reloaded on SIGUSR1), foot and
 hyprtoolkit's windows (their next one), VS Code's workbench.css and qt.json, from which Qt 6
 apps take their palette and fonts live through Smoothie's platform theme.
 Needs an app restart or reload for a new family: VS Code ("Developer: Reload Window"), the
@@ -61,7 +61,7 @@ VS Code and its kin take the switch at their next start or "Developer: Reload Wi
 Text size ([fonts] size, a factor) reaches apps through one key, gsettings
 org.gnome.desktop.interface text-scaling-factor, which GTK 3 and 4 apps (and Flatpak ones, through
 the settings portal) follow at once. The font sizes stay as they are: GTK multiplies them by the
-factor. Ghostty scales its font-size by it on its next window or resize; Firefox, Zen, Chromium and
+factor. kitty doesn't read it: its font size is written times the factor, live; Firefox, Zen, Chromium and
 Electron apps grow as whole windows. Qt 6 apps take it through the size in qt.json.
 """
 
@@ -140,6 +140,7 @@ APP_LOOK = frozenset({OUT_DIR / "gtk4.css", OUTPUT_OVERRIDES["gtk3.css"], OUTPUT
                       OUT_DIR / "nvim.lua"})
 QT_LOOK = OUT_DIR / "qt.json"
 QT_TEXT_SIZE = 11
+TERMINAL_TEXT_SIZE = 10
 CODE_PACKAGES = frozenset(exts / CODE_EXT_ID / "package.json" for exts in CODE_EXT_DIRS)
 # VS Code redraws as soon as its theme file changes, and its loader then fetches
 # workbench.css again: so the theme file goes last, once the stylesheet is already new.
@@ -302,6 +303,7 @@ def chosen() -> dict:
         "font_code": font_family(settings, "code", "GeistMono Nerd Font"),
         "text_scale": text_scale(settings),
         "qt_text_size": f"{QT_TEXT_SIZE * (text_scale(settings) or 1.0):g}",
+        "terminal_text_size": f"{TERMINAL_TEXT_SIZE * (text_scale(settings) or 1.0):g}",
         "zsh_prompt": zsh_prompt(settings),
         "corners": corners(settings),
         "sharp_websites": sharp_websites(settings),
@@ -404,7 +406,8 @@ def spring_easing(response: float, damping: float, samples: int = 40) -> tuple[s
 def render(text: str, colors: dict[str, Color], name: str) -> str:
     feels = None
     choice = chosen()
-    named = {key: choice[key] for key in ("font_text", "font_code", "qt_text_size", "zsh_prompt")} | choice["corners"]
+    named = {key: choice[key] for key in ("font_text", "font_code", "qt_text_size", "terminal_text_size",
+                                          "zsh_prompt")} | choice["corners"]
 
     def sub(m: re.Match) -> str:
         nonlocal feels
@@ -794,10 +797,10 @@ def reload_apps(changed: set[Path]) -> list[str]:
     if (OUT_DIR / "hypr.lua" in changed and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
             and recolour_hyprland()):
         done.append("hyprland")
-    # both reload their config on SIGUSR2
-    for app, path in (("ghostty", OUT_DIR / "ghostty"), ("btop", OUTPUT_OVERRIDES["btop.theme"])):
+    for app, path, reload in (("kitty", OUT_DIR / "kitty.conf", signal.SIGUSR1),
+                              ("btop", OUTPUT_OVERRIDES["btop.theme"], signal.SIGUSR2)):
         if path in changed and running(app):
-            subprocess.run(["pkill", f"-{signal.SIGUSR2.value}", "-x", app])
+            subprocess.run(["pkill", f"-{reload.value}", "-x", app])
             done.append(app)
     if BROWSER_LOOK & changed and restyle_browsers():
         done.append("browsers")

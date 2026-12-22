@@ -1108,9 +1108,7 @@ fn a_chosen_terminal_goes_first_and_the_other_lines_stay() {
     assert_eq!(terminal["app"]["id"], "gone.desktop");
     assert_eq!(terminal["app"]["installed"], false);
     assert_eq!(ids(&terminal["choices"]), vec!["ghostty.desktop"]);
-    assert!(terminals::is_terminal(
-        read.apps.entry("ghostty.desktop").unwrap()
-    ));
+    assert!(read.apps.entry("ghostty.desktop").unwrap().is_a_terminal());
 }
 
 #[test]

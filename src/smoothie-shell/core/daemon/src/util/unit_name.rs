@@ -1,6 +1,7 @@
 const APP_PREFIX: &str = "app-";
 const FLATPAK_LAUNCHER: &str = "flatpak";
 const WORK_SCOPE: &str = "-work-";
+const KITTY: &str = "kitty";
 const UNIT_SUFFIXES: [&str; 3] = [".scope", ".service", ".slice"];
 const SHORTEST_RANDOM_SUFFIX: usize = 4;
 const ESCAPE: &str = "\\x";
@@ -43,8 +44,24 @@ pub fn plain_name(unit: &str) -> String {
 }
 
 #[must_use]
+pub fn names_an_app(unit: &str) -> bool {
+    unit.starts_with(APP_PREFIX) || is_a_shell_of_kitty(without_suffix(unit))
+}
+
+fn is_a_shell_of_kitty(name: &str) -> bool {
+    let is_number = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    name.strip_prefix(KITTY)
+        .and_then(|rest| rest.strip_prefix('-'))
+        .and_then(|rest| rest.split_once('-'))
+        .is_some_and(|(pid, window)| is_number(pid) && is_number(window))
+}
+
+#[must_use]
 pub fn app_identifier(unit: &str, desktops: &[String]) -> Option<String> {
     let name = plain_name(unit);
+    if is_a_shell_of_kitty(&name) {
+        return Some(KITTY.to_string());
+    }
     let name = name.strip_prefix(APP_PREFIX)?;
     let name = name.split_once(WORK_SCOPE).map_or(name, |(app, _)| app);
     let name = desktops
@@ -106,6 +123,20 @@ mod tests {
             "ghostty-transient"
         );
         assert_eq!(app_identifier("dconf.service", &desktops()), None);
+    }
+
+    #[test]
+    fn the_scope_kitty_gives_a_windows_shell_is_kittys() {
+        assert_eq!(
+            app_identifier("kitty-2498-1.scope", &desktops()).as_deref(),
+            Some("kitty")
+        );
+        assert!(names_an_app("kitty-2498-1.scope"));
+        assert!(names_an_app("app-Hyprland-kitty-81da4feb.scope"));
+        for other in ["kitty-theme.service", "kitty-2498.scope", "dconf.service"] {
+            assert_eq!(app_identifier(other, &desktops()), None);
+            assert!(!names_an_app(other));
+        }
     }
 
     #[test]

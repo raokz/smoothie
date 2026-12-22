@@ -130,7 +130,7 @@ Topics:
   `"tags": [s]` (`[]` when none), `"syntax": {"keyword", "function", "string",
   "number", "type", "operator", "parameter": "#RRGGBB"}` (the TOML's own names, only those the
   file has; `{}` without a `[syntax]` table), `"ansi": ["#RRGGBB" ×16]` (color0..color15 as
-  smoothie-theme resolves them for ghostty; absent if one doesn't resolve).
+  smoothie-theme resolves them for kitty; absent if one doesn't resolve).
 - `wallpaper` (state): `"file": path` — the in-effect wallpaper picture (the tried one
   during a trial, else the saved one; recoloured when it is), changing the moment either settings
   file changes; with nothing ever set through Settings, the target of

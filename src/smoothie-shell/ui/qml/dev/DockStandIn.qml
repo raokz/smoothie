@@ -14,7 +14,7 @@ QtObject {
             { id: "zen", name: "Zen Browser", icon: "zen-browser", pinned: true, windows: [
                 { address: "0xb1", title: "Alice's reading list", minimized: false, focused: true, stable_id: "b1", w: 1400, h: 900 },
                 { address: "0xb2", title: "Bob's recipes", minimized: true, focused: false, stable_id: "b2", w: 1400, h: 900 }] },
-            { id: "com.mitchellh.ghostty", name: "Ghostty", icon: "com.mitchellh.ghostty", pinned: true, windows: [] },
+            { id: "kitty", name: "kitty", icon: "kitty", pinned: true, windows: [] },
             { id: "com.smoothielinux.store", name: "Store", icon: "com.smoothielinux.store", pinned: true, windows: [] },
             { id: "com.smoothielinux.settings", name: "Settings", icon: "com.smoothielinux.settings", pinned: true, windows: [] },
             { id: "org.gnome.TextEditor", name: "Text Editor", icon: "org.gnome.TextEditor", pinned: false, windows: [

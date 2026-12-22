@@ -14,7 +14,7 @@ use super::session::Session;
 use super::session::Status;
 
 const ASKING_PHRASES: [&str; 2] = ["Claude needs your permission", "Claude needs your input"];
-const TERMINAL_APP: &str = "ghostty";
+const TERMINAL_APPS: [&str; 2] = ["kitty", "ghostty"];
 const VSCODE_APP_NAMES: [&str; 2] = ["vscode", "visual studio code"];
 const VSCODE_APP_IDS: [&str; 3] = ["code", "code-oss", "code-insiders"];
 
@@ -201,7 +201,7 @@ pub(super) fn views_of(
 
 fn sent_from_vscode(note: &Incoming) -> Option<bool> {
     let sender = format!("{} {}", note.app_id, note.app).to_lowercase();
-    if sender.contains(TERMINAL_APP) {
+    if TERMINAL_APPS.iter().any(|name| sender.contains(name)) {
         return Some(false);
     }
     let vscode = VSCODE_APP_NAMES.iter().any(|name| sender.contains(name))
@@ -300,13 +300,13 @@ mod tests {
     #[test]
     fn the_notification_goes_only_when_the_ask_is_known_to_you() {
         let mut popup = Popup::default();
-        let asking = note("Ghostty", "Claude needs your permission to use Bash");
+        let asking = note("kitty", "Claude needs your permission to use Bash");
         notice(&mut popup, &[], InView::Elsewhere);
         assert_eq!(popup.answer_to(&asking), Answer::Wait);
         notice(&mut popup, &[asks("a", 1000)], InView::Elsewhere);
         assert_eq!(popup.answer_to(&asking), Answer::Cancel);
         assert_eq!(
-            popup.answer_to(&note("Ghostty", "Claude is waiting for your input")),
+            popup.answer_to(&note("kitty", "Claude is waiting for your input")),
             Answer::Pass
         );
         assert_eq!(

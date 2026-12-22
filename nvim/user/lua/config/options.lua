@@ -1,0 +1,1 @@
+-- Your own options, e.g. vim.opt.relativenumber = true

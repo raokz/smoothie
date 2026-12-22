@@ -165,7 +165,7 @@ impl Read {
                 let entry = self
                     .apps
                     .entry(app)
-                    .filter(|entry| terminals::is_terminal(entry))
+                    .filter(|entry| entry.is_a_terminal())
                     .ok_or_else(|| CmdError::not_found(format!("no terminal {app}")))?;
                 terminals::choose(&self.search, entry)
             }
@@ -198,9 +198,7 @@ impl Read {
             .apps
             .entries()
             .iter()
-            .filter(|entry| {
-                terminals::is_terminal(entry) && entry.should_show(&self.search.desktops)
-            })
+            .filter(|entry| entry.is_a_terminal() && entry.should_show(&self.search.desktops))
             .collect();
         by_name(&mut apps);
         let app = chosen.map(|id| match self.apps.entry(id) {

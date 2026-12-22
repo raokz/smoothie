@@ -44,7 +44,16 @@ pub enum StartError {
     Exec { entry: String, reason: ExecError },
 }
 
+const TERMINAL_CATEGORY: &str = "TerminalEmulator";
+
 impl Entry {
+    #[must_use]
+    pub fn is_a_terminal(&self) -> bool {
+        self.categories
+            .iter()
+            .any(|category| category == TERMINAL_CATEGORY)
+    }
+
     #[must_use]
     pub fn should_show(&self, desktops: &[String]) -> bool {
         if self.no_display {

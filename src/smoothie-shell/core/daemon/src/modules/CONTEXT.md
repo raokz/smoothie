@@ -251,9 +251,7 @@ outside the new scope. The launcher still sends Terminal=true entries as `spawn.
 Before either, a command for the chosen terminal (spawn/running_terminal.rs) goes to it on the bus
 when its entry is activatable: `ActivateAction new-window-command [--working-directory=DIR, -e,
 argv...]`, the action ghostty's `+new-window` sends (ghostty 1.2+). `ghostty -e` is its own
-process by design (a non-unique GApplication), and the 5 min `quit-after-last-window-closed-delay`
-in Smoothie's ghostty config, read after the command line, kept each one alive with ~150 MB and a
-512 MB `MemoryMin` scope after its command ended; on the bus the window is one more in the
+process by design (a non-unique GApplication); on the bus the window is one more in the
 running ghostty, about 0.25 s sooner, and the command runs in ghostty's scope like one typed in a
 terminal, so Activity counts it under the terminal. A terminal without the action answers
 `InvalidArgs` (GApplication's "Unknown action"), and that one goes through `xdg-terminal-exec`.
@@ -265,7 +263,8 @@ called on the session bus (util/activatable_app.rs; `spawn.app`, so also `spawn.
 `handlers.open`): no scope, no process of ours. Running Exec on a running single-instance app
 starts a second process that hands over and exits: slow, and five quick `ghostty:new-window`
 launches gave two windows. A name nobody can take runs Exec once instead; any other error is
-`failed`. Here only `com.mitchellh.ghostty` changes; every other entry runs Exec as before.
+`failed`. kitty, the default terminal, isn't activatable: each of its windows is a process of its own,
+started from its Exec in its own `app-Hyprland-kitty-HASH.scope`.
 
 `spawn.open {uri}` (and `open_as_app`, calendar's and link's) asks `handlers::default_opening`
 for the URI's default app (handlers/uri_opener.rs: a file's type, or `x-scheme-handler/SCHEME`)
@@ -323,7 +322,7 @@ here: a scope named for an installed entry is a launch.
   `steam -silent`, Activity's feature switches), dropped, no card. `NewWindow`: a `spawn.app`
   (launcher, `smoothie-app ID:ACTION`) of an entry action whose id is `new-…window` (`new-window`,
   `new-private-window`, `new-empty-window`): the app's own word that the launch opens a window
-  even when it runs already. No intent (other launchers, plain launches) is `any_window`.
+  even when it runs already. A plain start of a terminal without such an action (kitty) counts too. No intent (other launchers, plain launches) is `any_window`.
 - Seen in practice: ghostty's `app-ghostty-transient-PID.scope` per terminal (entry
   `transient` doesn't exist, ignored), VS Code's nested `app-ID-PID-work-PID.scope` (too many
   parts), flatpak's `app-flatpak-ID-PID.scope` follows the convention. GLib 2.90 makes no scope

@@ -8,4 +8,7 @@ alias update=smoothie-update
 
 alias gctm='smoothie-helper-git-date-commit'
 
+# another machine seldom knows kitty's own terminal type
+[[ $TERM == xterm-kitty ]] && alias ssh='TERM=xterm-256color ssh'
+
 alias cat='bat'  # learn: Everyday: Show a file with colours and line numbers

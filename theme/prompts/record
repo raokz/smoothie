@@ -6,15 +6,15 @@ tmux of COLUMNS columns, in a made-up repo (please-work) with a stand-in home, a
 on host laptop. The same commands are typed for every theme, and what the terminal shows is
 kept as text runs whose colours are palette slots (0-15), "suggestion" or null (the
 terminal's own), so Settings can paint them in whichever scheme is chosen. A character the terminal draws from another font
-keeps the name of the font Ghostty took it from (BUILT_IN is the one Ghostty carries inside
-itself; Settings carries the same glyphs, ui/fonts/PromptSymbols-*.ttf), and colour emoji are
-marked as such. When a theme needs a BUILT_IN glyph the subsets lack, this stops; make them
-again from JetBrains Mono's release (github.com/JetBrains/JetBrainsMono), every glyph listed:
+keeps the name of the font fontconfig gives for it, as kitty asks it (BUILT_IN stands for the few
+symbols Settings carries itself, ui/fonts/PromptSymbols-*.ttf, so they look the same whichever fonts
+a machine has), and colour emoji are marked as such. When a theme needs another symbol carried, make
+the subsets again from JetBrains Mono's release (github.com/JetBrains/JetBrainsMono), every glyph listed:
   pyftsubset JetBrainsMono-Regular.ttf --text='⏎✗➜❯ ' --layout-features='' --no-hinting \
     --output-file=src/smoothie-shell/ui/fonts/PromptSymbols-Regular.ttf     (and Bold)
 
 Run it again after Oh My Zsh changes a theme in PICKS, or to change PICKS. It needs zsh,
-tmux, git, Oh My Zsh with this repo's plugins, and Ghostty (for the fonts it falls back to).
+tmux, git, Oh My Zsh with this repo's plugins, fontconfig and fontTools.
 
 Each prompt's "last" is the line its final prompt starts on (the one a list row shows).
 
@@ -56,6 +56,7 @@ HISTORY = ["git status"]
 SUGGESTION_MARK = (1, 2, 3)
 USER = "alice"
 BUILT_IN = "JetBrains Mono"
+WIDE = 2
 SYMBOLS = REPO / "src/smoothie-shell/ui/fonts/PromptSymbols"
 HOST = "laptop"
 SETTLE = 1.0
@@ -189,39 +190,43 @@ def cells_of(screen: str) -> list[list[tuple[str, object, object, str]]]:
     return rows
 
 
-def faces_of(characters: set[str]) -> dict[str, str]:
+def matched_family(pattern: str) -> str:
+    return subprocess.run(["fc-match", "--format", "%{family[0]}", pattern],
+                          capture_output=True, text=True, check=True).stdout
+
+
+def has_glyph(family: str, ch: str) -> bool:
+    return bool(subprocess.run(["fc-list", f":family={family}:charset={ord(ch):x}"],
+                               capture_output=True, text=True, check=True).stdout.strip())
+
+
+def faces_of(characters: set[str], code_face: str) -> dict[str, str]:
+    carried = shipped_symbols()
     faces = {}
     for ch in sorted(characters):
-        said = subprocess.run(["ghostty", "+show-face", f"--cp=0x{ord(ch):x}"],
-                              capture_output=True, text=True).stdout
-        found = re.search(r"found in face “([^”]+)”", said)
-        if found:
-            faces[ch] = found[1].replace("\x00", "")
+        if has_glyph(code_face, ch):
+            continue
+        family = "emoji" if width_of(ch) == WIDE else "monospace"
+        faces[ch] = BUILT_IN if ch in carried else matched_family(f"{family}:charset={ord(ch):x}")
     return faces
 
 
-def face_of(ch: str, faces: dict[str, str], code_face: str, emoji_face: str) -> tuple[str, str | None]:
+def face_of(ch: str, faces: dict[str, str], emoji_face: str) -> tuple[str, str | None]:
     face = faces.get(ch)
-    if face is None or face.startswith(code_face):
-        return "", None
-    if face.startswith(BUILT_IN):
-        return "", BUILT_IN
-    if face.startswith(emoji_face):
-        return "e", None
-    return "", face
+    return ("e", None) if face == emoji_face else ("", face)
 
 
 def width_of(ch: str) -> int:
-    return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+    return WIDE if unicodedata.east_asian_width(ch) in ("W", "F") else 1
 
 
-def runs_of(rows, cursor, faces, code_face, emoji_face):
+def runs_of(rows, cursor, faces, emoji_face):
     lines = []
     for y, cells in enumerate(rows):
         runs = []
         column = 0
         for ch, fg, bg, style in cells:
-            mark, face = face_of(ch, faces, code_face, emoji_face)
+            mark, face = face_of(ch, faces, emoji_face)
             at_cursor = (column, y) == cursor
             column += width_of(ch)
             run = [ch, fg, bg, style + mark + ("c" if at_cursor else "")] + ([face] if face else [])
@@ -238,11 +243,6 @@ def runs_of(rows, cursor, faces, code_face, emoji_face):
     while lines and all(r[0].strip() == "" and r[2] is None for r in lines[0]):
         lines.pop(0)
     return lines
-
-
-def built_in_characters(prompts) -> set[str]:
-    return {ch for prompt in prompts for line in prompt["lines"] for run in line
-            if run[4:] == [BUILT_IN] for ch in run[0]}
 
 
 def shipped_symbols() -> set[str]:
@@ -271,28 +271,22 @@ def main() -> None:
     if unknown:
         raise SystemExit(f"not in PICKS: {' '.join(unknown)}")
     kept = {p["id"]: p for p in json.loads(OUT.read_text())["prompts"]} if OUT.exists() else {}
-    code_face = subprocess.run(["ghostty", "+show-face", "--cp=0x41"], capture_output=True,
-                               text=True).stdout
-    code_face = re.search(r"face “([^”]+)”", code_face)[1].split(" Regular")[0]
-    emoji_face = subprocess.run(["fc-match", "--format", "%{family[0]}", "emoji"],
-                                capture_output=True, text=True, check=True).stdout
+    code_face = matched_family("monospace")
+    emoji_face = matched_family("emoji")
     with tempfile.TemporaryDirectory(prefix="prompts-") as tmp:
         root = Path(tmp)
         home = demo_home(root)
         with ThreadPoolExecutor(AT_ONCE) as pool:
             screens = list(pool.map(lambda t: recorded(root, home, t), wanted))
     characters = {ch for _, rows, _ in screens for row in rows for ch, *_ in row if ord(ch) > 127}
-    faces = faces_of(characters)
+    faces = faces_of(characters, code_face)
     for theme, rows, cursor in screens:
-        lines = runs_of(rows, cursor, faces, code_face, emoji_face)
+        lines = runs_of(rows, cursor, faces, emoji_face)
         kept[theme] = {"id": theme, "lines": lines, "last": last_prompt(lines)}
     missing = [t for t in PICKS if t not in kept]
     if missing:
         raise SystemExit(f"never recorded: {' '.join(missing)}")
     prompts = [kept[t] for t in PICKS]
-    missing_glyphs = built_in_characters(prompts) - shipped_symbols()
-    if missing_glyphs:
-        raise SystemExit(f"{SYMBOLS} lack {''.join(sorted(missing_glyphs))}: make them again")
     OUT.write_text(json.dumps({"default": DEFAULT, "columns": COLUMNS, "prompts": prompts},
                               ensure_ascii=False, separators=(",", ":")) + "\n")
     print(f"{OUT}: {len(prompts)} prompts")

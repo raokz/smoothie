@@ -20,7 +20,7 @@ zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls --color $realpath'
 zstyle ':completion:*' menu no
 
-# Colours: the terminal's own 16 are the theme's (smoothie-theme writes them for Ghostty, and
+# Colours: the terminal's own 16 are the theme's (smoothie-theme writes them for kitty, and
 # changes them live). The prompt, ls and what you type already draw in those; these two
 # bring colours of their own unless told to use them too.
 export BAT_THEME=ansi

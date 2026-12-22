@@ -353,7 +353,14 @@ fn installed() -> AppIndex {
         terminal: true,
         ..Entry::default()
     };
-    AppIndex::of(&[editor, viewer, top])
+    let kitty = Entry {
+        id: "kitty.desktop".into(),
+        name: "kitty".into(),
+        exec: "kitty".into(),
+        categories: vec!["System".into(), "TerminalEmulator".into()],
+        ..Entry::default()
+    };
+    AppIndex::of(&[editor, viewer, top, kitty])
 }
 
 #[test]
@@ -418,6 +425,22 @@ fn only_an_action_named_new_something_window_asks_for_a_new_window() {
     ] {
         assert_eq!(intent_of_action(action), None, "{action:?}");
     }
+}
+
+#[test]
+fn a_terminal_without_a_new_window_action_opens_a_new_window_each_time() {
+    let intent_of = |desktop_id: &str| {
+        launched(
+            "spawn.app",
+            &json!({"desktop_id": desktop_id}),
+            &installed(),
+        )
+        .unwrap()
+        .remove(0)
+        .intent
+    };
+    assert_eq!(intent_of("kitty.desktop"), Some(Intent::NewWindow));
+    assert_eq!(intent_of("btop.desktop"), None);
 }
 
 #[test]

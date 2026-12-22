@@ -10,7 +10,7 @@ const PINNED: &str = "pinned";
 const DEFAULT_PINS: [&str; 5] = [
     "com.smoothielinux.files",
     "zen",
-    "com.mitchellh.ghostty",
+    "kitty",
     "com.smoothielinux.store",
     "com.smoothielinux.settings",
 ];

@@ -94,7 +94,8 @@ counters of what the last layout found.
   unit name gives an identifier (escapes decoded, `app-`, the launcher put first (the desktop
   name, or `flatpak`) and focus's `-work-N` parts removed); the app is the first that
   `installed_apps` knows among the identifier and its shorter dash-cut forms
-  (`ghostty-transient-1089009` finds `ghostty`), then the classes of its windows, then the
+  (`ghostty-transient-1089009` finds `ghostty`; `kitty-PID-N.scope`, the scope kitty gives each
+  shell, is kitty's), then the classes of its windows, then the
   executable of its first process. The identifier goes first because an app started from a
   terminal lives in the terminal's scope: by windows first, the terminal's row took the name
   of whichever window Hyprland listed first. Windows still name scopes whose identifier is no

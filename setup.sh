@@ -105,7 +105,7 @@ fi
 # D-Bus files, environment.d). First, before anything below writes ~/.local/state/smoothie.
 # systemd ignores a drop-in dir that is itself a symlink (an older stow made some): real ones
 # first, so what is rendered or linked into them lands in home, not in this checkout.
-for src in smoothie/.config/systemd/user/*.d ghostty/.config/systemd/user/*.d; do
+for src in smoothie/.config/systemd/user/*.d; do
   d=~/.config/systemd/user/${src##*/}
   [ -L "$d" ] && rm "$d"
   mkdir -p "$d"
@@ -539,9 +539,15 @@ done
 # build (~2 GB) and its logs
 rm -rf ~/.config/anyrun "$aur_cache/anyrun" "$aur_cache/anyrun.log" ~/.cache/anyrun-clip*
 
-# Only Ghostty's unit drop-in: its config is the account's, over the prefix's (the drop-in dirs
-# stow links into were made real above; systemd reads them at the daemon-reload below)
-stow -R --ignore='ghostty/config' ghostty
+# ghostty is gone too (kitty replaced it): the links stow made into its package, which the repo no
+# longer has, and the file that loaded Smoothie's settings. A "user" file beside it stays.
+ghostty_dropin=~/.config/systemd/user/app-com.mitchellh.ghostty.service.d
+[ -L "$ghostty_dropin/override.conf" ] && rm "$ghostty_dropin/override.conf" && rmdir "$ghostty_dropin" 2>/dev/null
+if [ -L ~/.config/ghostty/config ] || grep -qs '^config-file = .*/share/smoothie/ghostty/config$' ~/.config/ghostty/config; then
+  rm ~/.config/ghostty/config
+  rmdir ~/.config/ghostty 2>/dev/null
+fi
+rm -f ~/.config/smoothie/theme/ghostty ~/.config/smoothie/theme/ghostty-glass
 # smoothie-core's key and click stream keeps the volume core gives it (smoothie-core.conf there), and
 # other programs may add their own PipeWire client files, so the folder stays real.
 mkdir -p ~/.config/pipewire/client.conf.d
@@ -563,7 +569,6 @@ else
   rmdir "$old_shims" 2>/dev/null
 fi
 stow -R "${smoothie_stow[@]}" smoothie
-killall -SIGUSR2 ghostty
 
 # hypr/input.lua once gave every machine a pointer speed of 0.3; it now reads it from
 # settings.toml's [input]. A machine set up before that (set_up_before, above) keeps it, written
@@ -629,7 +634,7 @@ default_idle_steps() { # true when it wrote them
 
 # Links stow made to files since deleted or renamed upstream (a unit now a NAME.in template,
 # uwsm's env): stow -R only looks at the files a package still has. Only links into the package.
-for pkg in zsh ghostty foot smoothie btop uwsm vscode electron; do
+for pkg in zsh foot smoothie btop uwsm vscode electron; do
   while IFS= read -r -d '' dir; do
     target=$HOME${dir#"$pkg"}
     [ -d "$target" ] || continue
@@ -711,9 +716,6 @@ feature_off clipboard || unit_takes_over smoothie-clipboard.service wl-paste 'cl
 systemctl --user enable --now hypridle.service smoothie-caret.service
 feature_off nightlight || systemctl --user enable --now smoothie-nightlight.service
 feature_off clipboard || systemctl --user enable --now smoothie-clipboard.service
-# Ghostty's service starts with the first terminal opened (core opens it over D-Bus, and its
-# D-Bus file names the service) and stays for the next ones, so it isn't started at login
-systemctl --user disable app-com.mitchellh.ghostty.service 2>/dev/null
 # hypridle reads its config at start
 changed hypridle hypr/.config/hypr/hypridle.conf ~/.config/systemd/user/hypridle.service.d && try_restart hypridle.service
 # xdg-desktop-portal-hyprland reads its config (the share picker it runs) at start
@@ -799,7 +801,7 @@ if changed calculator-activation "$services"/com.smoothielinux.calculator.servic
     --method org.freedesktop.DBus.ReloadConfig >/dev/null || rm -f "$stamps/calculator-activation"
 fi
 # defaults and launcher history kept under the apps' old names (smoothie-files.desktop, the
-# dev.raokz ids) move to the new ones; Smoothie's own defaults (Files for folders, mpv, micro) are
+# dev.raokz ids) move to the new ones; Smoothie's own defaults (Files for folders, mpv, Neovim) are
 # share/applications/hyprland-mimeapps.list (tools/mimeapps, laid out by tools/install), never
 # written into the user's list
 config=${XDG_CONFIG_HOME:-$HOME/.config}

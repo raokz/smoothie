@@ -13,7 +13,7 @@ topics = ["arrangement.lid", "hypr.clients", "hypr.active"]
 commands = ["power.inhibit", "power.release", "hypr.focus_window"]
 
 [hooks]
-"notify.incoming" = { apps = ["vscode", "visual studio code", "visual studio code - insiders", "code", "code-oss", "code-insiders", "ghostty", "com.mitchellh.ghostty"] }
+"notify.incoming" = { apps = ["vscode", "visual studio code", "visual studio code - insiders", "code", "code-oss", "code-insiders", "kitty", "ghostty", "com.mitchellh.ghostty"] }
 
 [[ui]]
 name = "item"

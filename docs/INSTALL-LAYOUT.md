@@ -13,7 +13,7 @@ Smoothie's programs and files through it (shell `${SMOOTHIE_PREFIX:-/usr}`, Lua 
 | `lib/smoothie/shims/` | `xdg-open`, first on the session's PATH | `smoothie/.local/share/smoothie/shims` |
 | `lib/smoothie/plugins/`, `lib/smoothie/qml/`, `lib/smoothie/dictate/` | Hyprland plugins, the Calculator's QML plugin, the dictation code | their projects |
 | `lib/smoothie/efi/windows.efi` | the start menu's way into a Windows on another disk, copied to the EFI partition by the installer | `src/smoothie-windows-boot` |
-| `lib/systemd/user/` | user units, slices and drop-ins (`hypridle.service.d`, ...) | `smoothie/.config/systemd/user`, `ghostty/.config/systemd/user` |
+| `lib/systemd/user/` | user units, slices and drop-ins (`hypridle.service.d`, ...) | `smoothie/.config/systemd/user` |
 | `lib/systemd/user-preset/90-smoothie.preset` | the units on by default | `tools/90-smoothie.preset` |
 | `share/smoothie/hypr/` | Smoothie's Hyprland settings and `hypridle.conf` | `hypr/.config/hypr` |
 | `share/smoothie/extensions/ID/`, `lib/smoothie/extensions/ID/run` | an extension's manifest and ui parts, and its program; only from its own package (`smoothie-ext-ID`), never from `make install` | `src/extensions/ID/share`, its built program |
@@ -24,11 +24,12 @@ Smoothie's programs and files through it (shell `${SMOOTHIE_PREFIX:-/usr}`, Lua 
 | `share/smoothie/dbus/` | activation files for names other packages also serve (notifications, keyring prompts, FileManager1), put in front per account by a link each in `~/.local/share/dbus-1/services` | `smoothie/.local/share/smoothie/dbus`, `smoothie/.local/share/dbus-1/services` |
 | `share/dbus-1/services/` | the Calculator's and the portal backend's activation files | `smoothie/.local/share/dbus-1/services` |
 | `share/applications/`, `share/xdg-desktop-portal/portals/` | desktop entries, `smoothie.portal` | `smoothie/.local/share` |
-| `share/applications/hyprland-mimeapps.list` | the session's default apps (Files, the viewer, mpv, micro), a data folder's list that comes below the person's own and `/etc/xdg`'s | made by `tools/mimeapps` |
+| `share/applications/hyprland-mimeapps.list` | the session's default apps (Files, the viewer, mpv, Neovim), a data folder's list that comes below the person's own and `/etc/xdg`'s | made by `tools/mimeapps` |
 | `share/pipewire/`, `share/wireplumber/` | PipeWire and WirePlumber settings and scripts | `smoothie/.config`, `smoothie/.local/share/wireplumber` |
 | `share/uwsm/env-hyprland.d/50-smoothie` | the session's environment: `SMOOTHIE_PREFIX`, PATH, toolkit settings. uwsm sources `uwsm/env-DESKTOP.d/*` from every XDG data and config folder, `/usr/share` first and `~/.config` last, so the person's own env files win | `uwsm/.config/uwsm/env.in` |
 | `share/smoothie/zsh/` | `zshrc` (loads `setup.zsh`, the shell's setup and Oh My Zsh, then `aliases.zsh`) and `user-zshrc`, the `~/.zshrc` smoothie-first-login makes | `zsh/` |
-| `share/smoothie/{ghostty,foot}/` | the terminals' settings, which the account's config loads | `ghostty/.config/ghostty`, `foot/.config/foot` |
+| `share/smoothie/{kitty,foot}/` | the terminals' settings, which the account's config loads | `kitty/.config/kitty`, `foot/.config/foot` |
+| `share/smoothie/nvim/` | Neovim: LazyVim with Omarchy's plugins and keys, which the account's `init.lua` runs, and in `user/` the `~/.config/nvim` smoothie-first-login makes | `nvim/` |
 | `share/smoothie/{btop,vscode,electron}/` | btop's, VS Code's and the flags files' defaults, copied into home once | `btop`, `vscode`, `electron` |
 | `SYSCONFDIR/xdg/gtk-{3,4}.0/settings.ini` | GTK's settings, under the person's own | `gtk/.config` |
 | `SYSCONFDIR/makepkg.conf.d/smoothie.conf` | AUR builds without tests, LTO or debug packages | `smoothie/.config/pacman/makepkg.conf` |
@@ -38,8 +39,8 @@ Smoothie's programs and files through it (shell `${SMOOTHIE_PREFIX:-/usr}`, Lua 
 `tools/mimeapps` reads the entries of Files and the viewer from the checkout and mpv's from the
 build machine (`SMOOTHIE_MPV_ENTRY`, `/usr/share/applications/mpv.desktop`), so a package build needs
 mpv installed (a makedepends of smoothie-desktop) and fails without it, where a dev prefix leaves
-mpv's lines out until it is. micro's lines are a fixed list in the tool: its own entry declares
-`text/html` and none of the data formats. A checkout machine's `root/apply.sh` takes
+mpv's lines out until it is. Neovim's lines are a fixed list in the tool: its own entry
+declares none of the data formats. A checkout machine's `root/apply.sh` takes
 away the older list it wrote in `/etc/xdg/hyprland-mimeapps.list`, which would hide this one.
 
 A file that names a program path is a template, `NAME.in`, with `@SMOOTHIE_PREFIX@` replaced at
@@ -57,11 +58,12 @@ only where missing, `~/.config/hypr/hyprland.lua` (it requires `$SMOOTHIE_PREFIX
 reading `SMOOTHIE_PREFIX` when Hyprland loads it, so one file serves `/usr` and a dev prefix),
 `user.lua`, `monitors.lua`, `idle-steps.conf`, and for an account new to Smoothie the Welcome and
 dictation-off seeds. Over Smoothie's other defaults it makes the person's files the same way: for zsh,
-foot and Ghostty a small file that loads the prefix's, their own lines after it (`~/.zshrc`,
-`foot.ini` with `include=`; Ghostty's `config` names the prefix's and then `user` beside it, as
-Ghostty reads named files after the one naming them), for a dev prefix a `makepkg.conf` that
+foot and kitty a small file that loads the prefix's, their own lines after it (`~/.zshrc`,
+`foot.ini` and `kitty.conf` with an `include`), for a dev prefix a `makepkg.conf` that
 sources its etc's, and a copy of btop's, VS Code's `settings.json` and the code and Electron flags
-files (those apps read only their own file). herdr gets a `config.toml` that draws it in the
+files (those apps read only their own file). An account with no `~/.config/nvim` gets
+`share/smoothie/nvim/user`, whose `init.lua` runs Smoothie's, and its plugins are fetched by a unit of
+their own, as Oh My Zsh is. herdr gets a `config.toml` that draws it in the
 terminal's colours, which follow the theme. Smoothie's aliases are in `share/smoothie/zsh/aliases.zsh`;
 a person's own go in `~/.zshrc` or `$ZSH_CUSTOM`. It never writes over a file that exists. It runs again at every session
 start (`graphical-session-pre.target`), also when the user manager outlived the last session. It also links each file of

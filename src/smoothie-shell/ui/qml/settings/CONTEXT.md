@@ -223,9 +223,9 @@ Facts the code can't show:
   (`terminal_0`..`15`, `terminal_fg`/`bg`/`cursor`/`suggestion` in colors.css), painted with
   the live theme, so a tried scheme shows in them too.
 - `TerminalPicture` draws the cells on a grid of the coding font's cell, so runs in other fonts can't drift. A run with a recorded `face` uses the coding font when it
-  has every glyph and that face otherwise: Ghostty's own fallback, where `JetBrains Mono` is
-  the font built into Ghostty, shipped here as `ui/fonts/PromptSymbols-*.ttf` (only those
-  glyphs). A colour emoji takes two cells; the recordings hold no other wide characters.
+  has every glyph and that face otherwise: fontconfig's own fallback, as kitty asks for it, where
+  `JetBrains Mono` is shipped here as `ui/fonts/PromptSymbols-*.ttf` (only the few symbols the
+  prompts use). A colour emoji takes two cells; the recordings hold no other wide characters.
 
 ## Windows
 

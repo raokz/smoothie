@@ -1,7 +1,7 @@
 // smoothie-caret: tells smoothie-emoji where the text caret is, and types for it and smoothie-dictate.
 //
 // Wayland doesn't let one program see another app's caret. Apps do send it to the
-// compositor (text-input-v3: GTK, Qt, Firefox/Zen, Ghostty; text-input-v1: Electron/Chromium
+// compositor (text-input-v3: GTK, Qt, Firefox/Zen, kitty; text-input-v1: Electron/Chromium
 // with --enable-wayland-ime --wayland-text-input-version=1, as its v3 never sends it), but Hyprland only asks for it while an input method is
 // registered. So this registers as one (input-method-v2) and does little an IME
 // normally does: no keyboard grab, and it types only what smoothie-emoji asks (below). It writes

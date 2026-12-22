@@ -12,7 +12,7 @@
 #                                   other packages also serve, so they are put in front per
 #                                   account; FileManager1's only while Settings leaves Files the
 #                                   file manager ([files] file_manager)
-#   ~/.zshrc, foot's and Ghostty's   a small file that loads Smoothie's settings, the person's own after
+#   ~/.zshrc, foot's and kitty's     a small file that loads Smoothie's settings, the person's own after
 #   config, makepkg.conf (dev prefix)
 #   herdr's config.toml              herdr's colours taken from the terminal's, so they follow the theme
 #   btop.conf, VS Code's settings,   a copy of Smoothie's, the app's and the person's from then on
@@ -172,10 +172,8 @@ if [ ! -e "$hypr/idle-steps.conf" ]; then
   printf '%s\n' "$steps" | create "$hypr/idle-steps.conf"
 fi
 
-# Smoothie's defaults for the shell and a few apps (share/smoothie). zsh, foot and Ghostty get a small
-# file that loads them, the person's own lines after it (Ghostty's in "user" beside its config:
-# it reads the files a config names after the config itself, in order, so a line in the config
-# would lose to Smoothie's). btop, VS Code and the Electron wrappers read only their own file (btop
+# Smoothie's defaults for the shell and a few apps (share/smoothie). zsh, foot and kitty get a small
+# file that loads them, the person's own lines after it. btop, VS Code and the Electron wrappers read only their own file (btop
 # and VS Code write theirs), so they get a copy. makepkg reads a package's /etc/makepkg.conf.d
 # itself; a dev prefix's is loaded from home.
 smoothie=$prefix/share/smoothie
@@ -187,9 +185,15 @@ if [ -f "$smoothie/foot/foot.ini" ]; then
   printf '%s\n' "# Loads Smoothie's foot settings. Your own lines go below, and win over them." \
     "include=$smoothie/foot/foot.ini" | create "$config/foot/foot.ini"
 fi
-if [ -f "$smoothie/ghostty/config" ]; then
-  printf '%s\n' "# Loads Smoothie's Ghostty settings, then yours: they go in \"user\" next to this file." \
-    "config-file = $smoothie/ghostty/config" 'config-file = ?user' | create "$config/ghostty/config"
+if [ -f "$smoothie/kitty/kitty.conf" ]; then
+  printf '%s\n' "# Loads Smoothie's kitty settings. Your own lines go below, and win over them." \
+    "include $smoothie/kitty/kitty.conf" | create "$config/kitty/kitty.conf"
+fi
+# Neovim's folder is the person's: LazyVim writes in it too, so it is made whole or not at all
+if [ -d "$smoothie/nvim/user" ] && [ ! -e "$config/nvim" ] && [ ! -L "$config/nvim" ]; then
+  while IFS= read -r file; do
+    copy "$smoothie/nvim/user/$file" "$config/nvim/$file"
+  done < <(cd "$smoothie/nvim/user" && find . -name '*.lua' -o -name '*.json' | sort)
 fi
 # herdr reads only its own file and writes its settings into it. Its "terminal" theme draws with
 # the terminal's 16 colours, which follow Smoothie's theme live; cyan is Smoothie's accent there.
@@ -261,6 +265,14 @@ if [ ${#missing[@]} -gt 0 ] && command -v git >/dev/null; then
         [ -e "$2" ] || git clone -q --depth 1 "https://github.com/$1.git" "$2" || exit
         shift 2
       done' smoothie-zsh-fetch "${missing[@]}" 2>/dev/null
+fi
+
+# Neovim's plugins, the same way: it fetches the missing ones when it starts, here before the
+# person first opens it
+if grep -qs 'share/smoothie/nvim/init.lua' "$config/nvim/init.lua" && command -v nvim git >/dev/null &&
+  [ ! -e "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy/LazyVim" ]; then
+  systemd-run --user --quiet --collect --unit=smoothie-nvim-fetch -p Description="Fetches Neovim's plugins" \
+    --setenv=SMOOTHIE_PREFIX="$prefix" nvim --headless +qa 2>/dev/null
 fi
 
 services=${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services

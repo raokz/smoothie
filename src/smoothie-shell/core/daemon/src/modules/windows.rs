@@ -279,7 +279,7 @@ impl Choices {
     }
 
     async fn terminal_follows(&self) {
-        if let Err(error) = terminal_glass::ghostty_follows(
+        if let Err(error) = terminal_glass::kitty_follows(
             &self.chosen,
             &self.shipped_solid_apps,
             &self.glass_presets,

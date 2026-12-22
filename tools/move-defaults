@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Moves an account set up with stow off its links to Smoothie's defaults (setup.sh runs it before
-# smoothie-first-login). ~/.zshrc and Oh My Zsh's aliases.zsh, Ghostty's and foot's config, btop.conf,
+# smoothie-first-login). ~/.zshrc and Oh My Zsh's aliases.zsh, foot's config, btop.conf,
 # VS Code's settings, the code and Electron flags and makepkg.conf were stow's links into the
 # checkout, and apps, installers and people wrote through them. Each link becomes the account's
 # own, and nothing written through it is lost:
@@ -42,7 +42,7 @@ write() {
   rm -f "$part"
   return 1
 }
-moved_sources=(zsh/.zshrc zsh/.oh-my-zsh/custom/aliases.zsh ghostty/.config/ghostty/config
+moved_sources=(zsh/.zshrc zsh/.oh-my-zsh/custom/aliases.zsh
   foot/.config/foot/foot.ini smoothie/.config/pacman/makepkg.conf btop/.config/btop/btop.conf
   vscode/.config/Code/User/settings.json vscode/.config/code-flags.conf
   electron/.config/electron-flags.conf)
@@ -93,8 +93,7 @@ if linked "$aliases" "$aliases_src"; then
 fi
 
 # The files that load Smoothie's (smoothie-first-login makes them where the link was), else kept whole
-loaders=(.config/ghostty/config ghostty/.config/ghostty/config
-  .config/foot/foot.ini foot/.config/foot/foot.ini
+loaders=(.config/foot/foot.ini foot/.config/foot/foot.ini
   .config/pacman/makepkg.conf smoothie/.config/pacman/makepkg.conf)
 for ((i = 0; i < ${#loaders[@]}; i += 2)); do
   file=$HOME/${loaders[i]} src=${loaders[i + 1]}

@@ -71,7 +71,8 @@ fn entry_launches(
             StartError::Exec { .. } => CmdError::new("failed", error.to_string()),
         })?;
     let scope = entry_scope(entry);
-    let intent = intent_of_action(action);
+    let intent = intent_of_action(action)
+        .or_else(|| (action.is_none() && entry.is_a_terminal()).then_some(Intent::NewWindow));
     let cwd = entry.working_dir.clone().or(cwd);
     Ok(lines
         .into_iter()

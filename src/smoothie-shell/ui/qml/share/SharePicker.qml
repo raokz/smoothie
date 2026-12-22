@@ -31,7 +31,7 @@ LayerSurface {
                 { num: 1, label: "1", key: "1", windows: [
                     { handle: 11, title: "Weekly sync", app: "Zen Browser", icon: "zen", x: 8, y: 40, w: width / 2 - 12, h: height - 48 },
                     { handle: 12, title: "Documents", app: "Files", icon: "org.gnome.Nautilus", x: width / 2 + 4, y: 40, w: width / 2 - 12, h: height / 2 - 26 },
-                    { late: true, app: "Terminal", icon: "com.mitchellh.ghostty", x: width / 2 + 4, y: height / 2 + 22, w: width / 2 - 12, h: height / 2 - 30 }
+                    { late: true, app: "Terminal", icon: "kitty", x: width / 2 + 4, y: height / 2 + 22, w: width / 2 - 12, h: height / 2 - 30 }
                 ] },
                 { num: 2, label: "2", key: "2", windows: [
                     { handle: 21, title: "slides.odp", app: "Slides", icon: "libreoffice-impress", x: 8, y: 40, w: width - 16, h: height - 48 }

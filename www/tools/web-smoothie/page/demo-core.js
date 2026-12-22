@@ -122,7 +122,7 @@
       browser: [['app.zen_browser.zen', 'Zen', '9714ef9ee8aeb15c32daa2306e2d63dc'], ['org.mozilla.firefox', 'Firefox', '3a70a2f07946c206b8cc2ad4adfc1ee1'], ['com.brave.Browser', 'Brave', '3633fac6cd327d8e6fd44eda627dc225']],
       mail: [['org.mozilla.thunderbird', 'Thunderbird', 'bd7c5eb04257fccdc3d30b80cb94a8cd'], ['org.gnome.Geary', 'Geary', 'aa74f430fc5f65578865cf9bf0fc0d8b']],
       files: [['org.gnome.Nautilus', 'Files', '59a376fcae5472b67bf7f9feff9154f4']],
-      terminal: [['com.mitchellh.ghostty', 'Ghostty', 'cfe91f7abf4a4f7c3aad7865073640d8'], ['kitty', 'kitty', '0b091f9d457e1d1591e526b5d5afef97'], ['org.wezfurlong.wezterm', 'WezTerm', '2f584e812c7e529d760021b67a93af7e']],
+      terminal: [['kitty', 'kitty', '0b091f9d457e1d1591e526b5d5afef97'], ['com.mitchellh.ghostty', 'Ghostty', 'cfe91f7abf4a4f7c3aad7865073640d8'], ['org.wezfurlong.wezterm', 'WezTerm', '2f584e812c7e529d760021b67a93af7e']],
       text: [['dev.zed.Zed', 'Zed', '2eddf49a3272da76b80d33d361ddd55e'], ['org.gnome.TextEditor', 'Text Editor', '7889d06f7c6b1e86d8c4dec70e788f4b'], ['com.visualstudio.code', 'Visual Studio Code', '687b82c02441503307a40439b204dae0']],
       images: [['org.gnome.Loupe', 'Image Viewer', '6fb65b426108a366095fec0e2bdf2de9'], ['org.gnome.Shotwell', 'Shotwell', 'f797047d17736a2801a3fe7fabddf961']],
       video: [['io.mpv.Mpv', 'mpv', '72a6e6bbe1dd9e4fe9d9baf4a42a8250'], ['org.videolan.VLC', 'VLC', '4302661e2c753d6be5a1c6931b985669'], ['io.github.celluloid_player.Celluloid', 'Celluloid', '23f8f986e4c643b295770c3843fd4f76']],
@@ -874,7 +874,7 @@
         return {};
       },
       'windows.set': (args) => { update('windows', (w) => windowsChange(w, args)); applyGaps(); return {}; },
-      'windows.open_apps': () => ({ apps: [{ class: 'firefox', name: 'Firefox', icon: '' }, { class: 'com.mitchellh.ghostty', name: 'Ghostty', icon: '' }] }),
+      'windows.open_apps': () => ({ apps: [{ class: 'firefox', name: 'Firefox', icon: '' }, { class: 'kitty', name: 'kitty', icon: '' }] }),
       'bar.set': (args) => {
         update('bar', (b) => {
           const next = { ...b, ...args };

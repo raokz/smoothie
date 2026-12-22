@@ -16,7 +16,7 @@ Item {
         { spans: [["  ✓", "green"], [" colours.toml      ", ""], ["15 colours · 4 springs", "muted"]] },
         { spans: [["  ✓", "green"], [" colors.css        ", ""], ["shell + GTK apps", "muted"]] },
         { spans: [["  ✓", "green"], [" vscode            ", ""], ["Smoothie", "muted"]] },
-        { spans: [["  ✓", "green"], [" ghostty           ", ""], ["themes/smoothie", "muted"]] },
+        { spans: [["  ✓", "green"], [" kitty             ", ""], ["themes/smoothie", "muted"]] },
         { spans: [["  ✓", "green"], [" hyprland          ", ""], ["borders, shadows", "muted"]] },
         { spans: [["  ↻", "cyan"], [" shell reloaded in ", ""], ["182 ms", "yellow"]] },
         { prompt: true, spans: [["git status -s", ""]] },

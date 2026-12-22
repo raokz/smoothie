@@ -6,8 +6,8 @@
 #   the viewer   every type its own entry declares (pictures, PDFs)
 #   the calendar every type its own entry declares (webcal links)
 #   mpv          the video/ and audio/ types mpv.desktop declares
-#   Zen          web pages and links: micro declares text/html too, and would win by its name
-#   micro        text, the data formats and code types below, until the notes app is the editor
+#   Zen          web pages and links: an editor that declares text/html too would win by its name
+#   Neovim       text, the data formats and code types below, until the notes app is the editor
 # The entries are read now, so the list follows their updates. A default naming an app that
 # isn't installed is skipped by GLib, so what Smoothie ships and the user removes does no harm.
 #   tools/mimeapps [--require-mpv]
@@ -37,14 +37,14 @@ entry_defaults() {
     awk -v id="$2" '$0 != "" { print $0 "=" id ";" }' || true
 }
 
-# micro's own entry declares text/html, and none of the data formats: the list is Smoothie's.
+# Neovim's own entry declares none of the data formats: the list is Smoothie's.
 # Left out on purpose: text/html and application/xhtml+xml (the browser's) and image/svg+xml
 # (the viewer's). A type that descends from application/xml or text/plain and is declared by
 # another app (the browser for xhtml, the viewer for svg) keeps that app: the lookup asks the
 # type's own entry before its ancestors' defaults.
-micro_types='text/plain text/markdown text/csv text/css text/x-log text/x-readme text/x-patch
+text_types='text/plain text/markdown text/csv text/css text/x-log text/x-readme text/x-patch
 application/json application/xml application/yaml application/toml
-text/javascript application/typescript text/x-shellscript
+text/javascript application/typescript text/x-shellscript application/x-shellscript
 text/x-python text/x-csrc text/x-chdr text/x-c++src text/x-c++hdr text/x-java text/rust text/x-go
 text/x-makefile text/x-cmake text/x-lua text/x-tex application/sql application/x-php application/x-ruby
 application/x-perl application/x-subrip'
@@ -69,8 +69,8 @@ fi
   for type in $zen_types; do
     echo "$type=zen.desktop;"
   done
-  for type in $micro_types; do
-    echo "$type=micro.desktop;"
+  for type in $text_types; do
+    echo "$type=org.neovim.nvim.desktop;"
   done
 } | awk -F= '!seen[$1]++' |
   { echo '[Default Applications]'; cat; }

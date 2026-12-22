@@ -576,7 +576,7 @@ if [ "$mode" = check ]; then
   sounds=$(missing_smoothie_sounds) || exit 2
   [ -n "$sounds$(stale_smoothie_sounds)" ] && pending+=("$smoothie_sounds (Smoothie's own sound theme)")
   changed root/etc/xdg/fastfetch/config.jsonc && pending+=("/etc/xdg/fastfetch/config.jsonc (fastfetch shows the Smoothie logo)")
-  changed root/etc/xdg/xdg-terminals.list && pending+=("/etc/xdg/xdg-terminals.list (Ghostty is the terminal until one is chosen)")
+  changed root/etc/xdg/xdg-terminals.list && pending+=("/etc/xdg/xdg-terminals.list (kitty is the terminal until one is chosen)")
   changed root/etc/pinentry/preexec && pending+=("/etc/pinentry/preexec (GnuPG asks for passphrases and PINs in the shell's own sheet)")
   mapfile -t -O ${#pending[@]} pending < <(root/etc/smoothie/sbctl-home check $sbctl_conf)
   snapper_limits_pending && pending+=("$snapper_conf: ${snapper_limits[*]} (how many undo points are kept, fewer when the disk runs short)")
@@ -754,8 +754,8 @@ done
 rmdir /usr/libexec/libcamera /usr/local/share/camera-relay 2>/dev/null || true
 rm -f $old_keyd_config
 # what this setup replaced (anyrun: smoothie-shell's launcher), removed before the installs: a
-# replaced package can provide its replacement's name (ghostty-git: "ghostty"), which hides
-# that one from missing until it's gone. -n drops its config backups too; no -s: its
+# replaced package can provide its replacement's name, which hides that one from missing until
+# it's gone. -n drops its config backups too; no -s: its
 # dependencies stay (anyrun's gtk4-layer-shell is smoothie-shell's as well)
 if [ -n "${gone// }" ]; then
   # a service of a package that goes would keep running from its deleted file until the next

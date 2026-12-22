@@ -20,7 +20,7 @@ later (`--rootdir` with `--subvol`), squashfs-tools, minisign, pacman's `repo-ad
 
 The build root is an installed Smoothie, made of packages: build-root pacstraps `base`, the kernel and its headers (DKMS builds the camera's modules),
 firmware and microcode, the `smoothie` meta package, every `optional:` package of `packages.txt`
-(`root/packages store`: the browser, mpv, micro and the rest, which the Store may remove later;
+(`root/packages store`: the browser, mpv, Neovim and the rest, which the Store may remove later;
 pacstrap never installs optdepends) and `image-packages` into it.
 No checkout, no setup.sh: every machine installs from this ISO, and updates through pacman.
 

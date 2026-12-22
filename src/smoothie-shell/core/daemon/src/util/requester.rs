@@ -8,9 +8,8 @@ use tokio::fs;
 use crate::util::desktop;
 use crate::util::file_chooser::AskingApp;
 use crate::util::pidfd_pid;
-use crate::util::unit_name::{app_identifier, shorter_guesses};
+use crate::util::unit_name::{app_identifier, names_an_app, shorter_guesses};
 
-const APP_UNIT_PREFIX: &str = "app-";
 const APP_UNIT_SUFFIXES: [&str; 2] = [".scope", ".service"];
 const INBOX_DAEMON_UNIT: &str = "smoothie-inbox@";
 const ARGUMENT_END: char = '\0';
@@ -121,7 +120,7 @@ fn is_inbox_daemon(cgroup: &str) -> bool {
 
 fn app_unit(cgroup: &str) -> Option<&str> {
     units(cgroup).find(|unit| {
-        unit.starts_with(APP_UNIT_PREFIX)
+        names_an_app(unit)
             && APP_UNIT_SUFFIXES
                 .iter()
                 .any(|suffix| unit.ends_with(suffix))
@@ -152,6 +151,9 @@ mod tests {
     fn the_innermost_app_unit_names_the_app() {
         let cgroup = "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-graphical.slice/app-Hyprland-zen-54c1beae.scope\n";
         assert_eq!(app_unit(cgroup), Some("app-Hyprland-zen-54c1beae.scope"));
+        let shell =
+            "0::/user.slice/user-1000.slice/user@1000.service/app.slice/kitty-2498-1.scope\n";
+        assert_eq!(app_unit(shell), Some("kitty-2498-1.scope"));
         let service = "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-smoothie\\x2dinbox.slice/smoothie-inbox.service\n";
         assert_eq!(app_unit(service), None);
         assert_eq!(app_unit("0::/system.slice/udisks2.service\n"), None);

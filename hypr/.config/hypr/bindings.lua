@@ -8,6 +8,8 @@ hl.bind("SUPER + F", hl.dsp.exec_cmd("smoothie-app -m inode/directory"), { id = 
 hl.bind("SUPER + B", hl.dsp.exec_cmd("smoothie-app -m x-scheme-handler/http"), { id = "app.browser", description = "Web browser", demo = "open-browser" })
 hl.bind("SUPER + C", hl.dsp.exec_cmd("smoothie-shell open messages"), { id = "app.inbox", description = "Inbox", demo = "open-chat" })
 
+hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("smoothie-app -m text/plain"), { id = "app.editor", description = "Text editor", demo = "open-editor" })
+
 local function password_manager()
     local home = os.getenv("HOME") or ""
     local data = os.getenv("XDG_DATA_HOME") or (home .. "/.local/share")
@@ -45,7 +47,6 @@ if passwords then
 end
 
 -- hl.bind("SUPER + M", hl.dsp.exec_cmd(music), { description = "Music player" })
--- hl.bind("SUPER + N", hl.dsp.exec_cmd("smoothie-app -- xdg-terminal-exec nvim"), { description = "Neovim" })
 -- hl.bind("SUPER + T", hl.dsp.exec_cmd("smoothie-app -- xdg-terminal-exec btop"), { description = "Top" })
 -- hl.bind("SUPER + D", hl.dsp.exec_cmd("smoothie-app -- xdg-terminal-exec lazydocker"), { description = "Lazy Docker" })
 -- hl.bind("SUPER + G", hl.dsp.exec_cmd(messenger), { description = "Messenger" })

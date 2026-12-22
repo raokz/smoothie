@@ -15,7 +15,6 @@ use crate::util::kept_lines::KeptLines;
 const LIST_NAME: &str = "xdg-terminals.list";
 const CHOOSER: &str = "xdg-terminal-exec";
 const PRINT_ID: &str = "--print-id";
-const CATEGORY: &str = "TerminalEmulator";
 const ACTION_MARK: char = ':';
 const DATA_FOLDER: &str = "xdg-terminal-exec";
 
@@ -64,11 +63,6 @@ fn choice_changed_at(search: &SearchPath) -> Vec<Option<SystemTime>> {
     lists_changed_at
         .chain(desktop::application_folders_changed_at(&search.data_dirs))
         .collect()
-}
-
-#[must_use]
-pub(super) fn is_terminal(entry: &Entry) -> bool {
-    entry.categories.iter().any(|category| category == CATEGORY)
 }
 
 #[must_use]

@@ -22,7 +22,6 @@ const OOMD_KILLED: &str = "d989611b15e44c9dbf31e3c81256e4ed";
 const UNIT_RESOURCES: &str = "ae8f7b866b0347b9af31fe1c80b127c0";
 const UNIT_STARTED: &str = "39f53479d3a045ac8e11786248231fbf";
 const HELD_FIELDS: [&str; 2] = ["MEMORY_PEAK", "MEMORY_SWAP_PEAK"];
-const APP_PREFIX: &str = "app-";
 const WORK_SCOPE: &str = "-work-";
 const STARTED: &str = "Started ";
 const STARTED_BY_SYSTEMD_RUN: &str = "[systemd-run] ";
@@ -150,9 +149,6 @@ async fn tell(hub: &Hub, unit: &str, held: Option<u64>) {
 }
 
 fn victim_app(unit: &str) -> Option<Victim> {
-    if !unit.starts_with(APP_PREFIX) {
-        return None;
-    }
     let identifier = app_identifier(unit, &desktop::current_desktops())?;
     let apps = desktop::installed_apps();
     let app = shorter_guesses(&identifier)

@@ -216,15 +216,15 @@ hl.window_rule({
     enabled = #solid_classes > 0,
 })
 
--- Ghostty draws its own background at the focused number (smoothie-core writes it into
--- ~/.config/smoothie/theme/ghostty-glass, 1 when Ghostty is always solid), so its text stays solid:
+-- kitty draws its own background at the focused number (smoothie-core writes it into
+-- ~/.config/smoothie/theme/kitty-glass.conf, 1 when kitty is always solid), so its text stays solid:
 -- focused, Hyprland leaves it whole; unfocused, it fades it by others/focused, which brings the
 -- background to the others' number. An opacity effect added again wins over the earlier ones,
 -- so this rule takes the new fade each run; windows.lua declares it before smoothie-always-solid,
--- which then wins for an always-solid Ghostty.
+-- which then wins for an always-solid kitty.
 hl.window_rule({
     name = "smoothie-terminal-glass",
-    match = { class = "^com\\.mitchellh\\.ghostty$" },
+    match = { class = "^kitty$" },
     enabled = true,
     opacity = string.format("1 override %.3f override 1", math.min(others / focused, 1)),
 })

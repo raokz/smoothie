@@ -1,0 +1,1 @@
+-- Your own keys, e.g. vim.keymap.set("n", "<leader>w", "<cmd>w<cr>", { desc = "Save" })

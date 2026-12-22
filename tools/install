@@ -288,7 +288,6 @@ lay_out() {
   files "$share/smoothie/shims" "$P/lib/smoothie/shims"
 
   units smoothie/.config/systemd/user
-  units ghostty/.config/systemd/user
   place tools/90-smoothie.preset "$P/lib/systemd/user-preset/90-smoothie.preset"
   dbus_services "$share/dbus-1/services"
   files "$share/applications" "$P/share/applications"
@@ -309,7 +308,7 @@ lay_out() {
   render uwsm/.config/uwsm/env.in "$P/share/uwsm/env-hyprland.d/50-smoothie"
 
   # Smoothie's defaults for the shell and a few apps, under the person's own file. zsh, foot and
-  # Ghostty read a small file in home that loads them (smoothie-first-login makes it); btop, VS Code
+  # kitty read a small file in home that loads them (smoothie-first-login makes it); btop, VS Code
   # and the Electron wrappers read only their own file, which smoothie-first-login copies from here
   # once. GTK and makepkg read a system layer themselves (a dev prefix's etc: XDG_CONFIG_DIRS
   # below, and the makepkg.conf smoothie-first-login makes).
@@ -317,8 +316,9 @@ lay_out() {
   place zsh/.zshrc "$P/share/smoothie/zsh/setup.zsh"
   place zsh/.oh-my-zsh/custom/aliases.zsh "$P/share/smoothie/zsh/aliases.zsh"
   place zsh/user-zshrc "$P/share/smoothie/zsh/user-zshrc"
-  place ghostty/.config/ghostty/config "$P/share/smoothie/ghostty/config"
+  place kitty/.config/kitty/kitty.conf "$P/share/smoothie/kitty/kitty.conf"
   place foot/.config/foot/foot.ini "$P/share/smoothie/foot/foot.ini"
+  tree nvim "$P/share/smoothie/nvim"
   place btop/.config/btop/btop.conf "$P/share/smoothie/btop/btop.conf"
   files vscode/.config/Code/User "$P/share/smoothie/vscode"
   place vscode/.config/code-flags.conf "$P/share/smoothie/vscode/code-flags.conf"

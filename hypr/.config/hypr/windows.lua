@@ -141,7 +141,7 @@ hl.window_rule({ name = "smoothie-terminal-glass", match = { class = "^$" }, ena
 -- Fullscreen (not maximized), the terminal is drawn solid: its own alpha is ignored, so the
 -- see-through background it draws for the glass shows as its colour, a little darker
 hl.window_rule({
-    match = { class = "^com\\.mitchellh\\.ghostty$", fullscreen_state_internal = 2 },
+    match = { class = "^kitty$", fullscreen_state_internal = 2 },
     force_rgbx = true,
 })
 
@@ -156,7 +156,7 @@ hl.window_rule({
 })
 
 -- Scroll nicely in the terminal
-hl.window_rule({ match = { initial_title = "Ghostty" }, scroll_touchpad = 0.8 })
+hl.window_rule({ match = { class = "^kitty$" }, scroll_touchpad = 0.8 })
 
 -- Scroll nicely in the vscod
 hl.window_rule({ match = { initial_title = "VSCodium" }, scroll_touchpad = 1.25 })

@@ -132,17 +132,17 @@ undo them): `$SMOOTHIE_PREFIX/share/applications/hyprland-mimeapps.list`, a data
 package ships and a dev prefix gets from `tools/install` (both made by `tools/mimeapps`, the
 one generator), names Files for folders and the archives it browses, the viewer for the
 pictures and PDFs, mpv (`mpv.desktop`'s video and audio types, read at build time) for video
-and music, and `micro.desktop` for text and the common code and data types (a fixed list
-there: micro's own entry declares `text/html` and none of JSON, YAML or TOML). `/etc/xdg` stays
+and music, and `org.neovim.nvim.desktop` for text and the common code and data types (a fixed list
+there: Neovim's own entry declares none of JSON, YAML or TOML). `/etc/xdg` stays
 the admin's own: it is read above every data dir, and `root/apply.sh` removes the one it once
 wrote there. A `[Default Applications]` line of any level beats every level's associations for
 its type, so these win over declaring apps and lose to any pick of the user's. A type's own
 entry is asked before its ancestors' defaults, so `text/html` and `application/xhtml+xml` stay
 with the browser and `image/svg+xml` with the viewer though they descend from `text/plain` and
-`application/xml`, both micro's. Two consequences, both intended: an archive app installed later
+`application/xml`, both Neovim's. Two consequences, both intended: an archive app installed later
 doesn't take archives by declaring them (pick it once), and picking another Files app leaves
 archives on Files. A default naming an app that isn't installed is skipped, so removing mpv or
-micro in the Store needs no change. Lines setup.sh seeded into users' lists before stay (no
+Neovim in the Store needs no change. Lines setup.sh seeded into users' lists before stay (no
 migration).
 
 ## Default apps (Settings > Apps)
@@ -208,10 +208,10 @@ changes xdg-terminal-exec's pick too); a pick writes the user's list, so it move
 goes first in the user's list with the entry's `new-…window` action (spawn's rule,
 `new_window_action`) when it has one; the other lines (fallbacks, `-id` exclusions,
 `/directives`) stay. `root/etc/xdg/xdg-terminals.list`
-names Ghostty until the user picks; without it xdg-terminal-exec would take any installed
+names kitty until the user picks; without it xdg-terminal-exec would take any installed
 terminal (foot, the rescue one).
 
-Ghostty and single instance: its entry and its `new-window` action both run
+Ghostty, when it is the one chosen, and single instance: its entry and its `new-window` action both run
 `ghostty --gtk-single-instance=true`. With an instance running, a second such process only asks
 it for a window: `--working-directory` alone is dropped (the window opens in `$HOME` or the
 focused window's folder), while `-e CMD` still runs, the folder honoured, in a process of its

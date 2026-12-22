@@ -33,7 +33,7 @@ run_make() { # LOG ARGS...: make in the checkout, its output in LOG
 learn_scripts() {
   grep -lE '^(#[[:space:]]*)?learn: ' "$repo"/smoothie/.local/share/smoothie/bin/* | sed 's|.*/||' | sort
 }
-templates() { (cd "$repo" && find smoothie uwsm ghostty -name '*.in' | sort); }
+templates() { (cd "$repo" && find smoothie uwsm -name '*.in' | sort); }
 dev_only_units='smoothie-hypr-plugins.path smoothie-hypr-plugins.service smoothie-calculator-rebuild.path smoothie-calculator-rebuild.service'
 
 # ── make install: a package's tree ──
@@ -66,7 +66,8 @@ lines "packaged layout" "$(
   'lib/systemd/user/app-smoothie\x2dclipboard.slice' lib/systemd/user/hypridle.service.d/settings.conf \
   lib/systemd/user/xdg-desktop-portal.service.d/session.conf \
   lib/systemd/user/xdg-desktop-portal-hyprland.service.d/picker.conf share/smoothie/xdph/hypr/xdph.conf \
-  lib/systemd/user/app-com.mitchellh.ghostty.service.d/override.conf \
+  lib/systemd/user/app-Hyprland-kitty-.scope.d/smoothie-terminal.conf \
+  lib/systemd/user/kitty-.scope.d/smoothie-terminal.conf \
   lib/systemd/user-preset/90-smoothie.preset \
   share/dbus-1/services/com.smoothielinux.calculator.service \
   share/dbus-1/services/org.freedesktop.impl.portal.desktop.smoothie.service \
@@ -75,7 +76,7 @@ lines "packaged layout" "$(
   share/wireplumber/wireplumber.conf.d/50-smoothie-camera.conf \
   share/wireplumber/scripts/smoothie/bt-switch-on-connect.lua share/uwsm/env-hyprland.d/50-smoothie \
   share/smoothie/zsh/zshrc share/smoothie/zsh/setup.zsh share/smoothie/zsh/aliases.zsh share/smoothie/zsh/user-zshrc \
-  share/smoothie/ghostty/config share/smoothie/foot/foot.ini share/smoothie/btop/btop.conf \
+  share/smoothie/kitty/kitty.conf share/smoothie/foot/foot.ini share/smoothie/nvim/init.lua share/smoothie/nvim/user/init.lua share/smoothie/btop/btop.conf \
   share/smoothie/vscode/settings.json share/smoothie/vscode/code-flags.conf \
   share/smoothie/electron/electron-flags.conf
   missing "$dest" etc/xdg/xdg-desktop-portal/hyprland-portals.conf etc/xdg/gtk-3.0/settings.ini \
@@ -141,10 +142,10 @@ expect "the list names mpv for video" grep -qx 'video/mp4=mpv.desktop;' "$list"
 expect "the list names mpv for audio" grep -qx 'audio/flac=mpv.desktop;' "$list"
 expect "the list names Zen for web pages" grep -qx 'text/html=zen.desktop;' "$list"
 lines "mpv's other types are not claimed" "$(grep -x 'application/x-cue=.*' "$list")"
-expect "the list names micro for text" grep -qx 'text/plain=micro.desktop;' "$list"
-expect "the list names micro for JSON" grep -qx 'application/json=micro.desktop;' "$list"
-lines "the browser's and the viewer's types stay out of micro's lines" \
-  "$(grep -xE '(text/html|application/xhtml\+xml|image/svg\+xml)=micro\.desktop;' "$list")"
+expect "the list names Neovim for text" grep -qx 'text/plain=org.neovim.nvim.desktop;' "$list"
+expect "the list names Neovim for JSON" grep -qx 'application/json=org.neovim.nvim.desktop;' "$list"
+lines "the browser's and the viewer's types stay out of Neovim's lines" \
+  "$(grep -xE '(text/html|application/xhtml\+xml|image/svg\+xml)=org\.neovim\.nvim\.desktop;' "$list")"
 lines "no type is named twice" "$(cut -d= -f1 "$list" | grep -v '^\[' | sort | uniq -d)"
 if SMOOTHIE_MPV_ENTRY=$tmp/none run_make "$tmp/nompv.log" install-desktop DESTDIR="$tmp/nompv"; then
   fail "a package build without mpv's entry fails"
@@ -260,8 +261,9 @@ lines "its files are made" "$(missing "$fl" .config/hypr/user.lua .config/hypr/m
   .config/hypr/idle-steps.conf .local/state/smoothie/welcome.json)"
 expect "~/.zshrc loads Smoothie's" cmp -s "$fl/.zshrc" "$repo/zsh/user-zshrc"
 expect "foot's config includes Smoothie's" grep -qx "include=$u/share/smoothie/foot/foot.ini" "$fl/.config/foot/foot.ini"
-expect "Ghostty's names Smoothie's, then the person's" test "$(grep '^config-file' "$fl/.config/ghostty/config")" = \
-  "$(printf 'config-file = %s\nconfig-file = ?user' "$u/share/smoothie/ghostty/config")"
+expect "Neovim's folder runs Smoothie's" grep -q 'share/smoothie/nvim/init.lua' "$fl/.config/nvim/init.lua"
+expect "Neovim's folder has the person's plugins folder" test -f "$fl/.config/nvim/lua/plugins/mine.lua"
+expect "kitty's config includes Smoothie's" grep -qx "include $u/share/smoothie/kitty/kitty.conf" "$fl/.config/kitty/kitty.conf"
 copied=$(for pair in btop/btop.conf:.config/btop/btop.conf vscode/settings.json:.config/Code/User/settings.json \
   vscode/code-flags.conf:.config/code-flags.conf electron/electron-flags.conf:.config/electron-flags.conf; do
   cmp -s "$u/share/smoothie/${pair%%:*}" "$fl/${pair#*:}" && [ ! -L "$fl/${pair#*:}" ] || echo "${pair#*:}"
@@ -403,7 +405,7 @@ fi
 
 # ── tools/move-defaults: stow's links to Smoothie's defaults become the account's own files ──
 mv_repo=$tmp/mv-checkout mv_home=$tmp/mv-home
-mv_files=(zsh/.zshrc zsh/.oh-my-zsh/custom/aliases.zsh ghostty/.config/ghostty/config foot/.config/foot/foot.ini
+mv_files=(zsh/.zshrc zsh/.oh-my-zsh/custom/aliases.zsh foot/.config/foot/foot.ini
   btop/.config/btop/btop.conf vscode/.config/Code/User/settings.json
   vscode/.config/code-flags.conf electron/.config/electron-flags.conf smoothie/.config/pacman/makepkg.conf)
 for f in "${mv_files[@]}"; do
@@ -428,7 +430,7 @@ expect "~/.zshrc: the file that loads Smoothie's, then the installer's line, the
 expect "the aliases' link goes" test ! -e "$mv_home/.oh-my-zsh/custom/aliases.zsh"
 expect "btop keeps what it wrote" test "$(cat "$mv_home/.config/btop/btop.conf")" = 'color_theme = "mine"'
 expect "an edited foot.ini is kept whole" grep -qx 'pad=2x2' "$mv_home/.config/foot/foot.ini"
-expect "an unedited loader's link goes, for smoothie-first-login" test ! -e "$mv_home/.config/ghostty/config"
+expect "an unedited loader's link goes, for smoothie-first-login" test ! -e "$mv_home/.config/pacman/makepkg.conf"
 expect "a copy of VS Code's settings" cmp -s "$mv_home/.config/Code/User/settings.json" "$repo/vscode/.config/Code/User/settings.json"
 expect "the checkout's copies are git's again" git -C "$mv_repo" diff --quiet HEAD
 expect "the edited ones are kept aside" test "$(ls "$mv_home/.local/state/smoothie/moved-defaults" | wc -l)" = 4

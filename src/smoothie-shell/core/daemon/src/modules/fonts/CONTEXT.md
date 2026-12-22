@@ -2,7 +2,7 @@
 
 The text and coding font for every app. Core installs the files and writes `[fonts.text]` /
 `[fonts.code]` in settings.toml; smoothie-theme reads them and writes each app's font config
-(fontconfig, gsettings, Ghostty, foot, VS Code).
+(fontconfig, gsettings, kitty, foot, VS Code).
 
 ## Topic `fonts`
 
@@ -50,7 +50,7 @@ neither writes the other. Where it reaches:
 |---|---|---|
 | smoothie-shell | `size.shown` scales the text tokens | live, previews while dragging; the bar changes on release |
 | GTK 3 / 4, libadwaita, Flatpak GTK | gsettings `text-scaling-factor` (smoothie-theme) | live |
-| Ghostty | nothing of ours: GTK's factor scales its `font-size = 10` | new windows and the next resize |
+| kitty | the font size in smoothie-theme's `kitty.conf` (10 times the factor), reloaded with SIGUSR1 | live |
 | Zen, Chromium, Electron, VS Code | nothing of ours: they read GTK's factor as a device scale | the whole window grows |
 | Qt 6 apps | the font size in smoothie-theme's `qt.json`, read by `src/smoothie-qt-theme` | live |
 | Qt 5 apps | not covered: the plugin is Qt 6 only, and `QT_FONT_DPI` scales whole windows | never |
@@ -59,15 +59,15 @@ neither writes the other. Where it reaches:
 With no `[fonts] size`, smoothie-theme leaves a `text-scaling-factor` set elsewhere alone and puts
 back 1 only when the factor is one of the stops other than 1 (Smoothie set it).
 
-The gsettings font sizes stay as they are (GTK multiplies them by the factor), and so does
-Ghostty's `font-size`: setting either too would square the factor.
+The gsettings font sizes stay as they are: GTK multiplies them by the factor, so setting them too
+would square it.
 
 ## Plain fonts, symbols by fallback
 
 Coding fonts are the plain families from `google/fonts` (one variable TTF of ~60-700 KB), not
 Nerd Font builds: those only ship as 5-7 MB release archives. Icons come from fontconfig falling
 back to `Symbols Nerd Font Mono` / `Symbols Nerd Font` (packages.txt), which the generated
-fontconfig file puts after the code family; Ghostty has the symbols built in. The defaults
+fontconfig file puts after the code family; kitty has the symbols built in. The defaults
 (Geist, GeistMono Nerd Font) are packages, so they need no download and have no `file`.
 
 ## Yours: the font files you added
