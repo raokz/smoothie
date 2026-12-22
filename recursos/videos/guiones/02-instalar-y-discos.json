@@ -1,0 +1,385 @@
+{
+  "titulo": "2 · Instalar y elegir discos",
+  "escenas": [
+    {
+      "nombre": "intro",
+      "cuerpo": "<h1>Instalar sin sustos</h1><p data-en='1'>Hasta que escribas una palabra para confirmar, el instalador no cambia nada en tus discos.</p><p data-en='2'>El instalador está en inglés. Acá te contamos qué dice cada cosa.</p>",
+      "frases": [
+        {
+          "texto": "Ahora vamos a instalar Smoothie, y a ver qué podés hacer con cada disco."
+        },
+        {
+          "texto": "Tranquilidad: hasta que confirmes escribiendo una palabra, no se cambia nada."
+        },
+        {
+          "texto": "El instalador está en inglés, así que te voy contando qué dice cada cosa."
+        }
+      ]
+    },
+    {
+      "nombre": "disco",
+      "frases": [
+        {
+          "texto": "Tocá Install Smoothie, y llegás a la página de discos.",
+          "clip": [
+            "discos.mp4",
+            0.9,
+            4.2
+          ],
+          "zona": [
+            1500,
+            844,
+            210,
+            118
+          ]
+        },
+        {
+          "texto": "Si tenés más de un disco, arriba elegís en cuál va Smoothie.",
+          "clip": [
+            "discos.mp4",
+            4.3,
+            7.7
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            170
+          ]
+        },
+        {
+          "texto": "La barra muestra cómo va a quedar ese disco.",
+          "clip": [
+            "discos.mp4",
+            8.2,
+            12
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            170
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "opciones",
+      "cuerpo": "<h2>Cuatro formas de instalar</h2><div class='pasos'><div class='paso' data-en='0'><b>1</b><span>En el espacio libre<small>In the free space: no cambia nada de lo que hay</small></span></div><div class='paso' data-en='1'><b>2</b><span>Al lado de Windows<small>Beside Windows: le hace lugar achicándolo</small></span></div><div class='paso' data-en='2'><b>3</b><span>Elegir a mano<small>Choose by hand: vos decidís qué partición se borra</small></span></div><div class='paso' data-en='3'><b>4</b><span>Borrar todo el disco<small>Erase the whole disk</small></span></div></div>",
+      "frases": [
+        {
+          "texto": "Si hay espacio libre, Smoothie puede ir ahí, sin tocar nada más."
+        },
+        {
+          "texto": "Puede ir al lado de Windows, que se achica y conserva todos sus archivos."
+        },
+        {
+          "texto": "Podés elegir a mano, partición por partición."
+        },
+        {
+          "texto": "O usar el disco entero, que es lo más simple si está vacío."
+        }
+      ]
+    },
+    {
+      "nombre": "windows",
+      "frases": [
+        {
+          "texto": "Veamos el caso más pedido: quedarse con Windows. Elegí Beside Windows.",
+          "clip": [
+            "windows.mp4",
+            0.4,
+            4.1
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            330
+          ]
+        },
+        {
+          "texto": "Con esta barra decidís cuánto lugar se lleva cada uno.",
+          "clip": [
+            "windows.mp4",
+            4.2,
+            10.3
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            330
+          ]
+        },
+        {
+          "texto": "Y cada vez que prendas la computadora, vas a poder elegir con cuál arrancar.",
+          "clip": [
+            "windows.mp4",
+            10.4,
+            12
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            330
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "bitlocker",
+      "cuerpo": "<h2>¿Tu Windows usa BitLocker?</h2><div class='pasos'><div class='paso' data-en='1'><b>1</b><span>En Windows, abrí Configuración y buscá «Cifrado de dispositivo»</span></div><div class='paso' data-en='2'><b>2</b><span>Guardá la clave de recuperación<small>Está en account.microsoft.com/devices/recoverykey</small></span></div><div class='paso' data-en='3'><b>3</b><span>Desactivá el cifrado y esperá a que termine</span></div></div>",
+      "frases": [
+        {
+          "texto": "Si el instalador dice que Windows está cifrado con BitLocker, no lo va a achicar, para no arriesgar tus archivos."
+        },
+        {
+          "texto": "Volvé a Windows, y buscá Cifrado de dispositivo en la Configuración."
+        },
+        {
+          "texto": "Guardá la clave de recuperación, que está en tu cuenta de Microsoft."
+        },
+        {
+          "texto": "Desactivá el cifrado, esperá a que termine, y volvé a empezar."
+        }
+      ]
+    },
+    {
+      "nombre": "dos discos",
+      "cuerpo": "<h2>Windows en otro disco</h2><p data-en='0'>Disco 1</p><div class='disco' data-en='0'><div class='win' style='flex:1'>Windows<small>no se toca</small></div></div><p data-en='1'>Disco 2</p><div class='disco' data-en='1'><div class='smo' style='flex:1'>Smoothie<small>y su menú, que también inicia Windows</small></div></div>",
+      "frases": [
+        {
+          "texto": "Si Windows está en otro disco, es todavía más fácil, porque ese disco no se toca."
+        },
+        {
+          "texto": "Smoothie se instala en el segundo, y suma Windows a su menú de arranque. Así, BitLocker tampoco molesta."
+        }
+      ]
+    },
+    {
+      "nombre": "a mano",
+      "frases": [
+        {
+          "texto": "Ahora, elegir a mano. En este disco hay otro Linux, y una partición con archivos.",
+          "clip": [
+            "mano.mp4",
+            0.2,
+            5.7
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            170
+          ]
+        },
+        {
+          "texto": "En cada parte elegís si se queda, si se borra, o si ahí va Smoothie.",
+          "clip": [
+            "mano.mp4",
+            5.7,
+            10
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            170
+          ]
+        },
+        {
+          "texto": "Lo que se pone en rojo es lo que se va a borrar.",
+          "clip": [
+            "mano.mp4",
+            10,
+            15.3
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            170
+          ]
+        },
+        {
+          "texto": "Más abajo podés achicar el tamaño, y dejar una parte del disco libre.",
+          "clip": [
+            "mano.mp4",
+            15.4,
+            21
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            240
+          ]
+        },
+        {
+          "texto": "En Your files elegís dónde viven tus archivos. Acá, conservo la partición que ya los tenía.",
+          "decir": "En Yor fails elegís dónde viven tus archivos. Acá, conservo la partición que ya los tenía.",
+          "clip": [
+            "mano.mp4",
+            21,
+            26.6
+          ],
+          "zona": [
+            1200,
+            675,
+            420,
+            260
+          ]
+        },
+        {
+          "texto": "Para recuperarlos, después creá la cuenta con el mismo nombre de usuario que antes.",
+          "clip": [
+            "mano.mp4",
+            26.6,
+            28.2
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            240
+          ]
+        },
+        {
+          "texto": "Y el swap podés dejarlo en automático. Alcanza para que la computadora hiberne.",
+          "clip": [
+            "mano.mp4",
+            28.2,
+            29.8
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            240
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "confirmar",
+      "frases": [
+        {
+          "texto": "Esta es la página más importante. Dice en qué disco se instala, y todo lo que se borra.",
+          "clip": [
+            "confirmar.mp4",
+            0.2,
+            6.4
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            160
+          ]
+        },
+        {
+          "texto": "Si algo no te cierra, volvé con Back. Todavía no pasó nada.",
+          "decir": "Si algo no te cierra, volvé con Bac. Todavía no pasó nada.",
+          "clip": [
+            "confirmar.mp4",
+            6.4,
+            8
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            337
+          ]
+        },
+        {
+          "texto": "Si está bien, escribí ERASE en mayúsculas. Recién ahí empieza.",
+          "clip": [
+            "confirmar.mp4",
+            8,
+            13.5
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            337
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "preguntas",
+      "frases": [
+        {
+          "texto": "Mientras copia el sistema, te hace unas preguntas: el teclado, tu cuenta y la contraseña.",
+          "clip": [
+            "preguntas.mp4",
+            0.3,
+            15.5
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            170
+          ]
+        },
+        {
+          "texto": "Si cifrás el disco, te da una llave de recuperación. Guardala fuera de la computadora.",
+          "clip": [
+            "preguntas.mp4",
+            15.6,
+            25.2
+          ],
+          "zona": [
+            1080,
+            608,
+            420,
+            170
+          ]
+        },
+        {
+          "texto": "Después, la zona horaria y el tema. Y al final, un repaso de todo.",
+          "clip": [
+            "preguntas.mp4",
+            25.2,
+            48
+          ],
+          "zona": [
+            1500,
+            844,
+            210,
+            118
+          ]
+        },
+        {
+          "texto": "Cuando dice que está listo, reiniciá, y sacá el USB cuando la pantalla se apague.",
+          "clip": [
+            "preguntas.mp4",
+            58,
+            62
+          ],
+          "zona": [
+            1500,
+            844,
+            210,
+            118
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "cierre",
+      "cuerpo": "<h1>¡Smoothie instalado!</h1><p data-en='0'>Próximo video: el escritorio, y qué hacer si algo sale mal.</p>",
+      "frases": [
+        {
+          "texto": "En el próximo video recorremos el escritorio.",
+          "pausa": 1.5
+        }
+      ]
+    }
+  ]
+}

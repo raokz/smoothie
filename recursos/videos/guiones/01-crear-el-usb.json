@@ -1,0 +1,121 @@
+{
+  "titulo": "1 · Crear el USB",
+  "escenas": [
+    {
+      "nombre": "que es",
+      "cuerpo": "<h1>Poné Smoothie en un USB</h1><p data-en='1'>Vas a poder probarlo sin instalar nada, o instalarlo al lado de lo que ya tenés.</p>",
+      "frases": [
+        {
+          "texto": "En este video vas a crear un USB con Smoothie."
+        },
+        {
+          "texto": "Desde ese USB lo podés probar sin tocar tu computadora, o instalarlo."
+        }
+      ]
+    },
+    {
+      "nombre": "necesitas",
+      "cuerpo": "<h2>Qué necesitás</h2><div class='fila'><div class='ficha' data-en='1'><b>Un USB de 8 GB</b>Todo lo que tenga se borra.</div><div class='ficha' data-en='2'><b>La imagen ISO</b>El archivo que termina en .iso.</div><div class='ficha' data-en='3'><b>Una copia de tus archivos</b>Siempre, antes de tocar un disco.</div></div>",
+      "frases": [
+        {
+          "texto": "Necesitás tres cosas."
+        },
+        {
+          "texto": "Un USB de 8 GB o más. Ojo, que todo lo que tenga se borra."
+        },
+        {
+          "texto": "La imagen de Smoothie, que es un archivo ISO."
+        },
+        {
+          "texto": "Y si pensás instalarlo, una copia de tus archivos importantes en otro lado."
+        }
+      ]
+    },
+    {
+      "nombre": "windows",
+      "cuerpo": "<h2>Desde Windows, con Rufus</h2><div class='pasos'><div class='paso' data-en='1'><b>1</b><span>Elegí tu USB y la imagen de Smoothie</span></div><div class='paso' data-en='2'><b>2</b><span>Tocá Empezar y elegí «imagen DD»<small>Es importante: el modo ISO deja el USB incompleto</small></span></div><div class='paso' data-en='3'><b>3</b><span>Esperá a que termine y listo</span></div></div>",
+      "frases": [
+        {
+          "texto": "En Windows podés usar Rufus, que es gratis."
+        },
+        {
+          "texto": "Elegí tu USB, y después la imagen de Smoothie."
+        },
+        {
+          "texto": "Cuando te pregunte cómo grabarla, elegí imagen DD.",
+          "decir": "Cuando te pregunte cómo grabarla, elegí imagen de de."
+        },
+        {
+          "texto": "Cuando la barra termina, el USB está listo."
+        }
+      ]
+    },
+    {
+      "nombre": "linux",
+      "cuerpo": "<h2>Desde Linux o Mac</h2><div class='fila'><div class='ficha' data-en='0'><b>Con ventanas</b>balenaEtcher: imagen, USB, grabar.</div></div><div data-en='1'><p>O desde la terminal:</p><code>sudo dd if=smoothie.iso of=/dev/sdX bs=4M oflag=sync status=progress</code></div><p class='aviso' data-en='2'>Cambiá sdX por tu USB. Si ponés otro disco, lo borra.</p>",
+      "frases": [
+        {
+          "texto": "En Linux o en Mac, balenaEtcher hace lo mismo en tres pasos.",
+          "decir": "En Linux o en Mac, balena Étcher hace lo mismo en tres pasos."
+        },
+        {
+          "texto": "Si preferís la terminal, alcanza con un comando."
+        },
+        {
+          "texto": "Revisá dos veces cuál es tu USB, porque ese comando no pregunta antes de borrar."
+        }
+      ]
+    },
+    {
+      "nombre": "arrancar",
+      "cuerpo": "<h2>Arrancá desde el USB</h2><p data-en='0'>Reiniciá con el USB puesto y apretá la tecla del menú de arranque.</p><div class='fila'><div class='ficha' data-en='1'><b><kbd>F12</kbd></b>Lenovo, Dell, Toshiba, Acer</div><div class='ficha' data-en='1'><b><kbd>F9</kbd></b>HP</div><div class='ficha' data-en='1'><b><kbd>F8</kbd> <kbd>Esc</kbd></b>ASUS</div><div class='ficha' data-en='1'><b><kbd>F11</kbd></b>MSI, ASRock</div></div>",
+      "frases": [
+        {
+          "texto": "Ahora reiniciá con el USB puesto, y apretá varias veces la tecla del menú de arranque."
+        },
+        {
+          "texto": "Suele ser F12, aunque depende de la marca. Si no es ninguna de estas, buscá el modelo con las palabras menú de arranque."
+        }
+      ]
+    },
+    {
+      "nombre": "menu",
+      "frases": [
+        {
+          "texto": "Smoothie arranca solo, sin menús. La primera vez puede tardar un par de minutos.",
+          "clip": [
+            "arranque.mp4",
+            0,
+            8
+          ]
+        },
+        {
+          "texto": "Si Secure Boot está activado, antes aparece una pantalla azul para aceptar la llave de Smoothie. Se hace una sola vez.",
+          "clip": [
+            "llave.mp4",
+            0,
+            8
+          ]
+        },
+        {
+          "texto": "Y así llegás a la bienvenida. Podés probarlo primero, o instalarlo directamente.",
+          "clip": [
+            "bienvenida.mp4",
+            0,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "cierre",
+      "cuerpo": "<h1>¡Listo el USB!</h1><p data-en='0'>En el próximo video: instalar Smoothie y elegir qué pasa con cada disco.</p>",
+      "frases": [
+        {
+          "texto": "En el próximo video lo instalamos, y vemos qué hacer con cada disco.",
+          "pausa": 1.5
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Geist; src: url(../../www/tools/web-smoothie/fonts/Geist-Regular.otf); font-weight: 400 }
+@font-face { font-family: Geist; src: url(../../www/tools/web-smoothie/fonts/Geist-SemiBold.otf); font-weight: 600 }
+* { box-sizing: border-box; margin: 0 }
+body { width: 1920px; height: 1080px; overflow: hidden; color: #f3efec; font: 400 40px/1.4 Geist;
+  background: radial-gradient(1100px 700px at 100% 0%, #ff5c9a38, transparent 70%),
+              radial-gradient(1100px 800px at 0% 100%, #8b5cff30, transparent 70%),
+              radial-gradient(900px 600px at 70% 110%, #ff8c4238, transparent 70%), #110f12 }
+#marca { position: absolute; left: 80px; top: 48px; height: 56px }
+#tema { position: absolute; right: 80px; top: 58px; font-size: 26px; color: #b9b0b4 }
+#cuerpo { position: absolute; inset: 140px 120px 190px; display: flex; flex-direction: column; justify-content: center; gap: 32px }
+h1 { font-size: 104px; line-height: 1.05; font-weight: 600; letter-spacing: -.02em; max-width: 1500px }
+h2 { font-size: 68px; line-height: 1.1; font-weight: 600; letter-spacing: -.01em }
+p { max-width: 1400px; color: #d6cdd0 }
+.pasos { display: grid; gap: 18px }
+.paso { display: grid; grid-template-columns: 76px 1fr; gap: 28px; align-items: center; background: #ffffff0d; border-radius: 24px; padding: 18px 32px }
+.paso b { width: 64px; height: 64px; border-radius: 50%; background: #ff8c42; color: #171013; display: grid; place-items: center; font-size: 34px }
+.paso small { display: block; font-size: 30px; color: #b9b0b4 }
+.fila { display: flex; gap: 28px }
+.ficha { flex: 1; background: #ffffff0d; border-radius: 24px; padding: 32px 36px; font-size: 34px }
+.ficha b { display: block; font-size: 42px; margin-bottom: 8px }
+.disco { display: flex; gap: 6px; height: 120px }
+.disco > div { border-radius: 16px; padding: 18px 24px; font-size: 32px; font-weight: 600; line-height: 1.15; overflow: hidden; background: #3b363c; color: #f3efec }
+.disco .win { background: #4c7dff } .disco .smo { background: #ff8c42; color: #171013 } .disco .casa { background: #b7e35a; color: #171013 } .disco .otro { background: #8b5cff }
+.disco small { display: block; font-weight: 400; font-size: 26px }
+code { font: 600 38px monospace; background: #00000070; border-radius: 14px; padding: 18px 26px; display: block; color: #ffd3a8 }
+kbd { font: 600 36px Geist; background: #f3efec; color: #171013; border-radius: 12px; padding: 6px 18px }
+.aviso { border-left: 10px solid #ff5c7a; padding-left: 32px }
+#marco { position: absolute; left: 304px; top: 132px; width: 1312px; height: 738px; border-radius: 22px; background: #000; box-shadow: 0 30px 90px #000a, 0 0 0 2px #ffffff22; display: none }
+.clip #marco { display: block } .clip #cuerpo { display: none }
+#texto { position: absolute; left: 200px; right: 200px; bottom: 48px; min-height: 120px; display: grid; place-items: center; text-align: center; font-size: 40px; line-height: 1.3; font-weight: 600; text-wrap: balance }
+.nuevo { animation: entra .55s cubic-bezier(.2,.8,.2,1) both }
+@keyframes entra { from { opacity: 0; transform: translateY(26px) } }
+</style>
+<img id="marca" src="../kit/logo/smoothie-horizontal-fondo-oscuro.svg">
+<div id="tema"></div><div id="cuerpo"></div><div id="marco"></div><div id="texto"></div>
+<script>
+window.poner = ({ tema, cuerpo, texto, clip, hasta }) => {
+  document.body.className = clip ? 'clip' : ''
+  document.getElementById('tema').textContent = tema
+  document.getElementById('texto').textContent = texto
+  const donde = document.getElementById('cuerpo')
+  if (donde.dataset.de !== cuerpo) { donde.innerHTML = cuerpo; donde.dataset.de = cuerpo }
+  for (const pieza of donde.querySelectorAll('[data-en]')) {
+    const en = Number(pieza.dataset.en)
+    pieza.style.visibility = en > hasta ? 'hidden' : ''
+    pieza.classList.toggle('nuevo', en === hasta)
+  }
+  document.getAnimations().forEach(a => a.pause())
+}
+window.ir = ms => document.getAnimations().forEach(a => { a.currentTime = ms })
+</script>

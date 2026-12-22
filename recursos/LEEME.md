@@ -13,6 +13,7 @@ Vaso con sorbete. El licuado son tres ventanas en mosaico y la tapa es la barra 
 | Stickers y remeras | `kit/impresion/` (sticker: corte de 60 mm + 3 mm de sangrado) |
 | Animaciones | `animaciones/` (SVG, GIF, MP4, WebM). Abrí `index.html` para verlas |
 | Intro con sonido | `animaciones/video/smoothie-intro-1080p-sonido.mp4`, o el audio solo en `animaciones/sonido/` |
+| Videos de explicación | `videos/` (los guiones y cómo se arman) |
 | Emojis de Discord o Slack | `animaciones/emoji/` (128 px, menos de 256 KB) |
 
 Los tamaños mínimos, colores y usos a evitar están en `kit/smoothie-guia.pdf`.
