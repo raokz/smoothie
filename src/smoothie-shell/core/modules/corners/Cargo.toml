@@ -1,0 +1,21 @@
+[package]
+name = "smoothie-core-corners"
+description = "smoothie-core's corners module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+smoothie-core-theme-settings.workspace = true
+anyhow.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml_edit.workspace = true
+
+[lints]
+workspace = true

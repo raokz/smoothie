@@ -1,0 +1,1307 @@
+{"case":"song","name":"sub kick 140","chunk":480,"rate":48000,"levels_every":20,"energy":[5640.048349623905,4603.397917946441,3986.8220237245073,6814.896074738287,3893.424182558102,4916.265289005596,6295.707070689963,3598.3626778320645,5875.998874922183,5366.549030140073,3801.1418130845527,6455.761949099821,4417.961777646361,4508.160412966812,6356.378871898973,3781.274409672454,5506.026776091664,5669.990874782074,3628.4888274552354,6405.923887868019,4713.7578937588605,4008.819573654672,6809.990496620597,3841.9656824349,4795.590969354763,6589.146266960942,3355.4003773033814,5756.391462274708,5796.701408112285,3354.3279507999623]}
+{"case":"levels","name":"sub kick 140","call":19,"levels":[0.9,0.394080351,0.9,0.9,0.9]}
+{"case":"levels","name":"sub kick 140","call":39,"levels":[0.762335701,0.380600982,0.608578967,0.669300617,0.633075653]}
+{"case":"beat","name":"sub kick 140","call":52,"step":"push","grid":false,"at":0.522666667,"strength":0.85}
+{"case":"levels","name":"sub kick 140","call":59,"levels":[0.9,0.445640175,0.538695209,0.585495791,0.543773746]}
+{"case":"beat","name":"sub kick 140","call":68,"step":"push","grid":false,"at":0.682666667,"strength":0.663493513}
+{"case":"levels","name":"sub kick 140","call":79,"levels":[0.566019675,0.9,0.548305403,0.476472437,0.509198797]}
+{"case":"beat","name":"sub kick 140","call":95,"step":"push","grid":false,"at":0.96,"strength":0.85}
+{"case":"levels","name":"sub kick 140","call":99,"levels":[0.712421101,0.9,0.592522953,0.470718687,0.469780554]}
+{"case":"levels","name":"sub kick 140","call":119,"levels":[0.421648477,0.9,0.362852207,0.476782326,0.458338307]}
+{"case":"beat","name":"sub kick 140","call":138,"step":"push","grid":false,"at":1.386666667,"strength":0.85}
+{"case":"levels","name":"sub kick 140","call":139,"levels":[0.505583806,0.802031473,0.691830098,0.453725305,0.469715675]}
+{"case":"beat","name":"sub kick 140","call":157,"step":"push","grid":false,"at":1.578666667,"strength":0.541126871}
+{"case":"levels","name":"sub kick 140","call":159,"levels":[0.295850628,0.69621847,0.9,0.628559007,0.458318591]}
+{"case":"levels","name":"sub kick 140","call":179,"levels":[0.148776694,0,0.32945981,0.409450925,0.414217039]}
+{"case":"beat","name":"sub kick 140","call":182,"step":"push","grid":false,"at":1.824,"strength":0.85}
+{"case":"levels","name":"sub kick 140","call":199,"levels":[0.304458429,0,0.34772528,0.398965779,0.42256234]}
+{"case":"levels","name":"sub kick 140","call":219,"levels":[0.13320884,0,0.318711145,0.422758041,0.417075352]}
+{"case":"beat","name":"sub kick 140","call":225,"step":"push","grid":false,"at":2.250666667,"strength":0.85}
+{"case":"levels","name":"sub kick 140","call":239,"levels":[0.368960298,0,0.390246886,0.377844154,0.391938182]}
+{"case":"beat","name":"sub kick 140","call":244,"step":"push","grid":false,"at":2.442666667,"strength":0.607017513}
+{"case":"levels","name":"sub kick 140","call":259,"levels":[0.185542647,0.9,0.359694901,0.365637985,0.413309425]}
+{"case":"beat","name":"sub kick 140","call":267,"step":"push","grid":false,"at":2.677333333,"strength":0.85}
+{"case":"levels","name":"sub kick 140","call":279,"levels":[0.466023233,0.9,0.317995284,0.383621076,0.393113084]}
+{"case":"levels","name":"sub kick 140","call":299,"levels":[0.308771366,0.9,0.278207915,0.353239642,0.399525846]}
+{"case":"beat","name":"sub kick 140","call":310,"step":"push","grid":false,"at":3.104,"strength":0.85}
+{"case":"levels","name":"sub kick 140","call":319,"levels":[0.565620615,0.9,0.291080879,0.376794832,0.392910894]}
+{"case":"beat","name":"sub kick 140","call":329,"step":"push","grid":false,"at":3.296,"strength":0.790357936}
+{"case":"levels","name":"sub kick 140","call":339,"levels":[0.477353929,0,0.404396418,0.400367309,0.394947379]}
+{"case":"beat","name":"sub kick 140","call":353,"step":"push","grid":false,"at":3.530666667,"strength":0.708574426}
+{"case":"levels","name":"sub kick 140","call":359,"levels":[0.667256832,0,0.297613453,0.370669265,0.38971301]}
+{"case":"levels","name":"sub kick 140","call":379,"levels":[0.421776065,0,0.289506309,0.37855994,0.382486105]}
+{"case":"beat","name":"sub kick 140","call":395,"step":"push","grid":false,"at":3.957333333,"strength":0.762035721}
+{"case":"levels","name":"sub kick 140","call":399,"levels":[0.576704088,0,0.380325544,0.408258535,0.385172422]}
+{"case":"beat","name":"sub kick 140","call":414,"step":"push","grid":false,"at":4.149333333,"strength":0.832371552}
+{"case":"levels","name":"sub kick 140","call":419,"levels":[0.314697167,0.349469418,0.722938206,0.425045492,0.379825769]}
+{"case":"beat","name":"sub kick 140","call":438,"step":"push","grid":false,"at":4.384,"strength":0.83773823}
+{"case":"levels","name":"sub kick 140","call":439,"levels":[0.400846896,0.283358588,0.511070725,0.383790841,0.384621412]}
+{"case":"levels","name":"sub kick 140","call":459,"levels":[0.254305399,0.155332621,0.305146589,0.398063328,0.368164373]}
+{"case":"levels","name":"sub kick 140","call":479,"levels":[0.124979573,0.136591635,0.425377565,0.38740041,0.385122922]}
+{"case":"beat","name":"sub kick 140","call":481,"step":"push","grid":false,"at":4.810666667,"strength":0.802795848}
+{"case":"levels","name":"sub kick 140","call":499,"levels":[0.29744759,0.189838224,0.391621905,0.397030632,0.368447965]}
+{"case":"beat","name":"sub kick 140","call":501,"step":"push","grid":false,"at":5.013333333,"strength":0.602815294}
+{"case":"levels","name":"sub kick 140","call":519,"levels":[0.166926526,0,0.28978806,0.372351297,0.366573823]}
+{"case":"beat","name":"sub kick 140","call":524,"step":"push","grid":false,"at":5.248,"strength":0.835493986}
+{"case":"levels","name":"sub kick 140","call":539,"levels":[0.40646272,0,0.311583892,0.367670902,0.355279747]}
+{"case":"levels","name":"sub kick 140","call":559,"levels":[0.311781986,0,0.241276754,0.37953873,0.36555245]}
+{"case":"beat","name":"sub kick 140","call":567,"step":"push","grid":false,"at":5.674666667,"strength":0.85}
+{"case":"levels","name":"sub kick 140","call":579,"levels":[0.550616462,0,0.35975151,0.330088319,0.356019805]}
+{"case":"beat","name":"sub kick 140","call":586,"step":"push","grid":false,"at":5.866666667,"strength":0.801165674}
+{"case":"levels","name":"sub kick 140","call":599,"levels":[0.334791111,0.9,0.276351242,0.340656969,0.374646541]}
+{"case":"beat","name":"sub kick 140","call":610,"step":"push","grid":false,"at":6.101333333,"strength":0.85}
+{"case":"levels","name":"sub kick 140","call":619,"levels":[0.546930182,0.9,0.278542427,0.361266135,0.388920538]}
+{"case":"levels","name":"sub kick 140","call":639,"levels":[0.338240608,0.9,0.247669644,0.358857386,0.383046716]}
+{"case":"beat","name":"sub kick 140","call":652,"step":"push","grid":false,"at":6.528,"strength":0.85}
+{"case":"levels","name":"sub kick 140","call":659,"levels":[0.547141989,0.9,0.316456029,0.369259603,0.38849892]}
+{"case":"beat","name":"sub kick 140","call":671,"step":"push","grid":false,"at":6.72,"strength":0.72337113}
+{"case":"levels","name":"sub kick 140","call":679,"levels":[0.329072576,0,0.450341493,0.383270451,0.391464072]}
+{"case":"beat","name":"sub kick 140","call":695,"step":"push","grid":false,"at":6.954666667,"strength":0.75212339}
+{"case":"levels","name":"sub kick 140","call":699,"levels":[0.508749572,0,0.325835675,0.330599211,0.362118021]}
+{"case":"levels","name":"sub kick 140","call":719,"levels":[0.240654163,0,0.246672114,0.387452867,0.35938586]}
+{"case":"beat","name":"sub kick 140","call":739,"step":"push","grid":false,"at":7.392,"strength":0.699118647}
+{"case":"levels","name":"sub kick 140","call":739,"levels":[0.333258063,0,0.509443526,0.389937784,0.364018314]}
+{"case":"beat","name":"sub kick 140","call":758,"step":"push","grid":false,"at":7.584,"strength":0.633718689}
+{"case":"levels","name":"sub kick 140","call":759,"levels":[0.239546723,0.162273976,0.808455869,0.417524097,0.373954021]}
+{"case":"levels","name":"sub kick 140","call":779,"levels":[0.131356788,0.110493456,0.351540141,0.351653411,0.37418338]}
+{"case":"beat","name":"sub kick 140","call":781,"step":"push","grid":false,"at":7.818666667,"strength":0.813249688}
+{"case":"levels","name":"sub kick 140","call":799,"levels":[0.326993944,0.183901589,0.262306155,0.374722033,0.364254988]}
+{"case":"beat","name":"sub kick 140","call":815,"step":"update","grid":true,"at":8.237018891,"strength":0.690892585}
+{"case":"levels","name":"sub kick 140","call":819,"levels":[0.245253928,0.274682447,0.265043122,0.367590253,0.363779807]}
+{"case":"levels","name":"sub kick 140","call":839,"levels":[0.469651136,0.37299883,0.295328037,0.374042251,0.348515419]}
+{"case":"beat","name":"sub kick 140","call":858,"step":"update","grid":true,"at":8.663832417,"strength":0.724045488}
+{"case":"levels","name":"sub kick 140","call":859,"levels":[0.391865895,0,0.29197632,0.367435576,0.358813928]}
+{"case":"levels","name":"sub kick 140","call":879,"levels":[0.570132898,0,0.269096956,0.358310609,0.368082946]}
+{"case":"levels","name":"sub kick 140","call":899,"levels":[0.432204652,0,0.264397229,0.367747673,0.359314059]}
+{"case":"beat","name":"sub kick 140","call":901,"step":"update","grid":true,"at":9.090283548,"strength":0.752994743}
+{"case":"levels","name":"sub kick 140","call":919,"levels":[0.580649502,0,0.321892451,0.339220633,0.36304453]}
+{"case":"levels","name":"sub kick 140","call":939,"levels":[0.277873077,0.9,0.303205718,0.377048672,0.36706592]}
+{"case":"beat","name":"sub kick 140","call":943,"step":"update","grid":true,"at":9.517244545,"strength":0.768569096}
+{"case":"levels","name":"sub kick 140","call":959,"levels":[0.478420059,0.9,0.279230105,0.366694777,0.356978426]}
+{"case":"levels","name":"sub kick 140","call":979,"levels":[0.205850905,0.9,0.284129286,0.362923569,0.347260455]}
+{"case":"beat","name":"sub kick 140","call":986,"step":"update","grid":true,"at":9.943923721,"strength":0.744032186}
+{"case":"levels","name":"sub kick 140","call":999,"levels":[0.44414802,0.752315286,0.384774064,0.368867187,0.375934568]}
+{"case":"levels","name":"sub kick 140","call":1019,"levels":[0.206608755,0.017118401,0.512797381,0.365001676,0.370365779]}
+{"case":"beat","name":"sub kick 140","call":1029,"step":"update","grid":true,"at":10.376907183,"strength":0.744840794}
+{"case":"levels","name":"sub kick 140","call":1039,"levels":[0.383974973,0,0.500442391,0.372471242,0.374707687]}
+{"case":"levels","name":"sub kick 140","call":1059,"levels":[0.270363251,0,0.28694479,0.382704303,0.367816521]}
+{"case":"beat","name":"sub kick 140","call":1072,"step":"update","grid":true,"at":10.805758323,"strength":0.767045401}
+{"case":"levels","name":"sub kick 140","call":1079,"levels":[0.19643791,0,0.260341551,0.341068874,0.371003064]}
+{"case":"levels","name":"sub kick 140","call":1099,"levels":[0.39798215,0.065624556,0.638846408,0.375307016,0.379497114]}
+{"case":"beat","name":"sub kick 140","call":1115,"step":"update","grid":true,"at":11.233734085,"strength":0.789081599}
+{"case":"levels","name":"sub kick 140","call":1119,"levels":[0.334492791,0.412566384,0.272251692,0.365118949,0.36052767]}
+{"case":"levels","name":"sub kick 140","call":1139,"levels":[0.522419917,0.477211941,0.313383487,0.362248543,0.350219297]}
+{"case":"beat","name":"sub kick 140","call":1158,"step":"update","grid":true,"at":11.660688322,"strength":0.799370408}
+{"case":"levels","name":"sub kick 140","call":1159,"levels":[0.412913212,0.506585579,0.260167465,0.362070781,0.382029104]}
+{"case":"levels","name":"sub kick 140","call":1179,"levels":[0.550552142,0.490211398,0.255165563,0.337714082,0.372882079]}
+{"case":"levels","name":"sub kick 140","call":1199,"levels":[0.373939947,0,0.308128732,0.371545934,0.358494076]}
+{"case":"beat","name":"sub kick 140","call":1200,"step":"update","grid":true,"at":12.087827996,"strength":0.786535671}
+{"case":"levels","name":"sub kick 140","call":1219,"levels":[0.518869834,0,0.276045452,0.358059374,0.374132774]}
+{"case":"levels","name":"sub kick 140","call":1239,"levels":[0.260114735,0,0.28899737,0.308283684,0.351281501]}
+{"case":"beat","name":"sub kick 140","call":1243,"step":"update","grid":true,"at":12.519313905,"strength":0.768225779}
+{"case":"levels","name":"sub kick 140","call":1259,"levels":[0.463661392,0,0.318709069,0.350118063,0.37459867]}
+{"case":"levels","name":"sub kick 140","call":1279,"levels":[0.157094336,0.794781996,0.311052599,0.354999868,0.362521379]}
+{"case":"beat","name":"sub kick 140","call":1286,"step":"update","grid":true,"at":12.949489706,"strength":0.774523653}
+{"case":"levels","name":"sub kick 140","call":1299,"levels":[0.424503364,0.753797255,0.370076251,0.338652746,0.357342082]}
+{"case":"levels","name":"sub kick 140","call":1319,"levels":[0.190619765,0.770471096,0.324059736,0.329395834,0.336326434]}
+{"case":"beat","name":"sub kick 140","call":1329,"step":"update","grid":true,"at":13.377516678,"strength":0.789211411}
+{"case":"levels","name":"sub kick 140","call":1339,"levels":[0.368070853,0.9,0.518156271,0.364700832,0.34740648]}
+{"case":"levels","name":"sub kick 140","call":1359,"levels":[0.305042726,0.519552238,0.9,0.475874255,0.398328029]}
+{"case":"beat","name":"sub kick 140","call":1372,"step":"update","grid":true,"at":13.804916532,"strength":0.796804635}
+{"case":"levels","name":"sub kick 140","call":1379,"levels":[0.287117277,0,0.268071751,0.34652606,0.358037805]}
+{"case":"levels","name":"sub kick 140","call":1399,"levels":[0.470119783,0,0.235492138,0.35406968,0.356973543]}
+{"case":"beat","name":"sub kick 140","call":1415,"step":"update","grid":true,"at":14.231614967,"strength":0.798809614}
+{"case":"levels","name":"sub kick 140","call":1419,"levels":[0.397993348,0,0.30089562,0.345572382,0.338923435]}
+{"case":"levels","name":"sub kick 140","call":1439,"levels":[0.528264969,0,0.276278652,0.349540254,0.357746624]}
+{"case":"beat","name":"sub kick 140","call":1457,"step":"update","grid":true,"at":14.658703744,"strength":0.778024097}
+{"case":"levels","name":"sub kick 140","call":1459,"levels":[0.386642697,0.535812769,0.289921019,0.32349762,0.375406364]}
+{"case":"levels","name":"sub kick 140","call":1479,"levels":[0.500898322,0.462471151,0.252601402,0.342327673,0.362155868]}
+{"case":"levels","name":"sub kick 140","call":1499,"levels":[0.280745773,0.367807995,0.236093584,0.335470443,0.357791139]}
+{"case":"beat","name":"sub kick 140","call":1501,"step":"update","grid":true,"at":15.090246801,"strength":0.780330743}
+{"case":"levels","name":"sub kick 140","call":1519,"levels":[0.438673703,0.266071418,0.289905953,0.352961478,0.371436642]}
+{"case":"levels","name":"sub kick 140","call":1539,"levels":[0.188123641,0,0.312789202,0.378419148,0.377461277]}
+{"case":"beat","name":"sub kick 140","call":1544,"step":"update","grid":true,"at":15.520315405,"strength":0.797310428}
+{"case":"levels","name":"sub kick 140","call":1559,"levels":[0.439062018,0,0.260903547,0.358503508,0.333999139]}
+{"case":"levels","name":"sub kick 140","call":1579,"levels":[0.1747729,0,0.251509098,0.337736976,0.372039363]}
+{"case":"beat","name":"sub kick 140","call":1586,"step":"update","grid":true,"at":15.948284456,"strength":0.812876868}
+{"case":"levels","name":"sub kick 140","call":1599,"levels":[0.455066108,0,0.360812022,0.34715688,0.356032406]}
+{"case":"levels","name":"sub kick 140","call":1619,"levels":[0.233042874,0.9,0.482856004,0.37515752,0.364976097]}
+{"case":"beat","name":"sub kick 140","call":1629,"step":"update","grid":true,"at":16.375622536,"strength":0.818839083}
+{"case":"levels","name":"sub kick 140","call":1639,"levels":[0.393512589,0.9,0.501958678,0.398914255,0.362359421]}
+{"case":"levels","name":"sub kick 140","call":1659,"levels":[0.335118175,0.9,0.314909979,0.31701703,0.361297718]}
+{"case":"beat","name":"sub kick 140","call":1672,"step":"update","grid":true,"at":16.802311485,"strength":0.80888584}
+{"case":"levels","name":"sub kick 140","call":1679,"levels":[0.288926224,0.9,0.412838384,0.360107719,0.352745137]}
+{"case":"levels","name":"sub kick 140","call":1699,"levels":[0.427861119,0.9,0.662652189,0.373326515,0.366271884]}
+{"case":"beat","name":"sub kick 140","call":1715,"step":"update","grid":true,"at":17.23550432,"strength":0.784776578}
+{"case":"levels","name":"sub kick 140","call":1719,"levels":[0.40606847,0,0.285126503,0.336100743,0.367996348]}
+{"case":"levels","name":"sub kick 140","call":1739,"levels":[0.495726905,0,0.266655936,0.320061368,0.36000448]}
+{"case":"beat","name":"sub kick 140","call":1758,"step":"update","grid":true,"at":17.66444349,"strength":0.789484647}
+{"case":"levels","name":"sub kick 140","call":1759,"levels":[0.319361874,0,0.271825973,0.318809889,0.368020078]}
+{"case":"levels","name":"sub kick 140","call":1779,"levels":[0.445330482,0,0.29378421,0.348718731,0.357496915]}
+{"case":"levels","name":"sub kick 140","call":1799,"levels":[0.199605654,0.206134538,0.281723435,0.365619138,0.367559931]}
+{"case":"beat","name":"sub kick 140","call":1801,"step":"update","grid":true,"at":18.092208637,"strength":0.805690902}
+{"case":"levels","name":"sub kick 140","call":1819,"levels":[0.406390602,0.133531498,0.291315993,0.331772994,0.356513708]}
+{"case":"levels","name":"sub kick 140","call":1839,"levels":[0.147042748,0.099671532,0.256110222,0.353031901,0.351517605]}
+{"case":"beat","name":"sub kick 140","call":1843,"step":"update","grid":true,"at":18.519281397,"strength":0.818921267}
+{"case":"levels","name":"sub kick 140","call":1859,"levels":[0.444365006,0.11063456,0.270345594,0.334752188,0.360375486]}
+{"case":"levels","name":"sub kick 140","call":1879,"levels":[0.205756737,0,0.318608436,0.343672376,0.347606285]}
+{"case":"beat","name":"sub kick 140","call":1886,"step":"update","grid":true,"at":18.946422517,"strength":0.821345967}
+{"case":"levels","name":"sub kick 140","call":1899,"levels":[0.495641912,0,0.315618582,0.339866113,0.367521996]}
+{"case":"levels","name":"sub kick 140","call":1919,"levels":[0.333791519,0,0.306517345,0.358663915,0.35410808]}
+{"case":"beat","name":"sub kick 140","call":1929,"step":"update","grid":true,"at":19.372911108,"strength":0.810343395}
+{"case":"levels","name":"sub kick 140","call":1939,"levels":[0.479309021,0,0.505470386,0.371635569,0.367551315]}
+{"case":"levels","name":"sub kick 140","call":1959,"levels":[0.410232247,0.9,0.9,0.854916867,0.4483522]}
+{"case":"beat","name":"sub kick 140","call":1972,"step":"update","grid":true,"at":19.806099362,"strength":0.793432967}
+{"case":"levels","name":"sub kick 140","call":1979,"levels":[0.306580296,0.9,0.343430718,0.3732016,0.353877103]}
+{"case":"levels","name":"sub kick 140","call":1999,"levels":[0.410760291,0.9,0.260457018,0.324531151,0.353177354]}
+{"case":"beat","name":"sub kick 140","call":2015,"step":"update","grid":true,"at":20.235012189,"strength":0.800210201}
+{"case":"levels","name":"sub kick 140","call":2019,"levels":[0.272799741,0.9,0.259263522,0.333117842,0.373123521]}
+{"case":"levels","name":"sub kick 140","call":2039,"levels":[0.386656975,0.9,0.260577264,0.33532245,0.350853273]}
+{"case":"beat","name":"sub kick 140","call":2058,"step":"update","grid":true,"at":20.663056514,"strength":0.813530813}
+{"case":"levels","name":"sub kick 140","call":2059,"levels":[0.234585106,0,0.270882838,0.347639786,0.354050666]}
+{"case":"levels","name":"sub kick 140","call":2079,"levels":[0.380576473,0,0.254237779,0.35134098,0.35047501]}
+{"case":"levels","name":"sub kick 140","call":2099,"levels":[0.147812717,0,0.254875994,0.348362345,0.330673948]}
+{"case":"beat","name":"sub kick 140","call":2101,"step":"update","grid":true,"at":21.090009804,"strength":0.824455408}
+{"case":"levels","name":"sub kick 140","call":2119,"levels":[0.402150484,0,0.268852551,0.367049703,0.359740043]}
+{"case":"levels","name":"sub kick 140","call":2139,"levels":[0.162145076,0.079962426,0.240495443,0.359279526,0.355089954]}
+{"case":"beat","name":"sub kick 140","call":2143,"step":"update","grid":true,"at":21.517134292,"strength":0.81221634}
+{"case":"levels","name":"sub kick 140","call":2159,"levels":[0.468492225,0.140473141,0.294942074,0.354057942,0.342150128]}
+{"case":"levels","name":"sub kick 140","call":2179,"levels":[0.273606439,0.219093686,0.300827169,0.342476063,0.36083996]}
+{"case":"beat","name":"sub kick 140","call":2186,"step":"update","grid":true,"at":21.947119998,"strength":0.777354005}
+{"case":"levels","name":"sub kick 140","call":2199,"levels":[0.559618518,0.321510938,0.349536183,0.340887008,0.346300403]}
+{"case":"levels","name":"sub kick 140","call":2219,"levels":[0.405273455,0.113462443,0.531052327,0.392075428,0.359483496]}
+{"case":"beat","name":"sub kick 140","call":2229,"step":"update","grid":true,"at":22.378177488,"strength":0.774866434}
+{"case":"levels","name":"sub kick 140","call":2239,"levels":[0.572149527,0,0.42171168,0.371113641,0.365020766]}
+{"case":"levels","name":"sub kick 140","call":2259,"levels":[0.484200845,0,0.238727482,0.304630044,0.348633037]}
+{"case":"beat","name":"sub kick 140","call":2272,"step":"update","grid":true,"at":22.80645771,"strength":0.795076784}
+{"case":"levels","name":"sub kick 140","call":2279,"levels":[0.378417855,0,0.322120673,0.345657703,0.348286151]}
+{"case":"levels","name":"sub kick 140","call":2299,"levels":[0.433535377,0.349428548,0.9,0.678096762,0.417061552]}
+{"case":"beat","name":"sub kick 140","call":2315,"step":"update","grid":true,"at":23.234010442,"strength":0.8115483}
+{"case":"levels","name":"sub kick 140","call":2319,"levels":[0.196104218,0.9,0.244740482,0.337532323,0.355445537]}
+{"case":"levels","name":"sub kick 140","call":2339,"levels":[0.337045985,0.9,0.279810994,0.325028161,0.36047825]}
+{"case":"beat","name":"sub kick 140","call":2358,"step":"update","grid":true,"at":23.660828186,"strength":0.800421406}
+{"case":"levels","name":"sub kick 140","call":2359,"levels":[0.116359733,0.778498067,0.240405055,0.35230254,0.359556416]}
+{"case":"levels","name":"sub kick 140","call":2379,"levels":[0.339110383,0.60900251,0.260495007,0.342872778,0.343171905]}
+{"case":"levels","name":"sub kick 140","call":2399,"levels":[0.133777827,0,0.271910861,0.338558816,0.355144643]}
+{"case":"beat","name":"sub kick 140","call":2400,"step":"update","grid":true,"at":24.08794707,"strength":0.774825547}
+{"case":"levels","name":"sub kick 140","call":2419,"levels":[0.423007734,0,0.276305752,0.35201545,0.343719221]}
+{"case":"levels","name":"sub kick 140","call":2439,"levels":[0.221904308,0,0.283732146,0.354020568,0.365306378]}
+{"case":"beat","name":"sub kick 140","call":2443,"step":"update","grid":true,"at":24.519343937,"strength":0.758128164}
+{"case":"levels","name":"sub kick 140","call":2459,"levels":[0.526782207,0,0.274399666,0.338643283,0.363529754]}
+{"case":"levels","name":"sub kick 140","call":2479,"levels":[0.353561213,0.355465245,0.255895991,0.323303661,0.341500605]}
+{"case":"beat","name":"sub kick 140","call":2486,"step":"update","grid":true,"at":24.94948874,"strength":0.76325364}
+{"case":"levels","name":"sub kick 140","call":2499,"levels":[0.608181773,0.451024608,0.336809888,0.327211434,0.370925663]}
+{"case":"levels","name":"sub kick 140","call":2519,"levels":[0.45120326,0.480496319,0.265062427,0.348040729,0.346833381]}
+{"case":"beat","name":"sub kick 140","call":2529,"step":"update","grid":true,"at":25.377512938,"strength":0.778652602}
+{"case":"levels","name":"sub kick 140","call":2539,"levels":[0.572828472,0.516195351,0.458826566,0.378397915,0.358452923]}
+{"case":"levels","name":"sub kick 140","call":2559,"levels":[0.415913758,0.616961818,0.9,0.756746916,0.429496135]}
+{"case":"beat","name":"sub kick 140","call":2572,"step":"update","grid":true,"at":25.80490584,"strength":0.785139344}
+{"case":"levels","name":"sub kick 140","call":2579,"levels":[0.307604725,0,0.275810924,0.346069042,0.364852147]}
+{"case":"levels","name":"sub kick 140","call":2599,"levels":[0.364268494,0,0.232863066,0.335103676,0.361646127]}
+{"case":"beat","name":"sub kick 140","call":2615,"step":"update","grid":true,"at":26.231635228,"strength":0.772864821}
+{"case":"levels","name":"sub kick 140","call":2619,"levels":[0.175579575,0,0.207931369,0.343879354,0.338944085]}
+{"case":"levels","name":"sub kick 140","call":2639,"levels":[0.313053084,0,0.282840476,0.344695305,0.348569328]}
+{"case":"beat","name":"sub kick 140","call":2657,"step":"update","grid":true,"at":26.658740367,"strength":0.749817119}
+{"case":"levels","name":"sub kick 140","call":2659,"levels":[0.088128783,0.740110457,0.244132176,0.350265611,0.354159391]}
+{"case":"levels","name":"sub kick 140","call":2679,"levels":[0.341504466,0.731260824,0.22738554,0.356672823,0.351138091]}
+{"case":"levels","name":"sub kick 140","call":2699,"levels":[0.129118259,0.844225499,0.278715688,0.334077473,0.336656653]}
+{"case":"beat","name":"sub kick 140","call":2701,"step":"update","grid":true,"at":27.090298633,"strength":0.76444139}
+{"case":"levels","name":"sub kick 140","call":2719,"levels":[0.421498425,0.9,0.246808902,0.349431109,0.353597527]}
+{"case":"levels","name":"sub kick 140","call":2739,"levels":[0.303712486,0,0.317327809,0.336998258,0.358706005]}
+{"case":"beat","name":"sub kick 140","call":2744,"step":"update","grid":true,"at":27.520332068,"strength":0.785333852}
+{"case":"levels","name":"sub kick 140","call":2759,"levels":[0.584670511,0,0.248886393,0.324295884,0.348089627]}
+{"case":"levels","name":"sub kick 140","call":2779,"levels":[0.421338229,0,0.258972601,0.341649566,0.343075114]}
+{"case":"beat","name":"sub kick 140","call":2786,"step":"update","grid":true,"at":27.9482944,"strength":0.804733222}
+{"case":"levels","name":"sub kick 140","call":2799,"levels":[0.627311853,0,0.337731516,0.309764143,0.349692492]}
+{"case":"levels","name":"sub kick 140","call":2819,"levels":[0.440803546,0.570976841,0.819200026,0.463968043,0.369775026]}
+{"case":"beat","name":"sub kick 140","call":2829,"step":"update","grid":true,"at":28.375614664,"strength":0.812377983}
+{"case":"levels","name":"sub kick 140","call":2839,"levels":[0.51604393,0.514400764,0.396931766,0.358517506,0.351179856]}
+{"case":"levels","name":"sub kick 140","call":2859,"levels":[0.363656348,0.378878665,0.235342305,0.333100776,0.348654619]}
+{"case":"beat","name":"sub kick 140","call":2872,"step":"update","grid":true,"at":28.802311039,"strength":0.797273651}
+{"case":"levels","name":"sub kick 140","call":2879,"levels":[0.221957126,0.281157639,0.420277667,0.340951528,0.352037934]}
+{"case":"levels","name":"sub kick 140","call":2899,"levels":[0.3006746,0.23865965,0.399332642,0.357552505,0.348269772]}
+{"case":"beat","name":"sub kick 140","call":2915,"step":"update","grid":true,"at":29.234054463,"strength":0.771621604}
+{"case":"levels","name":"sub kick 140","call":2919,"levels":[0.11379808,0,0.293146881,0.338221628,0.34125909]}
+{"case":"levels","name":"sub kick 140","call":2939,"levels":[0.303106591,0,0.259730765,0.331570437,0.369563318]}
+{"case":"beat","name":"sub kick 140","call":2958,"step":"update","grid":true,"at":29.664420507,"strength":0.785968675}
+{"case":"levels","name":"sub kick 140","call":2959,"levels":[0.124763815,0,0.242860221,0.354058524,0.348133863]}
+{"case":"levels","name":"sub kick 140","call":2979,"levels":[0.391062114,0,0.277900245,0.337397395,0.341645001]}
+{"case":"levels","name":"sub kick 140","call":2999,"levels":[0.18662879,0.9,0.260884738,0.323558943,0.34459214]}
+{"case":"song","name":"no kick 96","chunk":480,"rate":48000,"levels_every":20,"energy":[1359.8572170397279,1376.0923326108789,1359.357569619556,1372.3808361436684,1375.9282554245958,1359.1424423059957,1376.613076746745,1360.262151793798,1376.8539536454418,1374.0635489169663,1360.9466165672357,1371.905384029447,1357.9315033007022,1372.1814272239474,1371.1698949501401,1360.417849646538,1374.285586822727,1359.597615136258,1376.3387067522028,1374.0479536595997,1357.0521946273789,1372.5113787913688,1360.8631281726596,1377.4224902204778,1377.0402203152485,1359.829184397784,1371.3055995449515,1359.2735528048,1372.9890571637934,1374.8165604701542]}
+{"case":"levels","name":"no kick 96","call":19,"levels":[0.9,0.9,0,0,0]}
+{"case":"levels","name":"no kick 96","call":39,"levels":[0.656491674,0.673903003,0,0,0]}
+{"case":"beat","name":"no kick 96","call":54,"step":"push","grid":false,"at":0.544,"strength":0.769268845}
+{"case":"levels","name":"no kick 96","call":59,"levels":[0.555975397,0.547439602,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":79,"levels":[0.501309778,0.503244687,0,0,0]}
+{"case":"levels","name":"no kick 96","call":99,"levels":[0.472673245,0.46457132,0,0,0]}
+{"case":"levels","name":"no kick 96","call":119,"levels":[0.456566059,0.462075293,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":139,"levels":[0.437559429,0.442614623,0,0,0]}
+{"case":"levels","name":"no kick 96","call":159,"levels":[0.426998243,0.418858818,0,0,0]}
+{"case":"beat","name":"no kick 96","call":178,"step":"push","grid":false,"at":1.781333333,"strength":0.834334725}
+{"case":"levels","name":"no kick 96","call":179,"levels":[0.422894033,0.416940528,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":199,"levels":[0.412565448,0.408494665,0,0,0]}
+{"case":"levels","name":"no kick 96","call":219,"levels":[0.407005191,0.416989605,0,0,0]}
+{"case":"beat","name":"no kick 96","call":239,"step":"push","grid":false,"at":2.4,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":239,"levels":[0.396401253,0.399482721,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":259,"levels":[0.399003396,0.406043327,0,0.002728078,0]}
+{"case":"levels","name":"no kick 96","call":279,"levels":[0.395893028,0.388063092,0,0,0]}
+{"case":"levels","name":"no kick 96","call":299,"levels":[0.393134371,0.396810932,0,0,0]}
+{"case":"beat","name":"no kick 96","call":302,"step":"push","grid":false,"at":3.029333333,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":319,"levels":[0.390663086,0.396976515,0.049417572,0.08481618,0.080157043]}
+{"case":"levels","name":"no kick 96","call":339,"levels":[0.388710308,0.397120861,0,0,0]}
+{"case":"levels","name":"no kick 96","call":359,"levels":[0.386652425,0.38707866,0,0,0]}
+{"case":"beat","name":"no kick 96","call":364,"step":"push","grid":false,"at":3.648,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":379,"levels":[0.384571731,0.378060443,0.255995953,0.312401949,0.307068823]}
+{"case":"levels","name":"no kick 96","call":399,"levels":[0.383646326,0.392018393,0,0,0]}
+{"case":"levels","name":"no kick 96","call":419,"levels":[0.382332582,0.38131207,0,0,0]}
+{"case":"beat","name":"no kick 96","call":427,"step":"push","grid":false,"at":4.277333333,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":439,"levels":[0.382715938,0.388675912,0.634085691,0.682702937,0.721567093]}
+{"case":"levels","name":"no kick 96","call":459,"levels":[0.379725404,0.373768789,0,0,0]}
+{"case":"levels","name":"no kick 96","call":479,"levels":[0.378592255,0.378103557,0,0,0]}
+{"case":"beat","name":"no kick 96","call":489,"step":"push","grid":false,"at":4.896,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":499,"levels":[0.380183101,0.371075541,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":519,"levels":[0.376672533,0.383105988,0,0,0]}
+{"case":"levels","name":"no kick 96","call":539,"levels":[0.375846402,0.379085763,0,0,0]}
+{"case":"beat","name":"no kick 96","call":552,"step":"push","grid":false,"at":5.525333333,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":559,"levels":[0.376050942,0.366995605,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":579,"levels":[0.374252863,0.371588928,0,0,0]}
+{"case":"levels","name":"no kick 96","call":599,"levels":[0.373575608,0.369120283,0,0,0]}
+{"case":"beat","name":"no kick 96","call":615,"step":"push","grid":false,"at":6.154666667,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":619,"levels":[0.379555857,0.382547287,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":639,"levels":[0.372292116,0.369368973,0,0,0]}
+{"case":"levels","name":"no kick 96","call":659,"levels":[0.371623276,0.377835718,0,0,0]}
+{"case":"beat","name":"no kick 96","call":677,"step":"push","grid":false,"at":6.773333333,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":679,"levels":[0.384856617,0.363962525,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":699,"levels":[0.37023977,0.373854382,0,0,0]}
+{"case":"levels","name":"no kick 96","call":719,"levels":[0.369812495,0.375717536,0,0,0]}
+{"case":"levels","name":"no kick 96","call":739,"levels":[0.365125715,0.382357962,0.83249856,0.9,0.9]}
+{"case":"beat","name":"no kick 96","call":740,"step":"push","grid":false,"at":7.402666667,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":759,"levels":[0.368619892,0.36931755,0,0,0]}
+{"case":"levels","name":"no kick 96","call":779,"levels":[0.368259442,0.36112897,0,0,0]}
+{"case":"levels","name":"no kick 96","call":799,"levels":[0.367751752,0.376173293,0,0,0]}
+{"case":"beat","name":"no kick 96","call":802,"step":"push","grid":false,"at":8.021333333,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":819,"levels":[0.367836044,0.366474172,0.080773651,0.11028069,0.114798469]}
+{"case":"levels","name":"no kick 96","call":839,"levels":[0.366808425,0.37472615,0,0,0]}
+{"case":"levels","name":"no kick 96","call":859,"levels":[0.366456435,0.360790997,0,0,0]}
+{"case":"beat","name":"no kick 96","call":865,"step":"push","grid":false,"at":8.650666667,"strength":0.85}
+{"case":"levels","name":"no kick 96","call":879,"levels":[0.365044595,0.365644166,0.216533161,0.248951141,0.254259865]}
+{"case":"levels","name":"no kick 96","call":899,"levels":[0.365548615,0.357153451,0,0,0]}
+{"case":"levels","name":"no kick 96","call":919,"levels":[0.365236296,0.371579281,0,0,0]}
+{"case":"beat","name":"no kick 96","call":927,"step":"push","grid":false,"at":9.28,"strength":0.849272413}
+{"case":"levels","name":"no kick 96","call":939,"levels":[0.363723005,0.367412794,0.580622905,0.605104527,0.593371645]}
+{"case":"levels","name":"no kick 96","call":959,"levels":[0.36457681,0.356072176,0,0,0]}
+{"case":"levels","name":"no kick 96","call":979,"levels":[0.364235267,0.361505709,0,0,0]}
+{"case":"beat","name":"no kick 96","call":981,"step":"update","grid":true,"at":9.897041218,"strength":0.752522112}
+{"case":"levels","name":"no kick 96","call":999,"levels":[0.365991478,0.361054249,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":1019,"levels":[0.363470935,0.372030153,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1039,"levels":[0.363249716,0.36027562,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1044,"step":"update","grid":true,"at":10.522565941,"strength":0.772990123}
+{"case":"levels","name":"no kick 96","call":1059,"levels":[0.366847936,0.372255041,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":1079,"levels":[0.362538472,0.354779025,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1099,"levels":[0.362339461,0.365529761,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1107,"step":"update","grid":true,"at":11.150848843,"strength":0.747292693}
+{"case":"levels","name":"no kick 96","call":1119,"levels":[0.366178964,0.368064098,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":1139,"levels":[0.361890992,0.369802696,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1159,"levels":[0.361411622,0.361833665,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1169,"step":"update","grid":true,"at":11.772752906,"strength":0.759557615}
+{"case":"levels","name":"no kick 96","call":1179,"levels":[0.364161103,0.349610179,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":1199,"levels":[0.361052413,0.369237898,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1219,"levels":[0.360825314,0.360021475,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1231,"step":"update","grid":true,"at":12.399633668,"strength":0.763448631}
+{"case":"levels","name":"no kick 96","call":1239,"levels":[0.357497268,0.365220942,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":1259,"levels":[0.360699469,0.354946328,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1279,"levels":[0.360262094,0.359779095,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1294,"step":"update","grid":true,"at":13.022428219,"strength":0.731864365}
+{"case":"levels","name":"no kick 96","call":1299,"levels":[0.36008708,0.351611006,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1319,"levels":[0.360402281,0.366228617,0.092650881,0.095743248,0.092977438]}
+{"case":"levels","name":"no kick 96","call":1339,"levels":[0.360015569,0.362759875,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1356,"step":"update","grid":true,"at":13.648447984,"strength":0.754984849}
+{"case":"levels","name":"no kick 96","call":1359,"levels":[0.359812553,0.350992691,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1379,"levels":[0.360560236,0.356183751,0.307147741,0.331536919,0.326406857]}
+{"case":"levels","name":"no kick 96","call":1399,"levels":[0.359431145,0.354725791,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1419,"step":"update","grid":true,"at":14.276166845,"strength":0.752536102}
+{"case":"levels","name":"no kick 96","call":1419,"levels":[0.359217255,0.367426057,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1439,"levels":[0.357940805,0.355732218,0.58397649,0.592031561,0.55622291]}
+{"case":"levels","name":"no kick 96","call":1459,"levels":[0.358995025,0.364714244,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1479,"levels":[0.358794904,0.350908099,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1481,"step":"update","grid":true,"at":14.898574417,"strength":0.730825433}
+{"case":"levels","name":"no kick 96","call":1499,"levels":[0.358731585,0.361505237,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":1519,"levels":[0.358598718,0.363924184,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1539,"levels":[0.358519355,0.366192189,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1544,"step":"update","grid":true,"at":15.524886214,"strength":0.731725918}
+{"case":"levels","name":"no kick 96","call":1559,"levels":[0.360349229,0.359323066,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":1579,"levels":[0.358101528,0.350798344,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1599,"levels":[0.357970092,0.365889815,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1607,"step":"update","grid":true,"at":16.150955227,"strength":0.717858481}
+{"case":"levels","name":"no kick 96","call":1619,"levels":[0.366612465,0.356509292,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":1639,"levels":[0.357618314,0.36514911,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1659,"levels":[0.357544067,0.351755322,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1669,"step":"update","grid":true,"at":16.773746294,"strength":0.756399782}
+{"case":"levels","name":"no kick 96","call":1679,"levels":[0.369697056,0.352998074,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":1699,"levels":[0.357099676,0.348820964,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1719,"levels":[0.357187791,0.363338772,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1732,"step":"update","grid":true,"at":17.401411361,"strength":0.762874366}
+{"case":"levels","name":"no kick 96","call":1739,"levels":[0.358638341,0.360759027,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":1759,"levels":[0.357046377,0.348490582,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1779,"levels":[0.356851628,0.354111863,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1794,"step":"update","grid":true,"at":18.023444793,"strength":0.763035957}
+{"case":"levels","name":"no kick 96","call":1799,"levels":[0.356810281,0.352302458,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1819,"levels":[0.356673105,0.365114729,0.074655948,0.071676178,0.070115735]}
+{"case":"levels","name":"no kick 96","call":1839,"levels":[0.35662836,0.35355742,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1856,"step":"update","grid":true,"at":18.649942621,"strength":0.777642984}
+{"case":"levels","name":"no kick 96","call":1859,"levels":[0.356555111,0.36230757,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1879,"levels":[0.357042107,0.348996497,0.266919328,0.309578023,0.29268695]}
+{"case":"levels","name":"no kick 96","call":1899,"levels":[0.356356086,0.359451494,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1919,"step":"update","grid":true,"at":19.27161651,"strength":0.744436702}
+{"case":"levels","name":"no kick 96","call":1919,"levels":[0.356358535,0.361751733,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1939,"levels":[0.356375951,0.363987035,0.641231282,0.671865351,0.702022785]}
+{"case":"levels","name":"no kick 96","call":1959,"levels":[0.356156768,0.356320518,0,0,0]}
+{"case":"levels","name":"no kick 96","call":1979,"levels":[0.356209113,0.348840427,0,0,0]}
+{"case":"beat","name":"no kick 96","call":1981,"step":"update","grid":true,"at":19.898196239,"strength":0.709830463}
+{"case":"levels","name":"no kick 96","call":1999,"levels":[0.358646432,0.3644566,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":2019,"levels":[0.355909022,0.355014049,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2039,"levels":[0.355792654,0.363381876,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2044,"step":"update","grid":true,"at":20.520923839,"strength":0.718242379}
+{"case":"levels","name":"no kick 96","call":2059,"levels":[0.354107899,0.347316123,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":2079,"levels":[0.355740633,0.355337467,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2099,"levels":[0.355699288,0.347349548,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2106,"step":"update","grid":true,"at":21.146035814,"strength":0.757536909}
+{"case":"levels","name":"no kick 96","call":2119,"levels":[0.357224054,0.357994078,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":2139,"levels":[0.355708608,0.358785863,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2159,"levels":[0.355591456,0.347250157,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2169,"step":"update","grid":true,"at":21.774146075,"strength":0.755956535}
+{"case":"levels","name":"no kick 96","call":2179,"levels":[0.363879825,0.354587103,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":2199,"levels":[0.355634386,0.35108262,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2219,"levels":[0.355416492,0.363849058,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2231,"step":"update","grid":true,"at":22.395036925,"strength":0.720587412}
+{"case":"levels","name":"no kick 96","call":2239,"levels":[0.365410526,0.353942017,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":2259,"levels":[0.355345974,0.361421176,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2279,"levels":[0.355286301,0.347627532,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2294,"step":"update","grid":true,"at":23.022313584,"strength":0.749214459}
+{"case":"levels","name":"no kick 96","call":2299,"levels":[0.355301599,0.358459183,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2319,"levels":[0.354752866,0.36072716,0.042973829,0.051580084,0.053351581]}
+{"case":"levels","name":"no kick 96","call":2339,"levels":[0.355208374,0.36301938,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2356,"step":"update","grid":true,"at":23.645161334,"strength":0.723135833}
+{"case":"levels","name":"no kick 96","call":2359,"levels":[0.355063224,0.355336804,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2379,"levels":[0.354871463,0.347377355,0.234643795,0.260192521,0.263214152]}
+{"case":"levels","name":"no kick 96","call":2399,"levels":[0.355067639,0.363062657,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2419,"step":"update","grid":true,"at":24.271525592,"strength":0.693891112}
+{"case":"levels","name":"no kick 96","call":2419,"levels":[0.355065443,0.354118658,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2439,"levels":[0.354517631,0.363662627,0.546183428,0.614715346,0.630593755]}
+{"case":"levels","name":"no kick 96","call":2459,"levels":[0.355096341,0.349185399,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2479,"levels":[0.35501403,0.354352434,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2481,"step":"update","grid":true,"at":24.899575586,"strength":0.711702215}
+{"case":"levels","name":"no kick 96","call":2499,"levels":[0.352223564,0.348234811,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":2519,"levels":[0.355163973,0.360846667,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2539,"levels":[0.3551483,0.357784112,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2544,"step":"update","grid":true,"at":25.522517243,"strength":0.685203511}
+{"case":"levels","name":"no kick 96","call":2559,"levels":[0.354945593,0.348411524,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":2579,"levels":[0.355252199,0.35190168,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2599,"levels":[0.355211499,0.350167075,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2606,"step":"update","grid":true,"at":26.148441825,"strength":0.728400909}
+{"case":"levels","name":"no kick 96","call":2619,"levels":[0.35352311,0.358179426,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":2639,"levels":[0.355234992,0.351674687,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2659,"levels":[0.355173096,0.360460346,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2669,"step":"update","grid":true,"at":26.77181004,"strength":0.699002729}
+{"case":"levels","name":"no kick 96","call":2679,"levels":[0.344453402,0.341584818,0.9,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":2699,"levels":[0.35527914,0.357734551,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2719,"levels":[0.355272488,0.360094087,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2731,"step":"update","grid":true,"at":27.39710816,"strength":0.74323181}
+{"case":"levels","name":"no kick 96","call":2739,"levels":[0.359037736,0.360447205,0.764126494,0.9,0.9]}
+{"case":"levels","name":"no kick 96","call":2759,"levels":[0.354884161,0.354680325,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2779,"levels":[0.355151515,0.347389531,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2794,"step":"update","grid":true,"at":28.024581224,"strength":0.704343579}
+{"case":"levels","name":"no kick 96","call":2799,"levels":[0.355090413,0.362530425,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2819,"levels":[0.354430322,0.353769689,0.094211375,0.107082212,0.110896262]}
+{"case":"levels","name":"no kick 96","call":2839,"levels":[0.355017607,0.36201642,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2856,"step":"update","grid":true,"at":28.647439882,"strength":0.695564186}
+{"case":"levels","name":"no kick 96","call":2859,"levels":[0.355069317,0.34880479,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2879,"levels":[0.354566089,0.353824546,0.215103107,0.216427903,0.240453147]}
+{"case":"levels","name":"no kick 96","call":2899,"levels":[0.35490868,0.346095843,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2919,"step":"update","grid":true,"at":29.274803933,"strength":0.717930287}
+{"case":"levels","name":"no kick 96","call":2919,"levels":[0.3549615,0.360610867,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2939,"levels":[0.356439354,0.357207269,0.559230203,0.582918262,0.583762456]}
+{"case":"levels","name":"no kick 96","call":2959,"levels":[0.354923525,0.346022123,0,0,0]}
+{"case":"levels","name":"no kick 96","call":2979,"levels":[0.354886953,0.351672402,0,0,0]}
+{"case":"beat","name":"no kick 96","call":2981,"step":"update","grid":true,"at":29.896240941,"strength":0.715418658}
+{"case":"levels","name":"no kick 96","call":2999,"levels":[0.356880183,0.351084251,0.9,0.9,0.9]}
+{"case":"song","name":"strums + breakdown","chunk":480,"rate":48000,"levels_every":20,"energy":[1065.6053525324019,1800.6296873917117,1658.7247401223487,1381.281228837742,1798.9670704650016,1658.9582279794347,1382.1564105126733,1801.238728141647,1660.2382042845725,1381.2285487975334,1799.8946333390754,1657.030091326023,1381.8225483103581,1800.100430857741,1659.4492781352092,1382.2349700074733,1800.4555003228024,1658.2367161426585,207.55121973674693,113.6040100837177,211.5127782842712,207.15379874207423,113.59628774513689,211.25602399139063,1383.2500444045472,1799.9886320555147,1659.254148084832,1383.3597397614283,1799.3881440848445,1658.1413693917398]}
+{"case":"beat","name":"strums + breakdown","call":18,"step":"push","grid":false,"at":0.181333333,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":19,"levels":[0.717604571,0.589027543,0.831185215,0.9,0.9]}
+{"case":"beat","name":"strums + breakdown","call":34,"step":"push","grid":false,"at":0.341333333,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":39,"levels":[0.801490807,0.882811309,0.825410711,0.634300683,0.673555406]}
+{"case":"beat","name":"strums + breakdown","call":49,"step":"push","grid":false,"at":0.490666667,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":59,"levels":[0.9,0.080617005,0.061429196,0.575062927,0.555715859]}
+{"case":"levels","name":"strums + breakdown","call":79,"levels":[0.764153293,0,0,0.511775499,0.497921227]}
+{"case":"levels","name":"strums + breakdown","call":99,"levels":[0.183499789,0.746458027,0.721337995,0.481537164,0.491480432]}
+{"case":"beat","name":"strums + breakdown","call":113,"step":"push","grid":false,"at":1.130666667,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":119,"levels":[0.9,0.052008561,0.030905273,0.452730947,0.450635613]}
+{"case":"levels","name":"strums + breakdown","call":139,"levels":[0.514818301,0,0,0.439799553,0.414440291]}
+{"case":"beat","name":"strums + breakdown","call":142,"step":"push","grid":false,"at":1.429333333,"strength":0.648840972}
+{"case":"levels","name":"strums + breakdown","call":159,"levels":[0.080621535,0.657864741,0.622903148,0.447430385,0.427843996]}
+{"case":"beat","name":"strums + breakdown","call":172,"step":"push","grid":false,"at":1.728,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":179,"levels":[0.9,0.045209333,0.029296939,0.439515308,0.406067266]}
+{"case":"levels","name":"strums + breakdown","call":199,"levels":[0.448028587,0,0,0.430043747,0.434876431]}
+{"case":"beat","name":"strums + breakdown","call":202,"step":"push","grid":false,"at":2.026666667,"strength":0.717618168}
+{"case":"levels","name":"strums + breakdown","call":219,"levels":[0.052303081,0.64968212,0.637085938,0.41116866,0.390932071]}
+{"case":"beat","name":"strums + breakdown","call":232,"step":"push","grid":false,"at":2.325333333,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":239,"levels":[0.9,0.02181469,0,0.384907577,0.413266716]}
+{"case":"levels","name":"strums + breakdown","call":259,"levels":[0.417800981,0,0,0.411536664,0.395119721]}
+{"case":"beat","name":"strums + breakdown","call":263,"step":"push","grid":false,"at":2.634666667,"strength":0.808320258}
+{"case":"levels","name":"strums + breakdown","call":279,"levels":[0.03964826,0.649876281,0.653739179,0.397992363,0.388836715]}
+{"case":"beat","name":"strums + breakdown","call":292,"step":"push","grid":false,"at":2.922666667,"strength":0.760207919}
+{"case":"levels","name":"strums + breakdown","call":299,"levels":[0.9,0.020802627,0.011317049,0.398212402,0.408339591]}
+{"case":"levels","name":"strums + breakdown","call":319,"levels":[0.37450102,0,0,0.403991449,0.393988917]}
+{"case":"beat","name":"strums + breakdown","call":323,"step":"push","grid":false,"at":3.232,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":339,"levels":[0.03409633,0.675470119,0.651602979,0.387595408,0.376228075]}
+{"case":"beat","name":"strums + breakdown","call":353,"step":"push","grid":false,"at":3.530666667,"strength":0.784002506}
+{"case":"levels","name":"strums + breakdown","call":359,"levels":[0.9,0.030871022,0.016927379,0.388716486,0.395906023]}
+{"case":"levels","name":"strums + breakdown","call":379,"levels":[0.365801767,0,0,0.371139192,0.387532131]}
+{"case":"beat","name":"strums + breakdown","call":382,"step":"push","grid":false,"at":3.829333333,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":399,"levels":[0.019965401,0.615861222,0.605024369,0.378941673,0.387942478]}
+{"case":"beat","name":"strums + breakdown","call":412,"step":"push","grid":false,"at":4.128,"strength":0.797564376}
+{"case":"levels","name":"strums + breakdown","call":419,"levels":[0.9,0.034438903,0.017344808,0.400707912,0.379329314]}
+{"case":"levels","name":"strums + breakdown","call":439,"levels":[0.362024623,0,0,0.372116476,0.383003875]}
+{"case":"beat","name":"strums + breakdown","call":442,"step":"push","grid":false,"at":4.426666667,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":459,"levels":[0.019672344,0.623595754,0.620496728,0.384260424,0.379698514]}
+{"case":"beat","name":"strums + breakdown","call":472,"step":"push","grid":false,"at":4.725333333,"strength":0.762163864}
+{"case":"levels","name":"strums + breakdown","call":479,"levels":[0.9,0.008218025,0.005086045,0.365304006,0.383325868]}
+{"case":"levels","name":"strums + breakdown","call":499,"levels":[0.362293846,0,0,0.362557659,0.386161758]}
+{"case":"beat","name":"strums + breakdown","call":503,"step":"push","grid":false,"at":5.034666667,"strength":0.813349319}
+{"case":"levels","name":"strums + breakdown","call":519,"levels":[0.017921886,0.635151401,0.617041158,0.363894831,0.379128569]}
+{"case":"beat","name":"strums + breakdown","call":532,"step":"push","grid":false,"at":5.322666667,"strength":0.618541955}
+{"case":"levels","name":"strums + breakdown","call":539,"levels":[0.9,0.017948512,0.003908955,0.381847771,0.374956838]}
+{"case":"levels","name":"strums + breakdown","call":559,"levels":[0.336083107,0,0,0.364687049,0.389087844]}
+{"case":"beat","name":"strums + breakdown","call":563,"step":"push","grid":false,"at":5.632,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":579,"levels":[0.017879388,0.65243516,0.645657353,0.417765033,0.353699162]}
+{"case":"beat","name":"strums + breakdown","call":593,"step":"push","grid":false,"at":5.930666667,"strength":0.619778977}
+{"case":"levels","name":"strums + breakdown","call":599,"levels":[0.9,0.018946585,0.007930425,0.398504372,0.386297324]}
+{"case":"levels","name":"strums + breakdown","call":619,"levels":[0.33808123,0,0,0.387535159,0.375636871]}
+{"case":"beat","name":"strums + breakdown","call":622,"step":"push","grid":false,"at":6.229333333,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":639,"levels":[0.007398033,0.602286316,0.584736941,0.384874652,0.372958184]}
+{"case":"beat","name":"strums + breakdown","call":652,"step":"push","grid":false,"at":6.528,"strength":0.696203073}
+{"case":"levels","name":"strums + breakdown","call":659,"levels":[0.9,0.030233418,0.016241274,0.353644691,0.371961368]}
+{"case":"levels","name":"strums + breakdown","call":679,"levels":[0.338970945,0,0,0.370539925,0.385962584]}
+{"case":"beat","name":"strums + breakdown","call":682,"step":"push","grid":false,"at":6.826666667,"strength":0.779794307}
+{"case":"levels","name":"strums + breakdown","call":699,"levels":[0.009532826,0.614143798,0.612522746,0.353242734,0.372976161]}
+{"case":"beat","name":"strums + breakdown","call":712,"step":"push","grid":false,"at":7.125333333,"strength":0.70332651}
+{"case":"levels","name":"strums + breakdown","call":719,"levels":[0.9,0.012498842,0.003146131,0.384211248,0.36922281]}
+{"case":"levels","name":"strums + breakdown","call":739,"levels":[0.342636979,0,0,0.358334081,0.381448926]}
+{"case":"beat","name":"strums + breakdown","call":743,"step":"push","grid":false,"at":7.434666667,"strength":0.745463634}
+{"case":"levels","name":"strums + breakdown","call":759,"levels":[0.011119387,0.621103537,0.614694335,0.390325521,0.364271797]}
+{"case":"beat","name":"strums + breakdown","call":772,"step":"push","grid":false,"at":7.722666667,"strength":0.625581396}
+{"case":"levels","name":"strums + breakdown","call":779,"levels":[0.9,0.011498115,0,0.390204485,0.359766111]}
+{"case":"levels","name":"strums + breakdown","call":799,"levels":[0.317235178,0,0,0.357926422,0.364974588]}
+{"case":"beat","name":"strums + breakdown","call":803,"step":"push","grid":false,"at":8.032,"strength":0.85}
+{"case":"levels","name":"strums + breakdown","call":819,"levels":[0.013484454,0.64258272,0.629917517,0.379967871,0.362841291]}
+{"case":"levels","name":"strums + breakdown","call":839,"levels":[0.9,0.016719749,0.006943385,0.360617097,0.373082621]}
+{"case":"beat","name":"strums + breakdown","call":854,"step":"update","grid":true,"at":8.621386937,"strength":0.676464915}
+{"case":"levels","name":"strums + breakdown","call":859,"levels":[0.320729345,0,0,0.334096713,0.377587099]}
+{"case":"levels","name":"strums + breakdown","call":879,"levels":[0.00141902,0.594662083,0.580810933,0.359772563,0.362180626]}
+{"case":"levels","name":"strums + breakdown","call":899,"levels":[0.9,0.02483708,0.01752245,0.365997212,0.372171907]}
+{"case":"beat","name":"strums + breakdown","call":913,"step":"update","grid":true,"at":9.218862276,"strength":0.718166656}
+{"case":"levels","name":"strums + breakdown","call":919,"levels":[0.326282997,0,0,0.34684292,0.35096054]}
+{"case":"levels","name":"strums + breakdown","call":939,"levels":[0.004554275,0.604804792,0.609678905,0.353014395,0.357686835]}
+{"case":"levels","name":"strums + breakdown","call":959,"levels":[0.9,0.005955584,0,0.364211581,0.361717057]}
+{"case":"beat","name":"strums + breakdown","call":973,"step":"update","grid":true,"at":9.815866032,"strength":0.732171259}
+{"case":"levels","name":"strums + breakdown","call":979,"levels":[0.329511947,0,0,0.397415141,0.362527475]}
+{"case":"levels","name":"strums + breakdown","call":999,"levels":[0.006561085,0.609874681,0.605217949,0.379383627,0.368205003]}
+{"case":"levels","name":"strums + breakdown","call":1019,"levels":[0.9,0.011799958,0,0.338998615,0.381588618]}
+{"case":"beat","name":"strums + breakdown","call":1033,"step":"update","grid":true,"at":10.417617246,"strength":0.714777765}
+{"case":"levels","name":"strums + breakdown","call":1039,"levels":[0.308200895,0,0,0.35628848,0.351461092]}
+{"case":"levels","name":"strums + breakdown","call":1059,"levels":[0.005763894,0.632942759,0.62603841,0.341098711,0.363912961]}
+{"case":"levels","name":"strums + breakdown","call":1079,"levels":[0.9,0.016958242,0.010187169,0.367718234,0.35486049]}
+{"case":"beat","name":"strums + breakdown","call":1093,"step":"update","grid":true,"at":11.019066722,"strength":0.735554928}
+{"case":"levels","name":"strums + breakdown","call":1099,"levels":[0.310663598,0,0,0.346832122,0.355701988]}
+{"case":"levels","name":"strums + breakdown","call":1119,"levels":[0,0.585587168,0.570855288,0.36801812,0.366150169]}
+{"case":"levels","name":"strums + breakdown","call":1139,"levels":[0.9,0.028332178,0,0.351068137,0.367546815]}
+{"case":"beat","name":"strums + breakdown","call":1153,"step":"update","grid":true,"at":11.618099188,"strength":0.761676467}
+{"case":"levels","name":"strums + breakdown","call":1159,"levels":[0.316216989,0,0,0.336111569,0.369338782]}
+{"case":"levels","name":"strums + breakdown","call":1179,"levels":[0.000644265,0.598125875,0.589534848,0.35636187,0.37476014]}
+{"case":"levels","name":"strums + breakdown","call":1199,"levels":[0.9,0,0,0.341188441,0.371649054]}
+{"case":"beat","name":"strums + breakdown","call":1213,"step":"update","grid":true,"at":12.215956664,"strength":0.735643389}
+{"case":"levels","name":"strums + breakdown","call":1219,"levels":[0.320465193,0,0,0.390451388,0.373664708]}
+{"case":"levels","name":"strums + breakdown","call":1239,"levels":[0.001823649,0.613081168,0.608118356,0.353525284,0.348163893]}
+{"case":"levels","name":"strums + breakdown","call":1259,"levels":[0.9,0.012934471,0,0.360080747,0.378028622]}
+{"case":"beat","name":"strums + breakdown","call":1273,"step":"update","grid":true,"at":12.819922642,"strength":0.720418949}
+{"case":"levels","name":"strums + breakdown","call":1279,"levels":[0.298983485,0,0,0.361975552,0.35865259]}
+{"case":"levels","name":"strums + breakdown","call":1299,"levels":[0.00519754,0.63294329,0.62308678,0.359137751,0.36508757]}
+{"case":"levels","name":"strums + breakdown","call":1319,"levels":[0.9,0.017922146,0.013038896,0.358922464,0.354123936]}
+{"case":"beat","name":"strums + breakdown","call":1334,"step":"update","grid":true,"at":13.420318709,"strength":0.74022629}
+{"case":"levels","name":"strums + breakdown","call":1339,"levels":[0.304103867,0,0,0.3600892,0.357007958]}
+{"case":"levels","name":"strums + breakdown","call":1359,"levels":[0,0.584130176,0.570204581,0.355655548,0.373876556]}
+{"case":"levels","name":"strums + breakdown","call":1379,"levels":[0.9,0.025422535,0.002906352,0.351066656,0.358002305]}
+{"case":"beat","name":"strums + breakdown","call":1393,"step":"update","grid":true,"at":14.018425199,"strength":0.765091894}
+{"case":"levels","name":"strums + breakdown","call":1399,"levels":[0.310041132,0,0,0.369314441,0.357828362]}
+{"case":"levels","name":"strums + breakdown","call":1419,"levels":[0,0.597168883,0.586640003,0.36711246,0.328825308]}
+{"case":"levels","name":"strums + breakdown","call":1439,"levels":[0.9,0.006450043,0,0.346727946,0.359875688]}
+{"case":"beat","name":"strums + breakdown","call":1453,"step":"update","grid":true,"at":14.616071021,"strength":0.750034468}
+{"case":"levels","name":"strums + breakdown","call":1459,"levels":[0.315172571,0,0,0.373596987,0.350520759]}
+{"case":"levels","name":"strums + breakdown","call":1479,"levels":[0,0.605780606,0.604707319,0.344023176,0.366962383]}
+{"case":"levels","name":"strums + breakdown","call":1499,"levels":[0.9,0.006632419,0,0.350850336,0.361416148]}
+{"case":"beat","name":"strums + breakdown","call":1513,"step":"update","grid":true,"at":15.219832579,"strength":0.731199395}
+{"case":"levels","name":"strums + breakdown","call":1519,"levels":[0.29403104,0,0,0.371032192,0.373991666]}
+{"case":"levels","name":"strums + breakdown","call":1539,"levels":[0.001830212,0.635536471,0.613412729,0.344855231,0.356649692]}
+{"case":"levels","name":"strums + breakdown","call":1559,"levels":[0.9,0.021104942,0,0.381315381,0.369514173]}
+{"case":"beat","name":"strums + breakdown","call":1573,"step":"update","grid":true,"at":15.819895079,"strength":0.744879137}
+{"case":"levels","name":"strums + breakdown","call":1579,"levels":[0.299157299,0,0,0.362830619,0.34599682]}
+{"case":"levels","name":"strums + breakdown","call":1599,"levels":[0,0.583281565,0.568149501,0.356161119,0.359399278]}
+{"case":"levels","name":"strums + breakdown","call":1619,"levels":[0.9,0.022092639,0.006034814,0.345011586,0.37820544]}
+{"case":"beat","name":"strums + breakdown","call":1633,"step":"update","grid":true,"at":16.418246421,"strength":0.769867765}
+{"case":"levels","name":"strums + breakdown","call":1639,"levels":[0.307904383,0,0,0.35272528,0.344245177]}
+{"case":"levels","name":"strums + breakdown","call":1659,"levels":[0,0.595196484,0.594994261,0.371899785,0.355195068]}
+{"case":"levels","name":"strums + breakdown","call":1679,"levels":[0.9,0.00232893,0,0.37503062,0.350552695]}
+{"case":"beat","name":"strums + breakdown","call":1693,"step":"update","grid":true,"at":17.015947331,"strength":0.747998096}
+{"case":"levels","name":"strums + breakdown","call":1699,"levels":[0.312670835,0,0,0.390045891,0.353066355]}
+{"case":"levels","name":"strums + breakdown","call":1719,"levels":[0,0.609293324,0.607875325,0.37873565,0.376244737]}
+{"case":"levels","name":"strums + breakdown","call":1739,"levels":[0.9,0.009842663,0,0.338930519,0.365697216]}
+{"case":"beat","name":"strums + breakdown","call":1753,"step":"update","grid":true,"at":17.617630108,"strength":0.725241333}
+{"case":"levels","name":"strums + breakdown","call":1759,"levels":[0.290859922,0,0,0.346644377,0.361221487]}
+{"case":"levels","name":"strums + breakdown","call":1779,"levels":[0.00155803,0.619616063,0.612461682,0.33826628,0.352847493]}
+{"case":"levels","name":"strums + breakdown","call":1799,"levels":[0.9,0.009837953,0.004856695,0.338274014,0.351246844]}
+{"case":"beat","name":"strums + breakdown","call":1813,"step":"update","grid":true,"at":18.219055323,"strength":0.744211628}
+{"case":"levels","name":"strums + breakdown","call":1819,"levels":[0,0,0,0.333786572,0.361481732]}
+{"case":"levels","name":"strums + breakdown","call":1839,"levels":[0,0.574473835,0.565533059,0.348239007,0.351042438]}
+{"case":"levels","name":"strums + breakdown","call":1859,"levels":[0,0,0,0.33625885,0.348880135]}
+{"case":"beat","name":"strums + breakdown","call":1873,"step":"update","grid":true,"at":18.818091188,"strength":0.765296713}
+{"case":"levels","name":"strums + breakdown","call":1879,"levels":[0,0,0,0.332878385,0.358011697]}
+{"case":"levels","name":"strums + breakdown","call":1899,"levels":[0,0.588859363,0.587684786,0.362198383,0.355741293]}
+{"case":"levels","name":"strums + breakdown","call":1919,"levels":[0,0,0,0.33038504,0.361318526]}
+{"case":"beat","name":"strums + breakdown","call":1933,"step":"update","grid":true,"at":19.415922594,"strength":0.75084671}
+{"case":"levels","name":"strums + breakdown","call":1939,"levels":[0,0,0,0.341960738,0.347610934]}
+{"case":"levels","name":"strums + breakdown","call":1959,"levels":[0,0.611898539,0.605134215,0.335567801,0.364372079]}
+{"case":"levels","name":"strums + breakdown","call":1979,"levels":[0,0,0,0.364990154,0.3365969]}
+{"case":"beat","name":"strums + breakdown","call":1993,"step":"update","grid":true,"at":20.017676958,"strength":0.737170128}
+{"case":"levels","name":"strums + breakdown","call":1999,"levels":[0,0,0,0.36384542,0.37164124]}
+{"case":"levels","name":"strums + breakdown","call":2019,"levels":[0,0.633019259,0.613259265,0.342728507,0.350983357]}
+{"case":"levels","name":"strums + breakdown","call":2039,"levels":[0,0,0,0.35127774,0.361058826]}
+{"case":"beat","name":"strums + breakdown","call":2053,"step":"update","grid":true,"at":20.619719295,"strength":0.754811653}
+{"case":"levels","name":"strums + breakdown","call":2059,"levels":[0,0,0,0.338566203,0.339402055]}
+{"case":"levels","name":"strums + breakdown","call":2079,"levels":[0,0.584496785,0.573525198,0.342498793,0.350409364]}
+{"case":"levels","name":"strums + breakdown","call":2099,"levels":[0,0,0,0.35667014,0.362528252]}
+{"case":"beat","name":"strums + breakdown","call":2113,"step":"update","grid":true,"at":21.218192866,"strength":0.778334228}
+{"case":"levels","name":"strums + breakdown","call":2119,"levels":[0,0,0,0.35468679,0.343731806]}
+{"case":"levels","name":"strums + breakdown","call":2139,"levels":[0,0.604451592,0.58060291,0.367252905,0.347556568]}
+{"case":"levels","name":"strums + breakdown","call":2159,"levels":[0,0,0,0.359700466,0.333757278]}
+{"case":"beat","name":"strums + breakdown","call":2173,"step":"update","grid":true,"at":21.815990608,"strength":0.747264326}
+{"case":"levels","name":"strums + breakdown","call":2179,"levels":[0,0,0,0.363116675,0.347431415]}
+{"case":"levels","name":"strums + breakdown","call":2199,"levels":[0,0.623302308,0.588386256,0.342563082,0.340649929]}
+{"case":"levels","name":"strums + breakdown","call":2219,"levels":[0,0,0,0.365008258,0.363621364]}
+{"case":"beat","name":"strums + breakdown","call":2233,"step":"update","grid":true,"at":22.419878661,"strength":0.739956184}
+{"case":"levels","name":"strums + breakdown","call":2239,"levels":[0,0,0,0.348247331,0.362301488]}
+{"case":"levels","name":"strums + breakdown","call":2259,"levels":[0,0.647465999,0.618080213,0.346754983,0.35166717]}
+{"case":"levels","name":"strums + breakdown","call":2279,"levels":[0,0,0,0.370107691,0.368306994]}
+{"case":"beat","name":"strums + breakdown","call":2293,"step":"update","grid":true,"at":23.019939804,"strength":0.758511849}
+{"case":"levels","name":"strums + breakdown","call":2299,"levels":[0,0,0,0.349224893,0.353885387]}
+{"case":"levels","name":"strums + breakdown","call":2319,"levels":[0,0.600795819,0.567742741,0.353816761,0.352605496]}
+{"case":"levels","name":"strums + breakdown","call":2339,"levels":[0,0,0,0.34706737,0.353191959]}
+{"case":"beat","name":"strums + breakdown","call":2353,"step":"update","grid":true,"at":23.618239819,"strength":0.785909891}
+{"case":"levels","name":"strums + breakdown","call":2359,"levels":[0,0,0,0.326871147,0.357587088]}
+{"case":"levels","name":"strums + breakdown","call":2379,"levels":[0,0.617716563,0.585933663,0.348404683,0.341289419]}
+{"case":"levels","name":"strums + breakdown","call":2399,"levels":[0,0,0,0.353764556,0.358157987]}
+{"case":"beat","name":"strums + breakdown","call":2413,"step":"update","grid":true,"at":24.215848341,"strength":0.779851143}
+{"case":"levels","name":"strums + breakdown","call":2419,"levels":[0.9,0,0,0.351356321,0.354473145]}
+{"case":"levels","name":"strums + breakdown","call":2439,"levels":[0.24426189,0.623011759,0.588946226,0.354588599,0.350390398]}
+{"case":"levels","name":"strums + breakdown","call":2459,"levels":[0.9,0.015536595,0,0.376476908,0.348213649]}
+{"case":"beat","name":"strums + breakdown","call":2473,"step":"update","grid":true,"at":24.817733773,"strength":0.780086668}
+{"case":"levels","name":"strums + breakdown","call":2479,"levels":[0.817110079,0,0,0.370477641,0.344309633]}
+{"case":"levels","name":"strums + breakdown","call":2499,"levels":[0.20352074,0.644867343,0.612762291,0.322047434,0.352321936]}
+{"case":"levels","name":"strums + breakdown","call":2519,"levels":[0.9,0.01588321,0.001563971,0.352030583,0.343405143]}
+{"case":"beat","name":"strums + breakdown","call":2533,"step":"update","grid":true,"at":25.419173443,"strength":0.801036645}
+{"case":"levels","name":"strums + breakdown","call":2539,"levels":[0.732391267,0,0,0.369595754,0.336687613]}
+{"case":"levels","name":"strums + breakdown","call":2559,"levels":[0.151422344,0.597657384,0.560194433,0.352713856,0.37901299]}
+{"case":"levels","name":"strums + breakdown","call":2579,"levels":[0.9,0.03241751,0.017547404,0.36810979,0.348060098]}
+{"case":"beat","name":"strums + breakdown","call":2593,"step":"update","grid":true,"at":26.018174038,"strength":0.815707027}
+{"case":"levels","name":"strums + breakdown","call":2599,"levels":[0.671110066,0,0,0.334552306,0.363072893]}
+{"case":"levels","name":"strums + breakdown","call":2619,"levels":[0.129637901,0.602924446,0.577977427,0.339381384,0.372555736]}
+{"case":"levels","name":"strums + breakdown","call":2639,"levels":[0.9,0.002190831,0,0.339759895,0.34858998]}
+{"case":"beat","name":"strums + breakdown","call":2653,"step":"update","grid":true,"at":26.615986959,"strength":0.80310551}
+{"case":"levels","name":"strums + breakdown","call":2659,"levels":[0.62479246,0,0,0.340791283,0.342191493]}
+{"case":"levels","name":"strums + breakdown","call":2679,"levels":[0.116158559,0.619687643,0.597279191,0.356596287,0.353297866]}
+{"case":"levels","name":"strums + breakdown","call":2699,"levels":[0.9,0.011272443,0,0.352759577,0.348074662]}
+{"case":"beat","name":"strums + breakdown","call":2714,"step":"update","grid":true,"at":27.22101432,"strength":0.793807106}
+{"case":"levels","name":"strums + breakdown","call":2719,"levels":[0.544833841,0,0,0.328815208,0.369381329]}
+{"case":"levels","name":"strums + breakdown","call":2739,"levels":[0.097431617,0.635586477,0.611369348,0.353709318,0.358046192]}
+{"case":"levels","name":"strums + breakdown","call":2759,"levels":[0.9,0.024846701,0.003424838,0.348878123,0.354112227]}
+{"case":"beat","name":"strums + breakdown","call":2774,"step":"update","grid":true,"at":27.820392822,"strength":0.810655332}
+{"case":"levels","name":"strums + breakdown","call":2779,"levels":[0.519267917,0,0,0.345575679,0.35728123]}
+{"case":"levels","name":"strums + breakdown","call":2799,"levels":[0.07528169,0.584697194,0.563302727,0.367038838,0.341266993]}
+{"case":"levels","name":"strums + breakdown","call":2819,"levels":[0.9,0.025034781,0.000471071,0.350847511,0.364181269]}
+{"case":"beat","name":"strums + breakdown","call":2833,"step":"update","grid":true,"at":28.418429278,"strength":0.822451215}
+{"case":"levels","name":"strums + breakdown","call":2839,"levels":[0.49795437,0,0,0.327355557,0.363228265]}
+{"case":"levels","name":"strums + breakdown","call":2859,"levels":[0.066632604,0.598023462,0.573026205,0.336547362,0.354911508]}
+{"case":"levels","name":"strums + breakdown","call":2879,"levels":[0.9,0.010934893,0,0.390853976,0.362482751]}
+{"case":"beat","name":"strums + breakdown","call":2893,"step":"update","grid":true,"at":29.01570319,"strength":0.826902996}
+{"case":"levels","name":"strums + breakdown","call":2899,"levels":[0.481864894,0,0,0.335611345,0.368277867]}
+{"case":"levels","name":"strums + breakdown","call":2919,"levels":[0.061548425,0.612048922,0.598331461,0.344769743,0.370571707]}
+{"case":"levels","name":"strums + breakdown","call":2939,"levels":[0.9,0.010675441,0,0.331608082,0.376168421]}
+{"case":"beat","name":"strums + breakdown","call":2953,"step":"update","grid":true,"at":29.619913389,"strength":0.806125346}
+{"case":"levels","name":"strums + breakdown","call":2959,"levels":[0.431894763,0,0,0.377491935,0.348121701]}
+{"case":"levels","name":"strums + breakdown","call":2979,"levels":[0.057293209,0.633105597,0.610278012,0.372847298,0.360483588]}
+{"case":"levels","name":"strums + breakdown","call":2999,"levels":[0.9,0.015028603,0,0.353464701,0.366036011]}
+{"case":"song","name":"syncopated pop 120","chunk":480,"rate":48000,"levels_every":20,"energy":[882.9536981327142,1732.7685475838553,924.6489492064777,1732.0122172818262,925.355901241825,1730.8404242547192,926.8143116773408,1732.835671849844,924.2828386950611,1730.3523456916912,925.4457014859826,1730.3362743441976,924.7323182565318,1730.457598156293,923.9543865135123,1734.441984320638,921.7201885104226,1733.595778201944,926.0811868401607,1730.8683623286631,924.8093748147444,1730.6904946194948,923.9432421412794,1730.1800773940417,925.1279439893315,1730.6194719463092,924.9500714729465,1730.38498929136,924.353491146647,1732.8799593619185]}
+{"case":"levels","name":"syncopated pop 120","call":19,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":39,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":59,"levels":[0.9,0.314132661,0.470723597,0.718511607,0.722527617]}
+{"case":"levels","name":"syncopated pop 120","call":79,"levels":[0.215611229,0,0.9,0.9,0.9]}
+{"case":"levels","name":"syncopated pop 120","call":99,"levels":[0,0,0.084582402,0.175210581,0.167635979]}
+{"case":"beat","name":"syncopated pop 120","call":102,"step":"push","grid":false,"at":1.024,"strength":0.651622664}
+{"case":"levels","name":"syncopated pop 120","call":119,"levels":[0,0.525465796,0.529509062,0.550820861,0.549879158]}
+{"case":"beat","name":"syncopated pop 120","call":127,"step":"push","grid":false,"at":1.28,"strength":0.85}
+{"case":"levels","name":"syncopated pop 120","call":139,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":152,"step":"push","grid":false,"at":1.525333333,"strength":0.85}
+{"case":"levels","name":"syncopated pop 120","call":159,"levels":[0.9,0.09058587,0.091303763,0.05409427,0.062694045]}
+{"case":"levels","name":"syncopated pop 120","call":179,"levels":[0.182278251,0,0.474304092,0.486419633,0.578816665]}
+{"case":"levels","name":"syncopated pop 120","call":199,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":202,"step":"push","grid":false,"at":2.026666667,"strength":0.643795554}
+{"case":"levels","name":"syncopated pop 120","call":219,"levels":[0,0.47403617,0.497673279,0.515787622,0.501007773]}
+{"case":"levels","name":"syncopated pop 120","call":239,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":252,"step":"push","grid":false,"at":2.528,"strength":0.85}
+{"case":"levels","name":"syncopated pop 120","call":259,"levels":[0.9,0.162390119,0.116987899,0.069230871,0.071373957]}
+{"case":"levels","name":"syncopated pop 120","call":279,"levels":[0.305423554,0,0.329053568,0.402291955,0.507094036]}
+{"case":"levels","name":"syncopated pop 120","call":299,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":302,"step":"push","grid":false,"at":3.029333333,"strength":0.689923883}
+{"case":"levels","name":"syncopated pop 120","call":319,"levels":[0,0.465641113,0.439376888,0.456743922,0.482685846]}
+{"case":"beat","name":"syncopated pop 120","call":327,"step":"push","grid":false,"at":3.274666667,"strength":0.85}
+{"case":"levels","name":"syncopated pop 120","call":339,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":351,"step":"push","grid":false,"at":3.52,"strength":0.803121724}
+{"case":"levels","name":"syncopated pop 120","call":359,"levels":[0.9,0.127710728,0.104173491,0.050368845,0.046019175]}
+{"case":"levels","name":"syncopated pop 120","call":379,"levels":[0.227747607,0,0.355226911,0.412749319,0.384019836]}
+{"case":"levels","name":"syncopated pop 120","call":399,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":402,"step":"push","grid":false,"at":4.021333333,"strength":0.727035072}
+{"case":"levels","name":"syncopated pop 120","call":419,"levels":[0,0.507602676,0.471758993,0.547716605,0.558690356]}
+{"case":"levels","name":"syncopated pop 120","call":439,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":452,"step":"push","grid":false,"at":4.522666667,"strength":0.85}
+{"case":"levels","name":"syncopated pop 120","call":459,"levels":[0.9,0.115632753,0.083007929,0.031036051,0.047909299]}
+{"case":"beat","name":"syncopated pop 120","call":477,"step":"push","grid":false,"at":4.778666667,"strength":0.388713814}
+{"case":"levels","name":"syncopated pop 120","call":479,"levels":[0.293043505,0,0.375781164,0.365240338,0.357555612]}
+{"case":"levels","name":"syncopated pop 120","call":499,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":502,"step":"push","grid":false,"at":5.024,"strength":0.832851858}
+{"case":"levels","name":"syncopated pop 120","call":519,"levels":[0,0.516189239,0.487474444,0.528576804,0.51053848]}
+{"case":"beat","name":"syncopated pop 120","call":526,"step":"push","grid":false,"at":5.269333333,"strength":0.838838276}
+{"case":"levels","name":"syncopated pop 120","call":539,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":552,"step":"push","grid":false,"at":5.525333333,"strength":0.85}
+{"case":"levels","name":"syncopated pop 120","call":559,"levels":[0.9,0.087110618,0.071664158,0.025433802,0.026599947]}
+{"case":"levels","name":"syncopated pop 120","call":579,"levels":[0.253827724,0,0.321316747,0.40190619,0.395697301]}
+{"case":"levels","name":"syncopated pop 120","call":599,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":602,"step":"push","grid":false,"at":6.026666667,"strength":0.788471465}
+{"case":"levels","name":"syncopated pop 120","call":619,"levels":[0,0.485007091,0.481282738,0.494471046,0.505230508]}
+{"case":"beat","name":"syncopated pop 120","call":628,"step":"push","grid":false,"at":6.282666667,"strength":0.41185705}
+{"case":"levels","name":"syncopated pop 120","call":639,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":652,"step":"push","grid":false,"at":6.528,"strength":0.85}
+{"case":"levels","name":"syncopated pop 120","call":659,"levels":[0.9,0.158188556,0.117081494,0.049699623,0.065493599]}
+{"case":"beat","name":"syncopated pop 120","call":677,"step":"push","grid":false,"at":6.773333333,"strength":0.446841021}
+{"case":"levels","name":"syncopated pop 120","call":679,"levels":[0.313357743,0,0.434971025,0.389239186,0.36700091]}
+{"case":"levels","name":"syncopated pop 120","call":699,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":702,"step":"push","grid":false,"at":7.029333333,"strength":0.793566859}
+{"case":"levels","name":"syncopated pop 120","call":719,"levels":[0,0.465567971,0.412348388,0.487535903,0.457937789]}
+{"case":"beat","name":"syncopated pop 120","call":727,"step":"push","grid":false,"at":7.274666667,"strength":0.85}
+{"case":"levels","name":"syncopated pop 120","call":739,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":751,"step":"push","grid":false,"at":7.52,"strength":0.825829289}
+{"case":"levels","name":"syncopated pop 120","call":759,"levels":[0.9,0.126594094,0.107413776,0.035255747,0.039625179]}
+{"case":"levels","name":"syncopated pop 120","call":779,"levels":[0.246539144,0,0.32526277,0.381358912,0.358823309]}
+{"case":"levels","name":"syncopated pop 120","call":799,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":802,"step":"push","grid":false,"at":8.021333333,"strength":0.81352143}
+{"case":"levels","name":"syncopated pop 120","call":819,"levels":[0,0.507930404,0.478113497,0.553744502,0.540597705]}
+{"case":"levels","name":"syncopated pop 120","call":839,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":852,"step":"push","grid":false,"at":8.522666667,"strength":0.85}
+{"case":"levels","name":"syncopated pop 120","call":859,"levels":[0.9,0.109743266,0.085660868,0.035452472,0.035074493]}
+{"case":"levels","name":"syncopated pop 120","call":879,"levels":[0.298734143,0,0.370620746,0.292832123,0.356611825]}
+{"case":"beat","name":"syncopated pop 120","call":894,"step":"update","grid":true,"at":9.020655355,"strength":0.712740441}
+{"case":"levels","name":"syncopated pop 120","call":899,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":919,"levels":[0,0.512770452,0.500830868,0.501900368,0.52104415]}
+{"case":"levels","name":"syncopated pop 120","call":939,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":944,"step":"update","grid":true,"at":9.520876113,"strength":0.734373786}
+{"case":"levels","name":"syncopated pop 120","call":959,"levels":[0.9,0.082467039,0.039946422,0.03353822,0.019738007]}
+{"case":"levels","name":"syncopated pop 120","call":979,"levels":[0.256390908,0,0.264398781,0.407911923,0.408384413]}
+{"case":"beat","name":"syncopated pop 120","call":994,"step":"update","grid":true,"at":10.022139092,"strength":0.760159586}
+{"case":"levels","name":"syncopated pop 120","call":999,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":1019,"levels":[0,0.462035011,0.460757803,0.464012077,0.492344309]}
+{"case":"levels","name":"syncopated pop 120","call":1039,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":1044,"step":"update","grid":true,"at":10.523542772,"strength":0.77022747}
+{"case":"levels","name":"syncopated pop 120","call":1059,"levels":[0.9,0.14883571,0.090012459,0.054299718,0.045404768]}
+{"case":"levels","name":"syncopated pop 120","call":1079,"levels":[0.318562371,0,0.254117116,0.364086526,0.365821218]}
+{"case":"beat","name":"syncopated pop 120","call":1094,"step":"update","grid":true,"at":11.024913149,"strength":0.784189241}
+{"case":"levels","name":"syncopated pop 120","call":1099,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":1119,"levels":[0,0.460571111,0.416327761,0.459141792,0.462544941]}
+{"case":"beat","name":"syncopated pop 120","call":1127,"step":"push","grid":false,"at":11.274666667,"strength":0.85}
+{"case":"levels","name":"syncopated pop 120","call":1139,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":1144,"step":"update","grid":true,"at":11.523052508,"strength":0.792023865}
+{"case":"levels","name":"syncopated pop 120","call":1159,"levels":[0.9,0.122616727,0.092716756,0.030132227,0.037696258]}
+{"case":"levels","name":"syncopated pop 120","call":1179,"levels":[0.247566773,0,0.305219367,0.359245076,0.350538945]}
+{"case":"beat","name":"syncopated pop 120","call":1194,"step":"update","grid":true,"at":12.021616263,"strength":0.783713499}
+{"case":"levels","name":"syncopated pop 120","call":1199,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":1219,"levels":[0,0.525722713,0.503182046,0.4940712,0.538762042]}
+{"case":"levels","name":"syncopated pop 120","call":1239,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":1243,"step":"update","grid":true,"at":12.518588136,"strength":0.763959683}
+{"case":"levels","name":"syncopated pop 120","call":1259,"levels":[0.9,0.107639777,0.071752947,0.028438824,0.028519802]}
+{"case":"levels","name":"syncopated pop 120","call":1279,"levels":[0.298700167,0,0.343265395,0.328325154,0.327724308]}
+{"case":"beat","name":"syncopated pop 120","call":1293,"step":"update","grid":true,"at":13.019468328,"strength":0.787387815}
+{"case":"levels","name":"syncopated pop 120","call":1299,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":1319,"levels":[0,0.509344489,0.419388306,0.484347954,0.51378913]}
+{"case":"levels","name":"syncopated pop 120","call":1339,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":1344,"step":"update","grid":true,"at":13.521379206,"strength":0.804321259}
+{"case":"levels","name":"syncopated pop 120","call":1359,"levels":[0.9,0.07734597,0.05380741,0.019919907,0.017963679]}
+{"case":"levels","name":"syncopated pop 120","call":1379,"levels":[0.258915633,0,0.260242173,0.364500229,0.381373529]}
+{"case":"beat","name":"syncopated pop 120","call":1394,"step":"update","grid":true,"at":14.022977918,"strength":0.816576584}
+{"case":"levels","name":"syncopated pop 120","call":1399,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":1419,"levels":[0,0.457976372,0.45058263,0.463651707,0.495040911]}
+{"case":"levels","name":"syncopated pop 120","call":1439,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":1444,"step":"update","grid":true,"at":14.524535102,"strength":0.821651906}
+{"case":"levels","name":"syncopated pop 120","call":1459,"levels":[0.9,0.147976182,0.106287896,0.0366702,0.049073126]}
+{"case":"levels","name":"syncopated pop 120","call":1479,"levels":[0.318809405,0,0.282027572,0.373794528,0.389670716]}
+{"case":"beat","name":"syncopated pop 120","call":1494,"step":"update","grid":true,"at":15.025976158,"strength":0.815864843}
+{"case":"levels","name":"syncopated pop 120","call":1499,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":1519,"levels":[0,0.453356632,0.458204025,0.445857948,0.452456809]}
+{"case":"levels","name":"syncopated pop 120","call":1539,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":1544,"step":"update","grid":true,"at":15.522025501,"strength":0.786426512}
+{"case":"levels","name":"syncopated pop 120","call":1559,"levels":[0.9,0.127072118,0.09457339,0.032436519,0.040304667]}
+{"case":"levels","name":"syncopated pop 120","call":1579,"levels":[0.248861386,0,0.342570877,0.33049264,0.327096309]}
+{"case":"beat","name":"syncopated pop 120","call":1594,"step":"update","grid":true,"at":16.020050623,"strength":0.780128453}
+{"case":"levels","name":"syncopated pop 120","call":1599,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":1619,"levels":[0,0.536945733,0.483269874,0.514430896,0.535499356]}
+{"case":"levels","name":"syncopated pop 120","call":1639,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":1644,"step":"update","grid":true,"at":16.520335437,"strength":0.745810704}
+{"case":"levels","name":"syncopated pop 120","call":1659,"levels":[0.9,0.108853679,0.06734503,0.028699487,0.027003541]}
+{"case":"levels","name":"syncopated pop 120","call":1679,"levels":[0.302217366,0,0.322439884,0.339462791,0.321632717]}
+{"case":"beat","name":"syncopated pop 120","call":1694,"step":"update","grid":true,"at":17.020741982,"strength":0.776647316}
+{"case":"levels","name":"syncopated pop 120","call":1699,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":1719,"levels":[0,0.500167366,0.447322396,0.510449323,0.516342586]}
+{"case":"levels","name":"syncopated pop 120","call":1739,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":1744,"step":"update","grid":true,"at":17.521959844,"strength":0.793565525}
+{"case":"levels","name":"syncopated pop 120","call":1759,"levels":[0.9,0.07761222,0.049609117,0.008761371,0.015786283]}
+{"case":"levels","name":"syncopated pop 120","call":1779,"levels":[0.257350085,0,0.361742762,0.38550576,0.328003616]}
+{"case":"beat","name":"syncopated pop 120","call":1794,"step":"update","grid":true,"at":18.023191758,"strength":0.810244706}
+{"case":"levels","name":"syncopated pop 120","call":1799,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":1819,"levels":[0,0.479362253,0.425495108,0.449995841,0.467680884]}
+{"case":"levels","name":"syncopated pop 120","call":1839,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":1844,"step":"update","grid":true,"at":18.524565621,"strength":0.820403858}
+{"case":"levels","name":"syncopated pop 120","call":1859,"levels":[0.9,0.139271315,0.075634688,0.047643127,0.0357428]}
+{"case":"levels","name":"syncopated pop 120","call":1879,"levels":[0.318035555,0,0.360033567,0.365830888,0.366691355]}
+{"case":"beat","name":"syncopated pop 120","call":1894,"step":"update","grid":true,"at":19.0259938,"strength":0.81519768}
+{"case":"levels","name":"syncopated pop 120","call":1899,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":1919,"levels":[0,0.441820793,0.463987739,0.455557947,0.43883359]}
+{"case":"levels","name":"syncopated pop 120","call":1939,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":1944,"step":"update","grid":true,"at":19.521983447,"strength":0.796790208}
+{"case":"levels","name":"syncopated pop 120","call":1959,"levels":[0.9,0.123191757,0.075281611,0.034154773,0.034850927]}
+{"case":"levels","name":"syncopated pop 120","call":1979,"levels":[0.249768963,0,0.305961038,0.365515146,0.336000317]}
+{"case":"beat","name":"syncopated pop 120","call":1994,"step":"update","grid":true,"at":20.020175606,"strength":0.776730391}
+{"case":"levels","name":"syncopated pop 120","call":1999,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":2019,"levels":[0,0.52074867,0.462662152,0.538307611,0.524527702]}
+{"case":"levels","name":"syncopated pop 120","call":2039,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":2043,"step":"update","grid":true,"at":20.519757806,"strength":0.745345055}
+{"case":"levels","name":"syncopated pop 120","call":2059,"levels":[0.9,0.107383105,0.068225819,0.022491683,0.029665291]}
+{"case":"levels","name":"syncopated pop 120","call":2079,"levels":[0.302882518,0,0.261895613,0.306576041,0.297571129]}
+{"case":"beat","name":"syncopated pop 120","call":2093,"step":"update","grid":true,"at":21.019754159,"strength":0.776670737}
+{"case":"levels","name":"syncopated pop 120","call":2099,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":2119,"levels":[0,0.517059378,0.448197517,0.491781022,0.492602077]}
+{"case":"levels","name":"syncopated pop 120","call":2139,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":2144,"step":"update","grid":true,"at":21.521033285,"strength":0.777148671}
+{"case":"levels","name":"syncopated pop 120","call":2159,"levels":[0.9,0.077328032,0.058749533,0.018096026,0.009010421]}
+{"case":"levels","name":"syncopated pop 120","call":2179,"levels":[0.259536871,0,0.349098443,0.383021588,0.350946722]}
+{"case":"beat","name":"syncopated pop 120","call":2194,"step":"update","grid":true,"at":22.022087702,"strength":0.798960772}
+{"case":"levels","name":"syncopated pop 120","call":2199,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":2219,"levels":[0,0.479825126,0.461236713,0.459522233,0.475440447]}
+{"case":"levels","name":"syncopated pop 120","call":2239,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":2244,"step":"update","grid":true,"at":22.523491614,"strength":0.805219355}
+{"case":"levels","name":"syncopated pop 120","call":2259,"levels":[0.9,0.144310739,0.098743791,0.042926682,0.045642912]}
+{"case":"levels","name":"syncopated pop 120","call":2279,"levels":[0.317684213,0,0.334783274,0.351799298,0.359118521]}
+{"case":"beat","name":"syncopated pop 120","call":2294,"step":"update","grid":true,"at":23.024893465,"strength":0.806363706}
+{"case":"levels","name":"syncopated pop 120","call":2299,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":2319,"levels":[0,0.463296005,0.394284225,0.442289895,0.45596587]}
+{"case":"levels","name":"syncopated pop 120","call":2339,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":2344,"step":"update","grid":true,"at":23.521504846,"strength":0.791311777}
+{"case":"levels","name":"syncopated pop 120","call":2359,"levels":[0.9,0.123430045,0.08754184,0.03828456,0.032630634]}
+{"case":"levels","name":"syncopated pop 120","call":2379,"levels":[0.24883778,0,0.315791631,0.327478489,0.335012077]}
+{"case":"beat","name":"syncopated pop 120","call":2393,"step":"update","grid":true,"at":24.019908281,"strength":0.774476958}
+{"case":"levels","name":"syncopated pop 120","call":2399,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":2419,"levels":[0,0.515709631,0.434010064,0.521839176,0.515337434]}
+{"case":"levels","name":"syncopated pop 120","call":2439,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":2444,"step":"update","grid":true,"at":24.520145717,"strength":0.759440128}
+{"case":"levels","name":"syncopated pop 120","call":2459,"levels":[0.9,0.106753572,0.088154556,0.030741156,0.022762983]}
+{"case":"levels","name":"syncopated pop 120","call":2479,"levels":[0.305458931,0,0.384762297,0.308666976,0.326650746]}
+{"case":"beat","name":"syncopated pop 120","call":2494,"step":"update","grid":true,"at":25.020661216,"strength":0.786596439}
+{"case":"levels","name":"syncopated pop 120","call":2499,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":2519,"levels":[0,0.508548444,0.490805992,0.489355898,0.465950045]}
+{"case":"levels","name":"syncopated pop 120","call":2539,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":2544,"step":"update","grid":true,"at":25.521872576,"strength":0.80560855}
+{"case":"levels","name":"syncopated pop 120","call":2559,"levels":[0.9,0.077060523,0.060235977,0.020141064,0.013042729]}
+{"case":"levels","name":"syncopated pop 120","call":2579,"levels":[0.257724519,0,0.312968269,0.385146363,0.366206225]}
+{"case":"beat","name":"syncopated pop 120","call":2594,"step":"update","grid":true,"at":26.023201844,"strength":0.818919022}
+{"case":"levels","name":"syncopated pop 120","call":2599,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":2619,"levels":[0,0.452765933,0.468857329,0.503483174,0.471605181]}
+{"case":"levels","name":"syncopated pop 120","call":2639,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":2644,"step":"update","grid":true,"at":26.524594236,"strength":0.827909485}
+{"case":"levels","name":"syncopated pop 120","call":2659,"levels":[0.9,0.145909233,0.09418454,0.055922653,0.04850971]}
+{"case":"levels","name":"syncopated pop 120","call":2679,"levels":[0.319186097,0,0.245441718,0.414807703,0.374185822]}
+{"case":"beat","name":"syncopated pop 120","call":2694,"step":"update","grid":true,"at":27.026048024,"strength":0.813491377}
+{"case":"levels","name":"syncopated pop 120","call":2699,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":2719,"levels":[0,0.435346812,0.400691271,0.446267598,0.457033182]}
+{"case":"levels","name":"syncopated pop 120","call":2739,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":2744,"step":"update","grid":true,"at":27.522066941,"strength":0.789375337}
+{"case":"levels","name":"syncopated pop 120","call":2759,"levels":[0.9,0.122935878,0.075824573,0.025354959,0.042746086]}
+{"case":"levels","name":"syncopated pop 120","call":2779,"levels":[0.248445514,0,0.245420464,0.373763748,0.322227772]}
+{"case":"beat","name":"syncopated pop 120","call":2794,"step":"update","grid":true,"at":28.020189298,"strength":0.775867615}
+{"case":"levels","name":"syncopated pop 120","call":2799,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":2819,"levels":[0,0.51191202,0.477277824,0.508605886,0.532755786]}
+{"case":"levels","name":"syncopated pop 120","call":2839,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":2844,"step":"update","grid":true,"at":28.520260931,"strength":0.765045552}
+{"case":"levels","name":"syncopated pop 120","call":2859,"levels":[0.9,0.109331649,0.066540286,0.026842638,0.02745762]}
+{"case":"levels","name":"syncopated pop 120","call":2879,"levels":[0.304908479,0,0.32194065,0.364438888,0.322359681]}
+{"case":"beat","name":"syncopated pop 120","call":2894,"step":"update","grid":true,"at":29.02075546,"strength":0.790529947}
+{"case":"levels","name":"syncopated pop 120","call":2899,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"syncopated pop 120","call":2919,"levels":[0,0.500010272,0.426235001,0.548144255,0.493121227]}
+{"case":"levels","name":"syncopated pop 120","call":2939,"levels":[0.9,0,0,0,0]}
+{"case":"beat","name":"syncopated pop 120","call":2944,"step":"update","grid":true,"at":29.521980755,"strength":0.807737397}
+{"case":"levels","name":"syncopated pop 120","call":2959,"levels":[0.9,0.08198302,0.054517562,0.01741195,0.010169784]}
+{"case":"levels","name":"syncopated pop 120","call":2979,"levels":[0.261706179,0,0.380912911,0.388333585,0.348408631]}
+{"case":"beat","name":"syncopated pop 120","call":2994,"step":"update","grid":true,"at":30.023264861,"strength":0.820415014}
+{"case":"levels","name":"syncopated pop 120","call":2999,"levels":[0,0,0,0,0]}
+{"case":"song","name":"half-time trap 140","chunk":480,"rate":48000,"levels_every":20,"energy":[972.6373218881857,916.1200574036842,1833.590406927982,2381.7450895839706,412.58037001033836,2698.0106102220057,855.4675340474568,1901.1147236702855,1683.3460964521444,1104.1746142606648,2660.11831009683,425.19282185155646,2377.2942428886845,917.1718817552927,1837.093831005813,2377.521854659488,412.7317425415758,2698.256735771799,853.9449955327924,1901.9690494792155,1682.517563374209,1104.5973637202258,2659.4236321094054,423.0937103784037,2378.12508273102,915.1532410635704,1832.495838505993,2382.2366897515444,413.2142629164609,2695.214079036459]}
+{"case":"levels","name":"half-time trap 140","call":19,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"half-time trap 140","call":39,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"half-time trap 140","call":59,"levels":[0.9,0.323309655,0.437404482,0.657380885,0.741656203]}
+{"case":"levels","name":"half-time trap 140","call":79,"levels":[0.19072745,0,0.266214694,0.438374289,0.468637096]}
+{"case":"levels","name":"half-time trap 140","call":99,"levels":[0,0,0.482909767,0.604674262,0.675259669]}
+{"case":"levels","name":"half-time trap 140","call":119,"levels":[0,0.037947351,0.532011761,0.723910942,0.778162378]}
+{"case":"beat","name":"half-time trap 140","call":138,"step":"push","grid":false,"at":1.386666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":139,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"half-time trap 140","call":159,"levels":[0,0.32705293,0.467693506,0.506160154,0.534948062]}
+{"case":"beat","name":"half-time trap 140","call":170,"step":"push","grid":false,"at":1.706666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":179,"levels":[0.9,0.060987246,0.011668487,0.000637997,0]}
+{"case":"levels","name":"half-time trap 140","call":199,"levels":[0.356646315,0,0,0.036925969,0.019427327]}
+{"case":"beat","name":"half-time trap 140","call":202,"step":"push","grid":false,"at":2.026666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":219,"levels":[0.857096969,0,0.066551679,0.078670641,0.080242072]}
+{"case":"beat","name":"half-time trap 140","call":223,"step":"push","grid":false,"at":2.24,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":239,"levels":[0.722520201,0,0.117914777,0.165725101,0.169246224]}
+{"case":"levels","name":"half-time trap 140","call":259,"levels":[0.064291393,0,0.274665565,0.404048762,0.362131319]}
+{"case":"levels","name":"half-time trap 140","call":279,"levels":[0,0,0.374461647,0.502546569,0.451130325]}
+{"case":"levels","name":"half-time trap 140","call":299,"levels":[0,0,0.396665117,0.463318881,0.524004574]}
+{"case":"beat","name":"half-time trap 140","call":309,"step":"push","grid":false,"at":3.093333333,"strength":0.728230047}
+{"case":"levels","name":"half-time trap 140","call":319,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"half-time trap 140","call":339,"levels":[0,0,0.004091067,0.039936664,0.039133411]}
+{"case":"beat","name":"half-time trap 140","call":341,"step":"push","grid":false,"at":3.413333333,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":359,"levels":[0.775735863,0,0.018941831,0.038089962,0.041180997]}
+{"case":"beat","name":"half-time trap 140","call":363,"step":"push","grid":false,"at":3.637333333,"strength":0.401516501}
+{"case":"levels","name":"half-time trap 140","call":379,"levels":[0.9,0.382538714,0.183177481,0.094428347,0.104781177]}
+{"case":"beat","name":"half-time trap 140","call":395,"step":"push","grid":false,"at":3.957333333,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":399,"levels":[0.9,0.599520768,0.337102184,0.228465954,0.17800854]}
+{"case":"beat","name":"half-time trap 140","call":417,"step":"push","grid":false,"at":4.170666667,"strength":0.452738176}
+{"case":"levels","name":"half-time trap 140","call":419,"levels":[0.341293206,0,0.320357377,0.356518483,0.354590185]}
+{"case":"levels","name":"half-time trap 140","call":439,"levels":[0,0,0.371679059,0.436729564,0.450406297]}
+{"case":"beat","name":"half-time trap 140","call":459,"step":"push","grid":false,"at":4.597333333,"strength":0.526538645}
+{"case":"levels","name":"half-time trap 140","call":459,"levels":[0,0,0.384602836,0.345761227,0.310857202]}
+{"case":"levels","name":"half-time trap 140","call":479,"levels":[0,0.540036647,0.629498636,0.562883243,0.629460415]}
+{"case":"beat","name":"half-time trap 140","call":481,"step":"push","grid":false,"at":4.810666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":499,"levels":[0,0.596264336,0.404923203,0.480060844,0.430205181]}
+{"case":"beat","name":"half-time trap 140","call":513,"step":"push","grid":false,"at":5.130666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":519,"levels":[0.9,0.310805267,0.147482599,0.079063802,0.075139021]}
+{"case":"levels","name":"half-time trap 140","call":539,"levels":[0.319097894,0,0.119223937,0.151928404,0.134347667]}
+{"case":"beat","name":"half-time trap 140","call":545,"step":"push","grid":false,"at":5.450666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":559,"levels":[0.9,0,0.238319715,0.229991838,0.235407208]}
+{"case":"beat","name":"half-time trap 140","call":566,"step":"push","grid":false,"at":5.664,"strength":0.812803281}
+{"case":"levels","name":"half-time trap 140","call":579,"levels":[0.9,0.004838718,0.290121995,0.434862694,0.40582232]}
+{"case":"levels","name":"half-time trap 140","call":599,"levels":[0.110966335,0,0.295522736,0.396327262,0.364678373]}
+{"case":"levels","name":"half-time trap 140","call":619,"levels":[0,0,0.155075237,0.203582797,0.193680785]}
+{"case":"beat","name":"half-time trap 140","call":620,"step":"push","grid":false,"at":6.208,"strength":0.449125552}
+{"case":"levels","name":"half-time trap 140","call":639,"levels":[0,0,0,0.019418994,0]}
+{"case":"beat","name":"half-time trap 140","call":642,"step":"push","grid":false,"at":6.421333333,"strength":0.415772727}
+{"case":"levels","name":"half-time trap 140","call":659,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"half-time trap 140","call":679,"levels":[0,0.038361297,0.111967054,0.178232758,0.170122138]}
+{"case":"beat","name":"half-time trap 140","call":684,"step":"push","grid":false,"at":6.848,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":699,"levels":[0.862003332,0,0.164099981,0.195160607,0.185236267]}
+{"case":"beat","name":"half-time trap 140","call":716,"step":"push","grid":false,"at":7.168,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":719,"levels":[0.9,0.9,0.40404954,0.289315072,0.287377416]}
+{"case":"beat","name":"half-time trap 140","call":738,"step":"push","grid":false,"at":7.381333333,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":739,"levels":[0.9,0.9,0.9,0.434607158,0.397768712]}
+{"case":"levels","name":"half-time trap 140","call":759,"levels":[0.440835105,0,0.202556334,0.344355337,0.271310329]}
+{"case":"levels","name":"half-time trap 140","call":779,"levels":[0,0,0.006188145,0.051023521,0.058200784]}
+{"case":"beat","name":"half-time trap 140","call":781,"step":"push","grid":false,"at":7.818666667,"strength":0.425360479}
+{"case":"levels","name":"half-time trap 140","call":799,"levels":[0,0,0,0.004148897,0.00854012]}
+{"case":"levels","name":"half-time trap 140","call":819,"levels":[0,0,0.058248165,0.106174902,0.100826777]}
+{"case":"beat","name":"half-time trap 140","call":823,"step":"push","grid":false,"at":8.234666667,"strength":0.742175471}
+{"case":"levels","name":"half-time trap 140","call":839,"levels":[0,0.9,0.662433417,0.703141585,0.743880689]}
+{"case":"beat","name":"half-time trap 140","call":855,"step":"push","grid":false,"at":8.554666667,"strength":0.773613769}
+{"case":"levels","name":"half-time trap 140","call":859,"levels":[0.9,0.835736546,0.37812693,0.226362119,0.240052889]}
+{"case":"beat","name":"half-time trap 140","call":877,"step":"push","grid":false,"at":8.778666667,"strength":0.456164722}
+{"case":"levels","name":"half-time trap 140","call":879,"levels":[0.388948984,0,0.30820613,0.360271271,0.298706897]}
+{"case":"beat","name":"half-time trap 140","call":899,"step":"push","grid":false,"at":8.992,"strength":0.494460182}
+{"case":"levels","name":"half-time trap 140","call":899,"levels":[0.9,0.025801373,0.327471415,0.360088194,0.30287949]}
+{"case":"levels","name":"half-time trap 140","call":919,"levels":[0.9,0.017813767,0.126502662,0.132366858,0.106373345]}
+{"case":"beat","name":"half-time trap 140","call":931,"step":"push","grid":false,"at":9.312,"strength":0.492849038}
+{"case":"levels","name":"half-time trap 140","call":939,"levels":[0.156166707,0,0,0,0]}
+{"case":"levels","name":"half-time trap 140","call":959,"levels":[0,0,0.019141442,0.026165654,0.027978336]}
+{"case":"levels","name":"half-time trap 140","call":979,"levels":[0,0,0.096033913,0.14765472,0.138351169]}
+{"case":"beat","name":"half-time trap 140","call":984,"step":"push","grid":false,"at":9.845333333,"strength":0.511675142}
+{"case":"levels","name":"half-time trap 140","call":999,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"half-time trap 140","call":1019,"levels":[0,0.162132459,0.354696838,0.370298849,0.376067651]}
+{"case":"beat","name":"half-time trap 140","call":1027,"step":"push","grid":false,"at":10.272,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1039,"levels":[0.9,0,0.325235494,0.354695285,0.384448221]}
+{"case":"beat","name":"half-time trap 140","call":1059,"step":"push","grid":false,"at":10.592,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1059,"levels":[0.586968578,0.9,0.674086202,0.214823605,0.218585846]}
+{"case":"levels","name":"half-time trap 140","call":1079,"levels":[0.569401914,0.38875626,0.16120413,0.001052935,0.006264669]}
+{"case":"beat","name":"half-time trap 140","call":1080,"step":"push","grid":false,"at":10.805333333,"strength":0.810767926}
+{"case":"levels","name":"half-time trap 140","call":1099,"levels":[0.556080329,0,0,0.008798435,0.008111987]}
+{"case":"beat","name":"half-time trap 140","call":1113,"step":"push","grid":false,"at":11.136,"strength":0.497748079}
+{"case":"levels","name":"half-time trap 140","call":1119,"levels":[0.005677623,0,0.02077559,0.038235905,0.048417703]}
+{"case":"levels","name":"half-time trap 140","call":1139,"levels":[0,0,0.135081471,0.183167399,0.171468975]}
+{"case":"beat","name":"half-time trap 140","call":1145,"step":"push","grid":false,"at":11.456,"strength":0.482831659}
+{"case":"levels","name":"half-time trap 140","call":1159,"levels":[0,0,0.231231267,0.292125091,0.294118131]}
+{"case":"beat","name":"half-time trap 140","call":1166,"step":"push","grid":false,"at":11.669333333,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1179,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"beat","name":"half-time trap 140","call":1198,"step":"push","grid":false,"at":11.989333333,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1199,"levels":[0.9,0.9,0.74176012,0.412729337,0.397484927]}
+{"case":"levels","name":"half-time trap 140","call":1219,"levels":[0.539100067,0,0.037553156,0.073810291,0.054238698]}
+{"case":"beat","name":"half-time trap 140","call":1230,"step":"push","grid":false,"at":12.309333333,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1239,"levels":[0.9,0.079531066,0.013445236,0,0]}
+{"case":"beat","name":"half-time trap 140","call":1252,"step":"push","grid":false,"at":12.522666667,"strength":0.849411458}
+{"case":"levels","name":"half-time trap 140","call":1259,"levels":[0.9,0.180486147,0.041604269,0.036009044,0.032310787]}
+{"case":"levels","name":"half-time trap 140","call":1279,"levels":[0.213243379,0,0.045495336,0.084311629,0.092798014]}
+{"case":"beat","name":"half-time trap 140","call":1285,"step":"push","grid":false,"at":12.853333333,"strength":0.438053221}
+{"case":"levels","name":"half-time trap 140","call":1299,"levels":[0,0,0.186235872,0.250512909,0.242795924]}
+{"case":"beat","name":"half-time trap 140","call":1306,"step":"push","grid":false,"at":13.066666667,"strength":0.458369282}
+{"case":"levels","name":"half-time trap 140","call":1319,"levels":[0,0,0.292746716,0.322100893,0.324980634]}
+{"case":"beat","name":"half-time trap 140","call":1327,"step":"push","grid":false,"at":13.28,"strength":0.472355099}
+{"case":"levels","name":"half-time trap 140","call":1339,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"half-time trap 140","call":1359,"levels":[0,0.278891726,0.437889688,0.480241679,0.507153883]}
+{"case":"beat","name":"half-time trap 140","call":1370,"step":"push","grid":false,"at":13.706666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1379,"levels":[0.9,0.04478112,0,0,0]}
+{"case":"levels","name":"half-time trap 140","call":1399,"levels":[0.215028633,0,0,0.002725603,0.009548892]}
+{"case":"beat","name":"half-time trap 140","call":1402,"step":"push","grid":false,"at":14.026666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1419,"levels":[0.73103381,0,0.045591817,0.051397506,0.053195596]}
+{"case":"beat","name":"half-time trap 140","call":1423,"step":"push","grid":false,"at":14.24,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1439,"levels":[0.705307245,0,0.101384802,0.12544191,0.12848349]}
+{"case":"beat","name":"half-time trap 140","call":1455,"step":"push","grid":false,"at":14.56,"strength":0.499567422}
+{"case":"levels","name":"half-time trap 140","call":1459,"levels":[0.054998033,0,0.261087885,0.311117117,0.284891863]}
+{"case":"levels","name":"half-time trap 140","call":1479,"levels":[0,0,0.356890098,0.362788931,0.378421403]}
+{"case":"beat","name":"half-time trap 140","call":1499,"step":"push","grid":false,"at":14.997333333,"strength":0.490508465}
+{"case":"levels","name":"half-time trap 140","call":1499,"levels":[0,0,0.29875268,0.395618166,0.379406458]}
+{"case":"levels","name":"half-time trap 140","call":1519,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"half-time trap 140","call":1539,"levels":[0,0,0.010513492,0.02902669,0.030108066]}
+{"case":"beat","name":"half-time trap 140","call":1541,"step":"push","grid":false,"at":15.413333333,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1559,"levels":[0.667800405,0,0.010719052,0.037279861,0.028050255]}
+{"case":"beat","name":"half-time trap 140","call":1573,"step":"push","grid":false,"at":15.733333333,"strength":0.767437855}
+{"case":"levels","name":"half-time trap 140","call":1579,"levels":[0.9,0.346135291,0.130023649,0.088327372,0.091903246]}
+{"case":"beat","name":"half-time trap 140","call":1595,"step":"push","grid":false,"at":15.957333333,"strength":0.748794004}
+{"case":"levels","name":"half-time trap 140","call":1599,"levels":[0.9,0.548908494,0.270561778,0.150591974,0.173798094]}
+{"case":"beat","name":"half-time trap 140","call":1617,"step":"push","grid":false,"at":16.170666667,"strength":0.474301764}
+{"case":"levels","name":"half-time trap 140","call":1619,"levels":[0.324728669,0,0.33461483,0.316875837,0.338943665]}
+{"case":"levels","name":"half-time trap 140","call":1639,"levels":[0,0,0.336315135,0.425865208,0.375759065]}
+{"case":"beat","name":"half-time trap 140","call":1649,"step":"push","grid":false,"at":16.490666667,"strength":0.513332009}
+{"case":"levels","name":"half-time trap 140","call":1659,"levels":[0,0,0.283112755,0.315138352,0.317040006]}
+{"case":"beat","name":"half-time trap 140","call":1670,"step":"push","grid":false,"at":16.704,"strength":0.588761662}
+{"case":"levels","name":"half-time trap 140","call":1679,"levels":[0,0.567956425,0.634014114,0.63882681,0.502396207]}
+{"case":"levels","name":"half-time trap 140","call":1699,"levels":[0,0.569863624,0.388445094,0.420671697,0.427147342]}
+{"case":"beat","name":"half-time trap 140","call":1713,"step":"push","grid":false,"at":17.130666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1719,"levels":[0.9,0.288354117,0.119948198,0.065636238,0.07114671]}
+{"case":"levels","name":"half-time trap 140","call":1739,"levels":[0.28843696,0,0.121820637,0.140144099,0.129970317]}
+{"case":"beat","name":"half-time trap 140","call":1745,"step":"push","grid":false,"at":17.450666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1759,"levels":[0.885527259,0,0.1833545,0.21299901,0.203602142]}
+{"case":"beat","name":"half-time trap 140","call":1766,"step":"push","grid":false,"at":17.664,"strength":0.842566171}
+{"case":"levels","name":"half-time trap 140","call":1779,"levels":[0.9,0,0.402548696,0.308589584,0.400039848]}
+{"case":"levels","name":"half-time trap 140","call":1799,"levels":[0.097044819,0,0.349480502,0.351410842,0.349212941]}
+{"case":"levels","name":"half-time trap 140","call":1819,"levels":[0,0,0.183198795,0.190347769,0.18634591]}
+{"case":"levels","name":"half-time trap 140","call":1839,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"half-time trap 140","call":1842,"step":"push","grid":false,"at":18.421333333,"strength":0.481304438}
+{"case":"levels","name":"half-time trap 140","call":1859,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"half-time trap 140","call":1879,"levels":[0,0.038730795,0.125581899,0.158004704,0.159706596]}
+{"case":"beat","name":"half-time trap 140","call":1884,"step":"push","grid":false,"at":18.848,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1899,"levels":[0.819504031,0,0.173773192,0.167696525,0.17216188]}
+{"case":"beat","name":"half-time trap 140","call":1906,"step":"push","grid":false,"at":19.061333333,"strength":0.468867261}
+{"case":"levels","name":"half-time trap 140","call":1919,"levels":[0.9,0.9,0.448990898,0.256424525,0.246730221]}
+{"case":"beat","name":"half-time trap 140","call":1938,"step":"push","grid":false,"at":19.381333333,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":1939,"levels":[0.9,0.9,0.82363573,0.446767255,0.388396708]}
+{"case":"levels","name":"half-time trap 140","call":1959,"levels":[0.420030935,0,0.298260054,0.314007844,0.253002867]}
+{"case":"levels","name":"half-time trap 140","call":1979,"levels":[0,0,0.035701827,0.05174999,0.067901119]}
+{"case":"levels","name":"half-time trap 140","call":1999,"levels":[0,0,0,0.001619608,0.002160158]}
+{"case":"beat","name":"half-time trap 140","call":2003,"step":"push","grid":false,"at":20.032,"strength":0.458479255}
+{"case":"levels","name":"half-time trap 140","call":2019,"levels":[0,0,0.077611333,0.080124858,0.089946794]}
+{"case":"beat","name":"half-time trap 140","call":2023,"step":"push","grid":false,"at":20.234666667,"strength":0.793798747}
+{"case":"levels","name":"half-time trap 140","call":2039,"levels":[0,0.890580852,0.565180381,0.713759752,0.745281723]}
+{"case":"beat","name":"half-time trap 140","call":2055,"step":"push","grid":false,"at":20.554666667,"strength":0.776816108}
+{"case":"levels","name":"half-time trap 140","call":2059,"levels":[0.9,0.80458625,0.393335225,0.23980122,0.245783298]}
+{"case":"levels","name":"half-time trap 140","call":2079,"levels":[0.375344984,0,0.246389979,0.313095969,0.326849439]}
+{"case":"beat","name":"half-time trap 140","call":2088,"step":"push","grid":false,"at":20.885333333,"strength":0.809981963}
+{"case":"levels","name":"half-time trap 140","call":2099,"levels":[0.9,0,0.249723497,0.295422259,0.329200929]}
+{"case":"beat","name":"half-time trap 140","call":2109,"step":"push","grid":false,"at":21.098666667,"strength":0.79736148}
+{"case":"levels","name":"half-time trap 140","call":2119,"levels":[0.9,0.01010008,0.096083433,0.127043669,0.119561843]}
+{"case":"levels","name":"half-time trap 140","call":2139,"levels":[0.148319609,0,0,0,0]}
+{"case":"beat","name":"half-time trap 140","call":2152,"step":"push","grid":false,"at":21.525333333,"strength":0.495805617}
+{"case":"levels","name":"half-time trap 140","call":2159,"levels":[0,0,0.023763768,0.022565595,0.025902506]}
+{"case":"beat","name":"half-time trap 140","call":2173,"step":"push","grid":false,"at":21.738666667,"strength":0.473296292}
+{"case":"levels","name":"half-time trap 140","call":2179,"levels":[0,0,0.082870587,0.144004015,0.138215237]}
+{"case":"beat","name":"half-time trap 140","call":2195,"step":"push","grid":false,"at":21.952,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":2199,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"half-time trap 140","call":2219,"levels":[0,0.127303647,0.339922581,0.366414684,0.379056871]}
+{"case":"beat","name":"half-time trap 140","call":2227,"step":"push","grid":false,"at":22.272,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":2239,"levels":[0.9,0,0.335168711,0.400184951,0.377189073]}
+{"case":"beat","name":"half-time trap 140","call":2259,"step":"push","grid":false,"at":22.592,"strength":0.821767167}
+{"case":"levels","name":"half-time trap 140","call":2259,"levels":[0.571360764,0.9,0.655641073,0.156938721,0.187872863]}
+{"case":"levels","name":"half-time trap 140","call":2279,"levels":[0.554708138,0.380087941,0.14525068,0.029979228,0.009081639]}
+{"case":"beat","name":"half-time trap 140","call":2280,"step":"push","grid":false,"at":22.805333333,"strength":0.728503969}
+{"case":"levels","name":"half-time trap 140","call":2299,"levels":[0.543070793,0,0,0,0.003572551]}
+{"case":"beat","name":"half-time trap 140","call":2302,"step":"push","grid":false,"at":23.029333333,"strength":0.460218592}
+{"case":"levels","name":"half-time trap 140","call":2319,"levels":[0.001956698,0,0.009785768,0.049134344,0.050335439]}
+{"case":"beat","name":"half-time trap 140","call":2334,"step":"push","grid":false,"at":23.349333333,"strength":0.497659735}
+{"case":"levels","name":"half-time trap 140","call":2339,"levels":[0,0,0.140828425,0.166482678,0.188862879]}
+{"case":"beat","name":"half-time trap 140","call":2356,"step":"push","grid":false,"at":23.562666667,"strength":0.505054702}
+{"case":"levels","name":"half-time trap 140","call":2359,"levels":[0,0,0.273108255,0.271733438,0.289977911]}
+{"case":"levels","name":"half-time trap 140","call":2379,"levels":[0,0.9,0.889244348,0.9,0.9]}
+{"case":"beat","name":"half-time trap 140","call":2398,"step":"push","grid":false,"at":23.989333333,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":2399,"levels":[0.9,0.9,0.780173884,0.328658774,0.384948191]}
+{"case":"levels","name":"half-time trap 140","call":2419,"levels":[0.527519477,0,0.081787941,0.0524693,0.081477635]}
+{"case":"beat","name":"half-time trap 140","call":2430,"step":"push","grid":false,"at":24.309333333,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":2439,"levels":[0.9,0.073359642,0.00491764,0,0]}
+{"case":"beat","name":"half-time trap 140","call":2452,"step":"push","grid":false,"at":24.522666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":2459,"levels":[0.9,0.178699339,0.037100817,0.025817246,0.027825364]}
+{"case":"levels","name":"half-time trap 140","call":2479,"levels":[0.207383572,0,0.058980147,0.09141743,0.088744847]}
+{"case":"levels","name":"half-time trap 140","call":2499,"levels":[0,0,0.229079691,0.236670666,0.244511331]}
+{"case":"beat","name":"half-time trap 140","call":2506,"step":"push","grid":false,"at":25.066666667,"strength":0.445301054}
+{"case":"levels","name":"half-time trap 140","call":2519,"levels":[0,0,0.26034935,0.31007489,0.332979957]}
+{"case":"beat","name":"half-time trap 140","call":2538,"step":"push","grid":false,"at":25.386666667,"strength":0.754536881}
+{"case":"levels","name":"half-time trap 140","call":2539,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"half-time trap 140","call":2559,"levels":[0,0.29733965,0.346864018,0.463964409,0.498031439]}
+{"case":"beat","name":"half-time trap 140","call":2570,"step":"push","grid":false,"at":25.706666667,"strength":0.798283665}
+{"case":"levels","name":"half-time trap 140","call":2579,"levels":[0.9,0.04259603,0.01317293,0,0]}
+{"case":"levels","name":"half-time trap 140","call":2599,"levels":[0.209651341,0,0,0.009142504,0.003161114]}
+{"case":"beat","name":"half-time trap 140","call":2602,"step":"push","grid":false,"at":26.026666667,"strength":0.83930831}
+{"case":"levels","name":"half-time trap 140","call":2619,"levels":[0.720607255,0,0.039470108,0.067874568,0.051002031]}
+{"case":"beat","name":"half-time trap 140","call":2623,"step":"push","grid":false,"at":26.24,"strength":0.831430932}
+{"case":"levels","name":"half-time trap 140","call":2639,"levels":[0.69448082,0,0.112646969,0.123570088,0.108430356]}
+{"case":"beat","name":"half-time trap 140","call":2645,"step":"push","grid":false,"at":26.453333333,"strength":0.469814244}
+{"case":"levels","name":"half-time trap 140","call":2659,"levels":[0.055431387,0,0.291734537,0.289287481,0.282842298]}
+{"case":"levels","name":"half-time trap 140","call":2679,"levels":[0,0,0.351369998,0.369006025,0.374960593]}
+{"case":"levels","name":"half-time trap 140","call":2699,"levels":[0,0,0.340469978,0.362357861,0.384249666]}
+{"case":"beat","name":"half-time trap 140","call":2709,"step":"push","grid":false,"at":27.093333333,"strength":0.808101629}
+{"case":"levels","name":"half-time trap 140","call":2719,"levels":[0,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"half-time trap 140","call":2739,"levels":[0,0,0.023308929,0.031996233,0.028760935]}
+{"case":"beat","name":"half-time trap 140","call":2741,"step":"push","grid":false,"at":27.413333333,"strength":0.825844599}
+{"case":"levels","name":"half-time trap 140","call":2759,"levels":[0.660592186,0,0.026265764,0.028312799,0.039769135]}
+{"case":"beat","name":"half-time trap 140","call":2773,"step":"push","grid":false,"at":27.733333333,"strength":0.748340494}
+{"case":"levels","name":"half-time trap 140","call":2779,"levels":[0.9,0.345508934,0.198914672,0.076948996,0.097180662]}
+{"case":"beat","name":"half-time trap 140","call":2795,"step":"push","grid":false,"at":27.957333333,"strength":0.682089997}
+{"case":"levels","name":"half-time trap 140","call":2799,"levels":[0.9,0.544141196,0.273217898,0.169747795,0.175841465]}
+{"case":"levels","name":"half-time trap 140","call":2819,"levels":[0.321376947,0,0.257558137,0.269818965,0.348044385]}
+{"case":"beat","name":"half-time trap 140","call":2838,"step":"push","grid":false,"at":28.384,"strength":0.455706665}
+{"case":"levels","name":"half-time trap 140","call":2839,"levels":[0,0,0.349824869,0.351608981,0.399127643]}
+{"case":"levels","name":"half-time trap 140","call":2859,"levels":[0,0,0.248543882,0.356952619,0.29636755]}
+{"case":"levels","name":"half-time trap 140","call":2879,"levels":[0,0.53613523,0.606001519,0.608563312,0.538593683]}
+{"case":"beat","name":"half-time trap 140","call":2881,"step":"push","grid":false,"at":28.810666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":2899,"levels":[0,0.550883538,0.360768853,0.432382541,0.423535697]}
+{"case":"beat","name":"half-time trap 140","call":2913,"step":"push","grid":false,"at":29.130666667,"strength":0.85}
+{"case":"levels","name":"half-time trap 140","call":2919,"levels":[0.9,0.287932825,0.113913608,0.054884965,0.060511611]}
+{"case":"levels","name":"half-time trap 140","call":2939,"levels":[0.283918978,0,0.09542967,0.131651337,0.127533849]}
+{"case":"beat","name":"half-time trap 140","call":2945,"step":"push","grid":false,"at":29.450666667,"strength":0.832612793}
+{"case":"levels","name":"half-time trap 140","call":2959,"levels":[0.879332852,0,0.187854891,0.214803462,0.213012617]}
+{"case":"beat","name":"half-time trap 140","call":2966,"step":"push","grid":false,"at":29.664,"strength":0.767792188}
+{"case":"levels","name":"half-time trap 140","call":2979,"levels":[0.9,0,0.340475243,0.330731395,0.370229272]}
+{"case":"levels","name":"half-time trap 140","call":2999,"levels":[0.098547621,0,0.380172004,0.390031108,0.367039742]}
+{"case":"song","name":"four on the floor with silences","chunk":480,"rate":48000,"levels_every":20,"energy":[1066.0806858706678,2082.197696213374,1985.6923233790815,1908.2643890100073,1894.6799188230916,1864.184449535324,1842.6218506631242,1829.855726397814,1824.9749864577864,1818.6366249515902,1812.2519730985564,1809.0872312325107,931.5291996490664,1808.879624058079,1812.2796577897893,1969.5630408130035,2061.2515861675915,1984.131928559328,1900.5337641012238,1882.738239074574,0,0,890.5968288347736,1820.9516437198772,1821.888926745148,1807.8419553503047,1817.4502974038055,1807.284089545153,1815.2473925482816,1809.86933995693]}
+{"case":"levels","name":"four on the floor with silences","call":19,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":39,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":59,"levels":[0.9,0.31257901,0.438740321,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":79,"levels":[0.213940728,0.099042307,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":99,"levels":[0,0.9,0.656291513,0.727509004,0.54330123]}
+{"case":"beat","name":"four on the floor with silences","call":101,"step":"push","grid":false,"at":1.013333333,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":119,"levels":[0.459717166,0.353641923,0.375497975,0.39751252,0.416883856]}
+{"case":"levels","name":"four on the floor with silences","call":139,"levels":[0,0,0,0.00422148,0.012143951]}
+{"case":"beat","name":"four on the floor with silences","call":149,"step":"push","grid":false,"at":1.493333333,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":159,"levels":[0.857588846,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":179,"levels":[0.116099522,0,0.484551705,0.569783152,0.600735708]}
+{"case":"beat","name":"four on the floor with silences","call":197,"step":"push","grid":false,"at":1.973333333,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":199,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":219,"levels":[0.309923697,0.157776888,0.133437924,0.157799668,0.158343309]}
+{"case":"levels","name":"four on the floor with silences","call":239,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":246,"step":"push","grid":false,"at":2.464,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":259,"levels":[0.694026609,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":279,"levels":[0.048143229,0,0.210093169,0.238284286,0.255724993]}
+{"case":"beat","name":"four on the floor with silences","call":294,"step":"push","grid":false,"at":2.944,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":299,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":319,"levels":[0.20365982,0.056845583,0.468596116,0.54796948,0.577054938]}
+{"case":"levels","name":"four on the floor with silences","call":339,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":342,"step":"push","grid":false,"at":3.424,"strength":0.833931127}
+{"case":"levels","name":"four on the floor with silences","call":359,"levels":[0.512497444,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":379,"levels":[0,0,0.019700879,0.062076188,0.062926895]}
+{"case":"beat","name":"four on the floor with silences","call":391,"step":"push","grid":false,"at":3.914666667,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":399,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":419,"levels":[0.142460755,0,0.443174031,0.536787467,0.532675005]}
+{"case":"beat","name":"four on the floor with silences","call":439,"step":"push","grid":false,"at":4.394666667,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":439,"levels":[0.405206482,0.9,0.666992728,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":459,"levels":[0.367811339,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":479,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":487,"step":"push","grid":false,"at":4.874666667,"strength":0.809130335}
+{"case":"levels","name":"four on the floor with silences","call":499,"levels":[0.789299434,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":519,"levels":[0.074790068,0,0.253539469,0.326991904,0.314594187]}
+{"case":"beat","name":"four on the floor with silences","call":536,"step":"push","grid":false,"at":5.365333333,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":539,"levels":[0.9,0.676122554,0.206509494,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":559,"levels":[0.25238335,0,0.172467143,0.131580082,0.165488155]}
+{"case":"beat","name":"four on the floor with silences","call":561,"step":"push","grid":false,"at":5.610666667,"strength":0.367520441}
+{"case":"levels","name":"four on the floor with silences","call":579,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":584,"step":"push","grid":false,"at":5.845333333,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":599,"levels":[0.600165795,0.758436466,0.648677598,0.70956027,0.714482679]}
+{"case":"levels","name":"four on the floor with silences","call":619,"levels":[0.019786954,0,0.073262271,0.104737958,0.110670788]}
+{"case":"beat","name":"four on the floor with silences","call":633,"step":"push","grid":false,"at":6.336,"strength":0.730801401}
+{"case":"levels","name":"four on the floor with silences","call":639,"levels":[0.9,0.129028267,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":659,"levels":[0.184156197,0,0.424877035,0.543275951,0.546445481]}
+{"case":"levels","name":"four on the floor with silences","call":679,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":681,"step":"push","grid":false,"at":6.816,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":699,"levels":[0.439624989,0.365789053,0.303884029,0.377212124,0.366983221]}
+{"case":"levels","name":"four on the floor with silences","call":719,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":720,"step":"update","grid":true,"at":7.288151285,"strength":0.704817356}
+{"case":"levels","name":"four on the floor with silences","call":739,"levels":[0.889932046,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":759,"levels":[0.10790358,0,0.381251027,0.407252709,0.447927589]}
+{"case":"beat","name":"four on the floor with silences","call":768,"step":"update","grid":true,"at":7.769421837,"strength":0.713841304}
+{"case":"levels","name":"four on the floor with silences","call":779,"levels":[0.819443096,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":799,"levels":[0.309084016,0.164182066,0.111384011,0.145542706,0.158806781]}
+{"case":"beat","name":"four on the floor with silences","call":817,"step":"update","grid":true,"at":8.250968439,"strength":0.718084577}
+{"case":"levels","name":"four on the floor with silences","call":819,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":839,"levels":[0.694066943,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":859,"levels":[0.046676092,0,0.169961049,0.220388199,0.215274826]}
+{"case":"beat","name":"four on the floor with silences","call":865,"step":"update","grid":true,"at":8.736235414,"strength":0.740469595}
+{"case":"levels","name":"four on the floor with silences","call":879,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":899,"levels":[0.234769819,0.053062297,0.277577465,0.395316358,0.366492337]}
+{"case":"beat","name":"four on the floor with silences","call":913,"step":"update","grid":true,"at":9.21948825,"strength":0.746165792}
+{"case":"levels","name":"four on the floor with silences","call":919,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":939,"levels":[0.518938093,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":959,"levels":[0,0,0.026545907,0.046841148,0.052909026]}
+{"case":"beat","name":"four on the floor with silences","call":962,"step":"update","grid":true,"at":9.702282219,"strength":0.739963457}
+{"case":"levels","name":"four on the floor with silences","call":979,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":999,"levels":[0.148014581,0,0.472159873,0.538389635,0.552830107]}
+{"case":"beat","name":"four on the floor with silences","call":1010,"step":"update","grid":true,"at":10.187972588,"strength":0.769466252}
+{"case":"levels","name":"four on the floor with silences","call":1019,"levels":[0.250693707,0.9,0.534089772,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1039,"levels":[0.373795142,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":1059,"step":"update","grid":true,"at":10.670133033,"strength":0.726925555}
+{"case":"levels","name":"four on the floor with silences","call":1059,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1079,"levels":[0.797610504,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":1099,"levels":[0.07727149,0,0.291838804,0.306199831,0.327993547]}
+{"case":"beat","name":"four on the floor with silences","call":1107,"step":"update","grid":true,"at":11.155366884,"strength":0.744163557}
+{"case":"levels","name":"four on the floor with silences","call":1119,"levels":[0.9,0.789816192,0.222187623,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1139,"levels":[0.290117531,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":1155,"step":"update","grid":true,"at":11.639565604,"strength":0.744494644}
+{"case":"levels","name":"four on the floor with silences","call":1159,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1179,"levels":[0.61074687,0.753201592,0.637646492,0.680174397,0.726794515]}
+{"case":"levels","name":"four on the floor with silences","call":1199,"levels":[0.021809929,0,0.094436758,0.109278972,0.112622331]}
+{"case":"beat","name":"four on the floor with silences","call":1204,"step":"update","grid":true,"at":12.124456085,"strength":0.713997226}
+{"case":"levels","name":"four on the floor with silences","call":1219,"levels":[0,0,0.0009004,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1239,"levels":[0,0,0.000041058,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":1252,"step":"update","grid":true,"at":12.60165721,"strength":0.657908735}
+{"case":"levels","name":"four on the floor with silences","call":1259,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1279,"levels":[0.451269575,0.392309776,0.299250553,0.350232376,0.357451354]}
+{"case":"levels","name":"four on the floor with silences","call":1299,"levels":[0,0,0,0.015591297,0.018708647]}
+{"case":"beat","name":"four on the floor with silences","call":1310,"step":"push","grid":false,"at":13.109333333,"strength":0.73034425}
+{"case":"levels","name":"four on the floor with silences","call":1319,"levels":[0.9,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1339,"levels":[0.115436004,0,0.324915736,0.440143673,0.431166325]}
+{"case":"beat","name":"four on the floor with silences","call":1358,"step":"push","grid":false,"at":13.589333333,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":1359,"levels":[0.738057074,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":1379,"levels":[0.356343136,0.221092552,0.18632884,0.210646087,0.20180422]}
+{"case":"beat","name":"four on the floor with silences","call":1397,"step":"update","grid":true,"at":14.05995115,"strength":0.686851318}
+{"case":"levels","name":"four on the floor with silences","call":1399,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1419,"levels":[0.711415479,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1439,"levels":[0.050108966,0,0.184495981,0.206292251,0.211295742]}
+{"case":"beat","name":"four on the floor with silences","call":1446,"step":"update","grid":true,"at":14.5427426,"strength":0.684313625}
+{"case":"levels","name":"four on the floor with silences","call":1459,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":1479,"levels":[0.242580383,0.06383599,0.209671656,0.27475389,0.279657136]}
+{"case":"beat","name":"four on the floor with silences","call":1494,"step":"update","grid":true,"at":15.028623656,"strength":0.704851475}
+{"case":"levels","name":"four on the floor with silences","call":1499,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1519,"levels":[0.533681899,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1539,"levels":[0.015479321,0,0.058771553,0.08759369,0.097032609]}
+{"case":"beat","name":"four on the floor with silences","call":1543,"step":"update","grid":true,"at":15.512071916,"strength":0.726179598}
+{"case":"levels","name":"four on the floor with silences","call":1559,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":1579,"levels":[0.154185242,0.014638446,0.45263734,0.545330306,0.534030894]}
+{"case":"beat","name":"four on the floor with silences","call":1591,"step":"update","grid":true,"at":15.993415437,"strength":0.723816135}
+{"case":"levels","name":"four on the floor with silences","call":1599,"levels":[0.119458008,0.9,0.36634813,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1619,"levels":[0.428172219,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":1639,"step":"update","grid":true,"at":16.478264918,"strength":0.729127699}
+{"case":"levels","name":"four on the floor with silences","call":1639,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1659,"levels":[0.818530387,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":1679,"levels":[0.081963348,0,0.278942105,0.324527501,0.309534823]}
+{"case":"beat","name":"four on the floor with silences","call":1688,"step":"update","grid":true,"at":16.962393452,"strength":0.759323439}
+{"case":"levels","name":"four on the floor with silences","call":1699,"levels":[0.825467907,0.9,0.406882279,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1719,"levels":[0.301202143,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":1736,"step":"update","grid":true,"at":17.444854505,"strength":0.719085104}
+{"case":"levels","name":"four on the floor with silences","call":1739,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1759,"levels":[0.625430346,0.755056515,0.607019273,0.775544759,0.731244086]}
+{"case":"levels","name":"four on the floor with silences","call":1779,"levels":[0.042244706,0,0.135138783,0.176409502,0.175264596]}
+{"case":"beat","name":"four on the floor with silences","call":1784,"step":"update","grid":true,"at":17.929323069,"strength":0.744271564}
+{"case":"levels","name":"four on the floor with silences","call":1799,"levels":[0.9,0.331584752,0.062913096,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1819,"levels":[0.198274545,0,0.4051412,0.434125008,0.420754646]}
+{"case":"beat","name":"four on the floor with silences","call":1833,"step":"update","grid":true,"at":18.413002281,"strength":0.734377126}
+{"case":"levels","name":"four on the floor with silences","call":1839,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1859,"levels":[0.511053843,0.511485748,0.417714304,0.47338978,0.482194621]}
+{"case":"levels","name":"four on the floor with silences","call":1879,"levels":[0,0,0.004922024,0.019190983,0.031565259]}
+{"case":"beat","name":"four on the floor with silences","call":1881,"step":"update","grid":true,"at":18.899789406,"strength":0.721002064}
+{"case":"levels","name":"four on the floor with silences","call":1899,"levels":[0.9,0.004734848,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1919,"levels":[0.12020799,0,0.420817128,0.440315789,0.450840128]}
+{"case":"beat","name":"four on the floor with silences","call":1930,"step":"update","grid":true,"at":19.384261393,"strength":0.733597097}
+{"case":"levels","name":"four on the floor with silences","call":1939,"levels":[0.305908013,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":1959,"levels":[0.366000184,0.250531615,0.209399419,0.230046052,0.229879787]}
+{"case":"beat","name":"four on the floor with silences","call":1978,"step":"update","grid":true,"at":19.86543414,"strength":0.732589911}
+{"case":"levels","name":"four on the floor with silences","call":1979,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":1999,"levels":[0.726883537,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2019,"levels":[0.031915255,0.051591532,0.078618797,0.025715363,0]}
+{"case":"beat","name":"four on the floor with silences","call":2026,"step":"update","grid":true,"at":20.348083355,"strength":0.721822647}
+{"case":"levels","name":"four on the floor with silences","call":2039,"levels":[0.001455318,0.002352545,0.003584974,0.001172606,0]}
+{"case":"levels","name":"four on the floor with silences","call":2059,"levels":[0.000066362,0.000107275,0.000163473,0.00005347,0]}
+{"case":"levels","name":"four on the floor with silences","call":2079,"levels":[0.000003026,0.000004892,0.000007454,0.000002438,0]}
+{"case":"levels","name":"four on the floor with silences","call":2099,"levels":[1.62e-7,2.62e-7,4e-7,1.31e-7,0]}
+{"case":"levels","name":"four on the floor with silences","call":2119,"levels":[7e-9,1.2e-8,1.8e-8,6e-9,0]}
+{"case":"levels","name":"four on the floor with silences","call":2139,"levels":[0,1e-9,1e-9,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2159,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2179,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2199,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2219,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2239,"levels":[0,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2259,"levels":[0.9,0.675539256,0.9,0.9,0.9]}
+{"case":"beat","name":"four on the floor with silences","call":2278,"step":"push","grid":false,"at":22.784,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":2279,"levels":[0.9,0.9,0.9,0.136452975,0.104412728]}
+{"case":"levels","name":"four on the floor with silences","call":2299,"levels":[0.549387737,0,0.010446394,0.121516142,0.145991602]}
+{"case":"levels","name":"four on the floor with silences","call":2319,"levels":[0.02052206,0,0.055071727,0.12860187,0.16248674]}
+{"case":"beat","name":"four on the floor with silences","call":2326,"step":"push","grid":false,"at":23.264,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":2339,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":2359,"levels":[0.11140222,0,0.242309778,0.295515481,0.286151268]}
+{"case":"beat","name":"four on the floor with silences","call":2375,"step":"push","grid":false,"at":23.754666667,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":2379,"levels":[0.9,0.537977972,0.137559064,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2399,"levels":[0.275495556,0,0.664739628,0.6047539,0.646466515]}
+{"case":"levels","name":"four on the floor with silences","call":2419,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":2423,"step":"push","grid":false,"at":24.234666667,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":2439,"levels":[0.612794462,0.644614077,0.516539351,0.594929074,0.630057439]}
+{"case":"levels","name":"four on the floor with silences","call":2459,"levels":[0.026136524,0,0.04884483,0.073443877,0.080748294]}
+{"case":"beat","name":"four on the floor with silences","call":2471,"step":"push","grid":false,"at":24.714666667,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":2479,"levels":[0.9,0.065303038,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2499,"levels":[0.182638844,0,0.565435471,0.64646485,0.641874512]}
+{"case":"levels","name":"four on the floor with silences","call":2519,"levels":[0.206415897,0.9,0.9,0.9,0.6950311]}
+{"case":"beat","name":"four on the floor with silences","call":2520,"step":"push","grid":false,"at":25.205333333,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":2539,"levels":[0.428276428,0.306028853,0.256987545,0.291647985,0.310830312]}
+{"case":"levels","name":"four on the floor with silences","call":2559,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":2568,"step":"push","grid":false,"at":25.685333333,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":2579,"levels":[0.882446848,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2599,"levels":[0.099614818,0,0.332368163,0.391522763,0.412933503]}
+{"case":"beat","name":"four on the floor with silences","call":2616,"step":"push","grid":false,"at":26.165333333,"strength":0.839505554}
+{"case":"levels","name":"four on the floor with silences","call":2619,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":2639,"levels":[0.292760788,0.128252453,0.155938128,0.192896041,0.208956114]}
+{"case":"levels","name":"four on the floor with silences","call":2659,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":2665,"step":"push","grid":false,"at":26.656,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":2679,"levels":[0.66653437,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2699,"levels":[0.03828792,0,0.11446052,0.164763237,0.159980756]}
+{"case":"beat","name":"four on the floor with silences","call":2713,"step":"push","grid":false,"at":27.136,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":2719,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":2739,"levels":[0.216029002,0.038932071,0.424717658,0.644778398,0.572984532]}
+{"case":"levels","name":"four on the floor with silences","call":2759,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":2762,"step":"push","grid":false,"at":27.626666667,"strength":0.717380969}
+{"case":"levels","name":"four on the floor with silences","call":2779,"levels":[0.488501967,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2799,"levels":[0,0,0,0.020734434,0.029945666]}
+{"case":"beat","name":"four on the floor with silences","call":2810,"step":"push","grid":false,"at":28.106666667,"strength":0.85}
+{"case":"levels","name":"four on the floor with silences","call":2819,"levels":[0.9,0.9,0.9,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":2839,"levels":[0.130911403,0,0.38562519,0.470589174,0.482910153]}
+{"case":"beat","name":"four on the floor with silences","call":2858,"step":"push","grid":false,"at":28.586666667,"strength":0.791219032}
+{"case":"levels","name":"four on the floor with silences","call":2859,"levels":[0.702609213,0.9,0.624909549,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2879,"levels":[0.345974467,0,0,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2899,"levels":[0,0,0,0,0]}
+{"case":"beat","name":"four on the floor with silences","call":2907,"step":"push","grid":false,"at":29.077333333,"strength":0.725378551}
+{"case":"levels","name":"four on the floor with silences","call":2919,"levels":[0.756285566,0.9,0.893871362,0.9,0.9]}
+{"case":"levels","name":"four on the floor with silences","call":2939,"levels":[0.063357521,0,0.207117195,0.24226936,0.25063574]}
+{"case":"beat","name":"four on the floor with silences","call":2946,"step":"update","grid":true,"at":29.545073127,"strength":0.687236159}
+{"case":"levels","name":"four on the floor with silences","call":2959,"levels":[0.9,0.487787015,0.116113666,0,0]}
+{"case":"levels","name":"four on the floor with silences","call":2979,"levels":[0.264199394,0,0.128463743,0.098180906,0.108014926]}
+{"case":"beat","name":"four on the floor with silences","call":2994,"step":"update","grid":true,"at":30.029053051,"strength":0.716750879}
+{"case":"levels","name":"four on the floor with silences","call":2999,"levels":[0,0,0,0,0]}

@@ -1,0 +1,30 @@
+# Smoothie's system units, on for a new install (pkg/smoothie-system.install presets each one once, so
+# one turned off later stays off). Installed as /usr/lib/systemd/system-preset/90-smoothie.preset.
+enable smoothie-energy.socket
+enable smoothie-power.socket
+enable smoothie-locale.socket
+enable smoothie-firewall.socket
+enable smoothie-fingerprint.socket
+enable smoothie-secureboot.socket
+enable smoothie-wifi-network.socket
+enable smoothie-wifi-network-tidy.path
+enable smoothie-tripwire.socket
+enable smoothie-tripwire-scan.path
+enable smoothie-tripwire-scan.service
+enable smoothie-tmp.service
+enable smoothie-tmp-old.timer
+enable smoothie-drivers-boot.service
+enable smoothie-memory.service
+enable swapfile.swap
+enable systemd-oomd.service
+enable linux-modules-cleanup.service
+# networking: networkd brings up every cable, Wi-Fi card and modem (the .network files the
+# install script puts in /etc), iwd joins Wi-Fi, resolved answers DNS
+enable systemd-networkd.service
+enable systemd-resolved.service
+enable iwd.service
+# bluez ships bluetoothd off; the Bluetooth panel and smoothie-link talk to it
+enable bluetooth.service
+# fwupd's hourly check of LVFS for firmware updates (a run soon after the last downloads nothing), as
+# its own unprivileged user
+enable fwupd-refresh.timer

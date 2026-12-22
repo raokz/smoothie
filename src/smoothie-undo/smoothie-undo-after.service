@@ -1,0 +1,16 @@
+[Unit]
+Description=Make the restored system the normal one after an undo, or take back one that didn't happen
+After=local-fs.target
+ConditionPathExists=|/var/lib/smoothie-boot/undone
+ConditionPathExists=|/var/lib/smoothie-boot/undo-missing
+ConditionPathExists=|/var/lib/smoothie-boot/undoing
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/smoothie-undo/smoothie-undo after
+# It writes the boot partition, so it stays in the system's own mounts: a private copy would
+# hold the partition mounted through a hibernation, which smoothie-undo-sleep unmounts for
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

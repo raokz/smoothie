@@ -1,0 +1,17 @@
+#!/bin/sh
+# learn: System: Turn Arch's 32-bit repository (Steam, Wine) off or on
+#   smoothie-multilib        whether it is on
+#   smoothie-multilib off    off, once nothing from it is installed
+#   smoothie-multilib on     on again
+# Off and on ask for an admin's password.
+case ${1:-status} in
+  status) exec /usr/lib/smoothie/root/repos multilib ;;
+  off | on)
+    [ "$(id -u)" = 0 ] && exec /usr/lib/smoothie/root/repos multilib "$1"
+    exec pkexec /usr/lib/smoothie/root/repos multilib "$1"
+    ;;
+  *)
+    echo "usage: smoothie-multilib [off|on]" >&2
+    exit 2
+    ;;
+esac

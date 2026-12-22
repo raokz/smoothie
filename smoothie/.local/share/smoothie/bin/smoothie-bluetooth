@@ -1,0 +1,4 @@
+#!/bin/sh
+# Bluetooth panel (the bar's Bluetooth click), in smoothie-shell
+#   smoothie-bluetooth   toggle it
+exec "$(dirname "$(readlink -f "$0")")/smoothie-shell" toggle bluetooth "$@"

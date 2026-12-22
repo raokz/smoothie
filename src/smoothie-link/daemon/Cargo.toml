@@ -1,0 +1,43 @@
+[package]
+name = "smoothie-link"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-link-core.workspace = true
+smoothie-link-files.workspace = true
+smoothie-link-proto.workspace = true
+smoothie-link-pointer.workspace = true
+smoothie-link-bluetooth.workspace = true
+smoothie-link-display = { workspace = true, features = ["laptop"] }
+smoothie-link-audio = { workspace = true, features = ["laptop"] }
+smoothie-link-camera.workspace = true
+anyhow.workspace = true
+log.workspace = true
+env_logger.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["process", "fs"] }
+wayland-client.workspace = true
+wayland-protocols = { workspace = true, features = ["staging"] }
+zbus.workspace = true
+rustix = { workspace = true, features = ["fs", "event"] }
+nix = { workspace = true, features = ["signal"] }
+thiserror.workspace = true
+nusb.workspace = true
+futures-lite.workspace = true
+ashpd.workspace = true
+reis.workspace = true
+base64.workspace = true
+getrandom.workspace = true
+socket2.workspace = true
+sha2.workspace = true
+libc.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+futures-util = { version = "0.3", default-features = false }

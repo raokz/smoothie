@@ -1,0 +1,17 @@
+# fprintd keeps the libfprint it started with: a new or replaced libfprint (a fingerprint driver
+# from Settings > Drivers, or the standard one put back), or a new fprintd, takes effect once it
+# restarts. Only a running fprintd restarts (D-Bus starts it again when it is next needed), and
+# only while its unit is installed (/usr/lib/smoothie/root/fprintd-restart), so a transaction that
+# takes fprintd out, or one on a machine without it, has nothing to restart.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = usr/lib/libfprint-2.so*
+Target = usr/lib/systemd/system/fprintd.service
+
+[Action]
+Description = Restarting fprintd on the new fingerprint driver...
+When = PostTransaction
+Exec = /usr/lib/smoothie/root/fprintd-restart

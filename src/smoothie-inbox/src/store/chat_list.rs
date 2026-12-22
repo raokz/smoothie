@@ -1,0 +1,161 @@
+use crate::lock::lock;
+use anyhow::Result;
+use rusqlite::{Connection, OptionalExtension, params};
+
+use super::names::{Names, person_title_and_about};
+use super::{Chat, Store, fallback_name, now_ms};
+
+const CHAT: &str = concat!(
+    "SELECT c.id, c.name, ",
+    known!("c.id"),
+    ", c.is_group, c.unread, c.last_ts, c.last_text, (c.muted_until < 0 OR c.muted_until > ?1), c.archived,
+        COALESCE(NULLIF(c.name, ''), NULLIF(p.name, ''), NULLIF(p.push_name, ''), c.id), c.pinned > 0, c.marked, c.mentioned, c.expiration, c.stranger, c.kind, c.readonly,
+        c.labels, c.draft, c.person, c.org, c.members, c.loud
+     FROM chats c LEFT JOIN people p ON p.id = c.id"
+);
+
+impl Store {
+    pub(crate) fn every_chat(&self) -> Result<Vec<Chat>> {
+        let db = lock(&self.db);
+        let me = Self::me(&db);
+        let sql = format!("{CHAT} WHERE c.last_ts > 0 ORDER BY c.last_ts DESC");
+        let mut query = db.prepare_cached(&sql)?;
+        let rows = query.query_map(params![now_ms()], |row| Self::chat_row(&db, row, &me))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub(crate) fn archived(&self, limit: u32) -> Result<Vec<Chat>> {
+        let db = lock(&self.db);
+        let me = Self::me(&db);
+        let sql = format!(
+            "{CHAT} WHERE c.last_ts > 0 AND c.archived = 1 AND c.kind != 'mail-draft' ORDER BY c.last_ts DESC LIMIT ?2"
+        );
+        let mut query = db.prepare_cached(&sql)?;
+        let rows = query.query_map(params![now_ms(), limit], |row| {
+            Self::chat_row(&db, row, &me)
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    fn chat_row(db: &Connection, row: &rusqlite::Row, me: &str) -> rusqlite::Result<Chat> {
+        let id: String = row.get(0)?;
+        let subject: String = row.get(1)?;
+        let names = Names {
+            saved: row.get(2)?,
+            own: row.get(3)?,
+            number: row.get(4)?,
+        };
+        let group: bool = row.get(5)?;
+        let (name, about) = if group {
+            let name = if subject.is_empty() {
+                fallback_name(&id)
+            } else {
+                subject
+            };
+            (name, String::new())
+        } else {
+            person_title_and_about(&names, &id, me)
+        };
+        Ok(Chat {
+            id,
+            name,
+            group,
+            unread: row.get(6)?,
+            ts: row.get(7)?,
+            last: Self::with_names(db, &row.get::<_, String>(8)?, me, group).0,
+            muted: row.get(9)?,
+            archived: row.get(10)?,
+            picture: String::new(),
+            about,
+            pinned: row.get(12)?,
+            marked: row.get(13)?,
+            mentioned: row.get(14)?,
+            expiration: row.get(15)?,
+            stranger: row.get(16)?,
+            kind: row.get(17)?,
+            readonly: row.get(18)?,
+            labels: row
+                .get::<_, String>(19)?
+                .lines()
+                .map(str::to_string)
+                .collect(),
+            draft: row.get(20)?,
+            person: row.get(21)?,
+            org: row.get(22)?,
+            members: row.get(23)?,
+            loud: row.get(24)?,
+            ..Chat::default()
+        })
+    }
+
+    pub(crate) fn chat(&self, chat: &str) -> Result<Option<Chat>> {
+        let db = lock(&self.db);
+        let me = Self::me(&db);
+        let sql = format!("{CHAT} WHERE c.id = ?2");
+        Ok(db
+            .query_row(&sql, params![now_ms(), chat], |row| {
+                Self::chat_row(&db, row, &me)
+            })
+            .optional()?)
+    }
+
+    pub(crate) fn chat_kept_for(&self, id: &str) -> Result<Option<Chat>> {
+        let kept: Option<String> = {
+            let db = lock(&self.db);
+            db.query_row(
+                "SELECT c.id FROM chats c WHERE c.person = ?1 AND c.person != '' AND c.is_group = 0
+                 UNION ALL
+                 SELECT c.id FROM people p JOIN chats c ON c.id = p.alias_of WHERE p.id = ?1
+                 LIMIT 1",
+                params![id],
+                |row| row.get(0),
+            )
+            .optional()?
+        };
+        match kept {
+            Some(kept) => self.chat(&kept),
+            None => Ok(None),
+        }
+    }
+
+    pub(crate) fn chats(&self, limit: u32, search: &str) -> Result<Vec<Chat>> {
+        let db = lock(&self.db);
+        let search = search.trim();
+        let me = Self::me(&db);
+        if search.is_empty() {
+            let sql = format!(
+                "{CHAT} WHERE c.last_ts > 0 AND c.archived = 0 ORDER BY c.pinned DESC, c.last_ts DESC LIMIT ?2"
+            );
+            let mut query = db.prepare_cached(&sql)?;
+            let rows = query.query_map(params![now_ms(), limit], |row| {
+                Self::chat_row(&db, row, &me)
+            })?;
+            return Ok(rows.collect::<rusqlite::Result<_>>()?);
+        }
+        let pattern = format!(
+            "%{}%",
+            search
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_")
+        );
+        let sql = format!(
+            "{CHAT} WHERE (c.last_ts > 0 OR c.is_group) AND
+                (c.name LIKE ?3 ESCAPE '\\' OR p.name LIKE ?3 ESCAPE '\\' OR p.push_name LIKE ?3 ESCAPE '\\'
+                 OR (c.person != '' AND EXISTS (SELECT 1 FROM people dp WHERE dp.id = c.person
+                    AND (dp.name LIKE ?3 ESCAPE '\\' OR dp.push_name LIKE ?3 ESCAPE '\\'))))
+             UNION ALL
+             SELECT p.id, '', {}, 0, 0, 0, '', 0, 0, p.name, 0, 0, 0, 0, 0, '', 0, '', '', '', '', 0, 0 FROM people p
+             WHERE p.alias_of = '' AND p.name LIKE ?3 ESCAPE '\\'
+                AND NOT EXISTS (SELECT 1 FROM chats c WHERE c.id = p.id AND c.last_ts > 0)
+                AND NOT EXISTS (SELECT 1 FROM chats c WHERE c.person = p.id AND c.person != '' AND c.last_ts > 0)
+             ORDER BY 8 DESC, 12 COLLATE NOCASE LIMIT ?2",
+            known!("p.id")
+        );
+        let mut query = db.prepare_cached(&sql)?;
+        let rows = query.query_map(params![now_ms(), limit, pattern], |row| {
+            Self::chat_row(&db, row, &me)
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+}

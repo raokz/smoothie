@@ -1,0 +1,44 @@
+#!/bin/sh
+# Pinch into the overview (src/hypr/plugins/smoothie-pinch): four or five fingers pinched in shrink
+# the desktop into the workspace overview. The choice is kept across config reloads and logins
+# (hypr/.config/hypr/smoothie-pinch.lua reads the same files).
+# learn: Look: Turn pinch-into-overview on or off, or change how far it pinches
+#   smoothie-pinch           say whether it is on and its reach
+#   smoothie-pinch on        turn it on
+#   smoothie-pinch off       turn it off: pinches go to apps again
+#   smoothie-pinch reach N   how far the fingers pinch for the whole zoom (0.1 to 1)
+STATE=${XDG_STATE_HOME:-$HOME/.local/state}/smoothie
+OFF=$STATE/pinch-off
+REACH_FILE=$STATE/pinch-reach
+
+set_option() {
+  hyprctl -q eval "hl.config({ plugin = { smoothie_pinch = { $1 = $2 } } })"
+}
+
+reach() {
+  if [ -s "$REACH_FILE" ]; then
+    head -n 1 "$REACH_FILE"
+  else
+    hyprctl getoption plugin:smoothie_pinch:reach | awk '$1 == "float:" { printf "%g\n", $2; found = 1 } END { if (!found) print "unknown" }'
+  fi
+}
+
+case "$1 $#" in
+  " 0")
+    [ -e "$OFF" ] && echo off || echo on
+    echo "reach $(reach)"
+    ;;
+  "on 1") rm -f "$OFF" && set_option enabled true && echo on ;;
+  "off 1") mkdir -p "$STATE" && touch "$OFF" && set_option enabled false && echo off ;;
+  "reach 2")
+    if ! awk -v r="$2" 'BEGIN { exit !(r ~ /^[0-9]*\.?[0-9]+$/ && r >= 0.1 && r <= 1) }'; then
+      echo "smoothie-pinch: reach is a number from 0.1 to 1" >&2
+      exit 2
+    fi
+    mkdir -p "$STATE" && echo "$2" >"$REACH_FILE" && set_option reach "$2" && echo "reach $2"
+    ;;
+  *)
+    sed -n '6,9p' "$0" | sed 's/^# *//' >&2
+    exit 2
+    ;;
+esac

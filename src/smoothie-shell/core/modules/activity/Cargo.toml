@@ -1,0 +1,27 @@
+[package]
+name = "smoothie-core-activity"
+description = "smoothie-core's activity module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-prefix.workspace = true
+smoothie-core-kit.workspace = true
+smoothie-core-handlers.workspace = true
+smoothie-core-hypr-socket.workspace = true
+smoothie-core-theme-settings.workspace = true
+anyhow.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+smoothie-power-state.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml_edit.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

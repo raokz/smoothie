@@ -1,0 +1,16 @@
+name = "Intel Wi-Fi 7 on Panther Lake laptops"
+why = """
+On the Dell XPS 14 and 16 (2026) and the ASUS ExpertBook B9406, Intel's BE211 Wi-Fi drops its
+receive rate to the lowest one (EHT-MCS 0, one stream, about 8 Mbit/s) whenever it joins a
+Wi-Fi 7 network, while sending stays fast, so the network is close to unusable. With 802.11be
+off the card joins as Wi-Fi 6E and runs at its full rate. No kernel or firmware fix is out yet.
+"""
+links = ["https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/net/wireless/intel/iwlwifi/iwl-drv.c"]
+
+[[when]]
+dmi = { sys_vendor = ["Dell Inc."], product_sku = ["0DB9", "0DBA"] }
+pci = ["8086:e440", "8086:272b"]
+
+[[when]]
+dmi = { sys_vendor = ["ASUSTeK COMPUTER INC."], product_name = ["*B9406*"] }
+pci = ["8086:e440", "8086:272b"]

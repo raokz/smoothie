@@ -1,0 +1,9 @@
+#!/bin/sh
+# smoothie-link: the private link to paired phones and tablets (src/smoothie-link). The daemon is
+# smoothie-link.service, installed as lib/smoothie/libexec/smoothie-link (src/smoothie-link/Makefile), so this
+# script is the one command named smoothie-link; it hands the daemon the words.
+# learn: Phones: Send files to a paired phone or tablet
+#   smoothie-link send FILE...             to the one linked device; they land in its Downloads/smoothie-link
+#   smoothie-link send --to NAME FILE...   to that device, when several are linked
+# Files from a device land in ~/Downloads/smoothie-link (the XDG download folder).
+exec "${SMOOTHIE_PREFIX:-/usr}/lib/smoothie/libexec/smoothie-link" "$@"

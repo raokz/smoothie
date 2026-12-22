@@ -1,0 +1,13 @@
+version = 1
+serial = 1
+
+[[driver]]
+id = "egis-sdcp"
+kind = "fingerprint"
+name = "Egis fingerprint reader"
+usb = ["1c7a:05a5"]
+packages = ["libfprint-egismoc-sdcp"]
+replaces = ["libfprint"]
+stock = "libfprint"
+why = "https://github.com/abdallah-alkanani/libfprint-egismoc-sdcp"
+from = "smoothie"

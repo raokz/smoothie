@@ -1,0 +1,8 @@
+#!/bin/sh
+# hypridle's last step (hypridle.conf): sleep after a while away, but not on the music. Core's
+# power module decides the rest (power.inhibitors: a hold on sleep waits, within its limits);
+# with no core to tell, this sleeps.
+# (Only the idle sleep asks: the lid, the power key and Sleep in the session panel don't.)
+playerctl -a status 2>/dev/null | grep -q Playing && exit 0
+"${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-shell-send" send power idle-sleep 2>/dev/null && exit 0
+exec smoothie-sleep

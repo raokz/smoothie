@@ -1,0 +1,44 @@
+name = "Tokyo Night Moon"
+tags = ["nord", "cool", "pastel"]
+wallpapers = ["yukazakiri/themed-wallpapers/tokyo-moon"]
+default_wallpaper = "raokz/smoothie-wallpapers/defaults/tokyo-night-moon.jpg"
+default_wallpaper_commit = "289cb3526d7c0c6b98d18c0f6c8f84e5e33c3b10"
+default_wallpaper_sha256 = "cb69b888c6af5e947bbabefa6c4774cced0b5e1e7005e890cd922177cb75b10b"
+default_wallpaper_depth_sha256 = "56228ea720d6e0973d8dd580eb973020c9315a678cedb814741c94cea21cd287"
+
+[colors]
+bg         = "#222436"
+bg_alt     = "#1E2030"
+surface    = "#2F334D"
+overlay    = "#444A71"
+fg         = "#C8D3F5"
+fg_alt     = "#D2DAF6"
+fg_bright  = "#DBE2F8"
+teal       = "#86E1FC"
+accent     = "#82AAFF"
+accent_alt = "#C099FF"
+accent_dim = "#82AAFF"
+comment    = "#636DA6"
+red        = "#FF757F"
+orange     = "#FF966C"
+yellow     = "#FFC777"
+green      = "#C3E88D"
+purple     = "#C099FF"
+
+[terminal]
+color8  = "#636DA6"
+color9  = "#FF8E96"
+color10 = "#CEECA2"
+color11 = "#FFD18F"
+color12 = "#CBABFF"
+color13 = "#CBABFF"
+color14 = "#9CE6FD"
+
+[syntax]
+keyword   = "#C099FF"
+function  = "#82AAFF"
+string    = "#C3E88D"
+number    = "#FF966C"
+type      = "#65BCFF"
+operator  = "#89DDFF"
+parameter = "#FFC777"

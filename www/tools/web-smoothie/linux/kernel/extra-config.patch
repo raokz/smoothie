@@ -1,0 +1,24 @@
+diff --git a/kernel/build.sh b/kernel/build.sh
+index 30df569..bfc0a93 100755
+--- a/kernel/build.sh
++++ b/kernel/build.sh
+@@ -356,6 +356,8 @@ check_config() {
+ # from the same tree, then lowered (vmlinux32.wasm).
+ build_kernel() {
+ 	local variant="${1:-up}" out="$kout" frags=(kw_defconfig) f stale= kwemu
++	# shellcheck disable=SC2206
++	local extra=(${KW_EXTRA_CONFIG:-})
+ 	if [ "$variant" = smp ]; then
+ 		out="$kout_smp"
+ 		frags+=(kw_smp.config)
+@@ -363,6 +365,10 @@ build_kernel() {
+ 	[ -x "$toolchain/wasm-ld" ] && [ "$(cat "$toolchain/.llvm-patches" 2>/dev/null)" = "$(llvm_patches_sum)" ] ||
+ 		build_toolchain
+ 	prepare_kernel_tree
++	for f in "${extra[@]}"; do
++		cp -p "$f" "$ksrc/arch/wasm/configs/"
++		frags+=("$(basename "$f")")
++	done
+ 	kernel_stamps
+ 	kwemu="$(kwemu_obj "$variant")" || exit 1
+ 	local make_cmd=(make -C "$ksrc" O="$out" ARCH=wasm

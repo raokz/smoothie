@@ -1,0 +1,26 @@
+{
+    "workbench.colorTheme": "Smoothie",
+    "editor.fontFamily": "monospace",
+    "workbench.activityBar.location": "bottom",
+    "workbench.sideBar.location": "right",
+    "workbench.statusBar.visible": false,
+    "workbench.experimental.modernUI": false,
+    "workbench.editor.empty.hint": "hidden",
+    "editor.padding.top": 16,
+    // telemetry and the other things that phone home on their own
+    "telemetry.telemetryLevel": "off",
+    "telemetry.feedback.enabled": false,
+    "workbench.enableExperiments": false,
+    "workbench.settings.enableNaturalLanguageSearch": false,
+    "typescript.surveys.enabled": false,
+    "update.mode": "none",
+    "window.customTitleBarVisibility": "windowed",
+    // the project and the active tab ("stow · panel.py"): the title bar shows this too,
+    // and smoothie-core reads it from Hyprland (the claude module's jump.rs): the launcher
+    // finds a project's open window by it, and the Claude panel which window shows a
+    // chat (a chat's tab is its title), and whether you're looking at it
+    "window.title": "${rootName}${separator}${activeEditorShort}",
+    "window.titleSeparator": " · ",
+    // no minimise/maximise/close (Electron draws them, out of CSS's reach): windows tile
+    "window.controlsStyle": "hidden"
+}

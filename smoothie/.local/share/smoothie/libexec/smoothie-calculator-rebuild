@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Run by smoothie-calculator-rebuild.service when pacman's smoothie-calculator.hook writes
+# /run/smoothie/calculator-updated: builds the Calculator's engine plugin (src/smoothie-shell/ui/calculator)
+# against the libqalculate and jkqtplotter now installed, and installs it. setup.sh builds the
+# shell in the same tree while it holds its lock, so this waits for a run in progress.
+# Dev mode only (into the dev prefix, SMOOTHIE_PREFIX); a package is rebuilt instead.
+set -eu
+repo=$(git -C "$(dirname "$(readlink -f "$0")")" rev-parse --show-toplevel 2>/dev/null) || exit 0
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/smoothie-setup.lock"
+flock 9
+exec make -s -C "$repo/src/smoothie-shell" install-calculator PREFIX="${SMOOTHIE_PREFIX:-/usr}"

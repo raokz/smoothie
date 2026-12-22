@@ -1,0 +1,56 @@
+#!/bin/bash
+# tests/fwupd-polkit/matrix: run as root on a test VM with Smoothie, fwupd and a graphical login of
+# a wheel user (WHEEL, default alice). Asks the real polkitd, with pkcheck, what each fwupd
+# action answers for: a process of the wheel user's session, smoothie-core, their user manager, a
+# non-admin user, and fwupd's refresh user. Prints the table, then each answer that isn't
+# Smoothie's (root/etc/polkit-1/rules.d/50-smoothie-firmware.rules), and exits 1 if there is one.
+# Never on a machine people use: it adds a user (smoothie-fwtest-other) and two transient units.
+set -u
+wheel=${WHEEL:-alice} other=smoothie-fwtest-other refresher=fwupd
+[ "$(id -u)" = 0 ] || { echo "matrix: run as root on a test VM" >&2; exit 2; }
+id $refresher >/dev/null 2>&1 || refresher=fwupd-refresh
+id $other >/dev/null 2>&1 || useradd -m $other
+session=$(pgrep -u "$wheel" -x Hyprland | head -1)
+core=$(pgrep -u "$wheel" -x smoothie-core | head -1)
+manager=$(pgrep -u "$wheel" -x systemd | head -1)
+[ -n "$session" ] && [ -n "$core" ] && [ -n "$manager" ] ||
+  { echo "matrix: $wheel needs a graphical login with smoothie-core running" >&2; exit 2; }
+systemd-run -q --unit smoothie-fwtest-other -p Type=exec -p User=$other -p RuntimeMaxSec=300 sleep 300
+systemd-run -q --unit smoothie-fwtest-refresher -p Type=exec -p User=$refresher -p RuntimeMaxSec=300 sleep 300
+trap 'systemctl stop smoothie-fwtest-other smoothie-fwtest-refresher 2>/dev/null' EXIT
+nonadmin=$(systemctl show -P MainPID smoothie-fwtest-other)
+refresh=$(systemctl show -P MainPID smoothie-fwtest-refresher)
+answer() {
+  local out rc r
+  out=$(pkcheck --action-id "$1" --process "$2" 2>&1); rc=$?
+  case $rc in 0) r=YES ;; 1) r=NO ;; 2) r=ASK ;; *) r=rc$rc ;; esac
+  grep -q "retains_authorization_after_challenge=1" <<<"$out" && r=ASK+keep
+  echo $r
+}
+# What Smoothie wants: an admin's password, nothing kept, for everything but the reads, which keep
+# fwupd's answers (the session's yes; a refresh by fwupd's own user)
+wanted() { # ACTION CALLER
+  case $1 in
+    get-remotes | refresh-remote)
+      case $2 in nonadmin) echo ASK ;; *) echo YES ;; esac ;;
+    verify)
+      case $2 in nonadmin | refresh) echo ASK ;; *) echo YES ;; esac ;;
+    *) echo ASK ;;
+  esac
+}
+callers=(session core manager nonadmin refresh)
+printf '%-28s' action; printf ' %-9s' "${callers[@]}"; echo
+wrong=()
+for a in $(pkaction | grep '^org\.freedesktop\.fwupd\.'); do
+  name=${a#org.freedesktop.fwupd.}
+  printf '%-28s' "$name"
+  for c in "${callers[@]}"; do
+    got=$(answer "$a" "${!c}")
+    printf ' %-9s' "$got"
+    [ "$got" = "$(wanted "$name" $c)" ] || wrong+=("$name for $c: $got, wanted $(wanted "$name" $c)")
+  done
+  echo
+done
+[ ${#wrong[@]} = 0 ] && { echo "matrix: every answer is Smoothie's"; exit 0; }
+printf 'WRONG: %s\n' "${wrong[@]}"
+exit 1

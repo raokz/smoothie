@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Idle dimming for hypridle. The shell's core finds the lights, remembers the
+# levels from before the first dim and puts them back (display.dim, display.undim).
+#
+#   smoothie-idle-dim dim screen|keyboard   dim that light, unless something is playing
+#   smoothie-idle-dim undim                 put back every level a dim changed
+
+ctl=${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-core-ctl
+
+case "$1" in
+dim)
+    playerctl -a status 2>/dev/null | grep -q Playing && exit 0
+    exec "$ctl" call display.dim light="$2" >/dev/null
+    ;;
+undim)
+    exec "$ctl" call display.undim >/dev/null
+    ;;
+*)
+    echo "usage: smoothie-idle-dim dim screen|keyboard | undim" >&2
+    exit 2
+    ;;
+esac

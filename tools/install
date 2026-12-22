@@ -1,0 +1,499 @@
+#!/usr/bin/env bash
+# Lays Smoothie's desktop out under a prefix (docs/INSTALL-LAYOUT.md). The top-level Makefile runs it:
+#   install desktop        copies the desktop's files into $DESTDIR$PREFIX (PREFIX /usr), the
+#                          templates (NAME.in) rendered with @SMOOTHIE_PREFIX@ = PREFIX, and the default
+#                          apps' list (tools/mimeapps; the build needs mpv's desktop entry)
+#   install projects       make -C src/P install for each P in $PROJECTS ("all": every project
+#                          whose Makefile installs under PREFIX)
+#   install dev-install    the same tree in a dev prefix (PREFIX, ~/.local/share/smoothie/dev unless
+#                          given): links into this checkout for files and scripts (programs are
+#                          each project's `make install PREFIX=...`, which setup.sh runs), plus
+#                          what the session reads from home (rendered units, the D-Bus files,
+#                          environment.d). Run again, it adds what is new and drops what it made
+#                          before that has no source any more.
+#   install dev-uninstall  removes what dev-install made, nothing else
+#   install system         the root side (root/) into $DESTDIR/usr and $DESTDIR/etc, for the
+#                          smoothie-system package: helpers in lib/smoothie/root, units, polkit, udev, ...;
+#                          share/smoothie/system/backup lists its files in /etc (the PKGBUILD's backup)
+# A dev prefix keeps the list of what it made in share/smoothie/dev-installed.
+set -euo pipefail
+shopt -s nullglob
+
+repo=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd -P)
+mode=${1:-}
+
+die() {
+  echo "install: $*" >&2
+  exit 1
+}
+warn() { echo "install: $*" >&2; }
+
+case $mode in
+  desktop | projects) PREFIX=${PREFIX:-/usr} ;;
+  system)
+    # root runs these files: never from a prefix a user may write to, and units, hooks and
+    # rules name /usr/lib/smoothie/root as it is
+    PREFIX=${PREFIX:-/usr}
+    [ "${PREFIX%/}" = /usr ] || die "the system side goes in /usr only (root runs it), not $PREFIX"
+    [ -z "${SYSCONFDIR:-}" ] || [ "${SYSCONFDIR%/}" = /etc ] || die "the system side's SYSCONFDIR is /etc"
+    ;;
+  dev-install | dev-uninstall)
+    PREFIX=${PREFIX:-$HOME/.local/share/smoothie/dev}
+    [ -z "${DESTDIR:-}" ] || die "a dev prefix is used where it is made: no DESTDIR"
+    ;;
+  *) die "usage: install desktop|projects|system|dev-install|dev-uninstall" ;;
+esac
+PREFIX=${PREFIX%/}
+# Rendered with sed and written into unit files: an absolute path of plain characters only
+[[ $PREFIX =~ ^/[[:alnum:]._/+-]+$ ]] || die "PREFIX must be an absolute path of letters, digits and ._/+- ($PREFIX)"
+if [[ $mode == dev-* ]] && [[ $PREFIX == /usr || $PREFIX == /usr/local ]]; then
+  die "a dev prefix of its own, not $PREFIX"
+fi
+if [ -z "${SYSCONFDIR:-}" ]; then
+  if [ "$PREFIX" = /usr ]; then SYSCONFDIR=/etc; else SYSCONFDIR=$PREFIX/etc; fi
+fi
+destdir=${DESTDIR:-}
+destdir=${destdir%/}
+P=$destdir$PREFIX
+E=$destdir$SYSCONFDIR
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+data_home=${XDG_DATA_HOME:-$HOME/.local/share}
+manifest=$P/share/smoothie/dev-installed
+
+# What only a checkout uses: rebuilding plugins and the Calculator's engine on this machine, the
+# build queue's shims. A package ships none of it; a dev prefix has all of it.
+is_dev_only() { # is_dev_only PATH (under the prefix)
+  case ${1#"$P"/} in
+    lib/smoothie/shims/xdg-open) return 1 ;;
+    lib/smoothie/shims/*) return 0 ;;
+    lib/smoothie/bin/smoothie-hypr-plugins) return 0 ;;
+    lib/smoothie/libexec/smoothie-plugins-repair | lib/smoothie/libexec/smoothie-calculator-rebuild) return 0 ;;
+    lib/systemd/user/smoothie-hypr-plugins.* | lib/systemd/user/smoothie-calculator-rebuild.*) return 0 ;;
+  esac
+  return 1
+}
+left_out() { [ "$mode" = desktop ] && is_dev_only "$1"; }
+
+# tracked_files DIR: the files under DIR (relative to the checkout) that git keeps, relative to
+# DIR, NUL-separated: never another session's untracked scratch file in a shared tree. Outside git
+# (a source tarball): all of them.
+tracked_files() {
+  local dir=$1 f
+  if git -C "$repo" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "$repo" ls-files -z --cached -- "$dir" |
+      while IFS= read -r -d '' f; do
+        if [ -f "$repo/$f" ]; then printf '%s\0' "${f#"$dir"/}"; fi
+      done
+  else
+    (cd "$repo/$dir" && find . -type f ! -path '*/__pycache__/*' ! -name '*.pyc' -printf '%P\0')
+  fi
+}
+
+# ── What a dev prefix made: KIND<TAB>PATH lines, L a link, F a written file, D a folder ──
+declare -A was=() now=()
+was_order=() now_order=()
+load_manifest() {
+  local kind path
+  [ -f "$manifest" ] || return 0
+  while IFS=$'\t' read -r kind path; do
+    was[$path]=$kind
+    was_order+=("$path")
+  done <"$manifest"
+}
+note() { # note KIND PATH
+  [ -n "${now[$2]:-}" ] || now_order+=("$2")
+  now[$2]=$1
+}
+# forget KIND PATH: undo what an earlier run made at PATH, if it is still what it made
+forget() {
+  case $1 in
+    L) if [ -L "$2" ]; then rm -f "$2"; fi ;;
+    F) if [ -f "$2" ] && [ ! -L "$2" ]; then rm -f "$2"; fi ;;
+    D) rmdir "$2" 2>/dev/null || true ;;
+  esac
+}
+inside_prefix() { [[ $1 == "$P"/* ]]; }
+# may_replace PATH: true when what is at PATH is this tool's to change: nothing, what an earlier
+# run made, a link to nothing or into this checkout (stow's), or any link inside the prefix. A
+# real file inside the prefix is a build's (make install PREFIX=...) and stays.
+may_replace() {
+  local path=$1
+  [ -e "$path" ] || [ -L "$path" ] || return 0
+  case ${was[$path]:-} in
+    L) [ -L "$path" ] && return 0 ;;
+    F) [ -f "$path" ] && [ ! -L "$path" ] && return 0 ;;
+  esac
+  [ -L "$path" ] || return 1
+  [ -e "$path" ] || return 0
+  [[ $(readlink -f "$path") == "$repo"/* ]] && return 0
+  inside_prefix "$path"
+}
+refuse() { # refuse PATH: say so, outside the prefix (inside, a build's file is expected)
+  inside_prefix "$1" || warn "left ${1/#$HOME/\~} alone: it isn't one this made"
+}
+# make_dirs DIR: DIR and its missing parents, each noted after its parent (so undone before it)
+make_dirs() {
+  local dir=$1
+  [ -n "$dir" ] || return 0
+  if [ -d "$dir" ] && [ "${was[$dir]:-}" != D ]; then
+    return 0
+  fi
+  make_dirs "${dir%/*}"
+  [ -d "$dir" ] || mkdir "$dir"
+  note D "$dir"
+}
+dev_link() { # dev_link TARGET PATH SOURCE: PATH a link to TARGET, while SOURCE (what it reaches) exists
+  local target=$1 path=$2 source=$3
+  [ -e "$source" ] || return 0
+  if [ -L "$path" ] && [ "$(readlink "$path")" = "$target" ]; then
+    make_dirs "${path%/*}"
+    note L "$path"
+    return 0
+  fi
+  if ! may_replace "$path"; then
+    refuse "$path"
+    return 0
+  fi
+  make_dirs "${path%/*}"
+  ln -sfnT "$target" "$path"
+  note L "$path"
+}
+dev_write() { # dev_write PATH: stdin into PATH, left untouched when it already holds that
+  local path=$1 tmp
+  if ! may_replace "$path"; then
+    cat >/dev/null
+    refuse "$path"
+    return 0
+  fi
+  make_dirs "${path%/*}"
+  tmp=$(mktemp "${path%/*}/.${path##*/}.XXXXXX")
+  cat >"$tmp"
+  if [ -f "$path" ] && [ ! -L "$path" ] && cmp -s "$tmp" "$path"; then
+    rm -f "$tmp"
+  else
+    chmod 644 "$tmp"
+    mv -fT "$tmp" "$path"
+  fi
+  note F "$path"
+}
+
+# ── The steps both modes share: copies for a package, links for a dev prefix ──
+place() { # place SRC PATH: one file
+  left_out "$2" && return 0
+  if [ "$mode" = desktop ]; then
+    if [ -x "$repo/$1" ]; then install -Dm755 "$repo/$1" "$2"; else install -Dm644 "$repo/$1" "$2"; fi
+  else
+    dev_link "$repo/$1" "$2" "$repo/$1"
+  fi
+}
+files() { # files SRC DIR: every file under SRC, one by one
+  local f
+  while IFS= read -r -d '' f; do
+    place "$1/$f" "$2/$f"
+  done < <(tracked_files "$1")
+}
+tree() { # tree SRC DIR: a folder: copied file by file, or one link to it
+  if [ "$mode" = desktop ]; then
+    files "$1" "$2"
+  else
+    dev_link "$repo/$1" "$2" "$repo/$1"
+  fi
+}
+write_file() { # write_file PATH: stdin into PATH
+  if [ "$mode" = desktop ]; then
+    mkdir -p "${1%/*}"
+    cat >"$1"
+    chmod 644 "$1"
+  else
+    dev_write "$1"
+  fi
+}
+rendered() { sed "s|@SMOOTHIE_PREFIX@|$PREFIX|g" "$repo/$1"; }
+render() { # render SRC PATH [HOME_PATH]: a template, and in a dev prefix also where home reads it
+  left_out "$2" && return 0
+  write_file "$2" < <(rendered "$1")
+  if [ "$mode" = dev-install ] && [ -n "${3:-}" ]; then
+    write_file "$3" < <(rendered "$1")
+  fi
+}
+units() { # units SRC: every unit, slice and drop-in under SRC
+  local f
+  while IFS= read -r -d '' f; do
+    if [[ $f == *.in ]]; then
+      render "$1/$f" "$P/lib/systemd/user/${f%.in}" "$config/systemd/user/${f%.in}"
+    else
+      place "$1/$f" "$P/lib/systemd/user/$f"
+    fi
+  done < <(tracked_files "$1")
+}
+# Activation files for names other packages serve too (a notification daemon's, gcr's password
+# prompters) would clash with theirs in share/dbus-1/services: they wait in share/smoothie/dbus,
+# beside FileManager1's, for whatever puts them in front per account.
+dbus_services() { # dbus_services SRC
+  local f path
+  while IFS= read -r -d '' f; do
+    case $f in
+      org.freedesktop.Notifications.service | org.gnome.keyring.*) path=$P/share/smoothie/dbus/$f ;;
+      *) path=$P/share/dbus-1/services/${f%.in} ;;
+    esac
+    if [[ $f == *.in ]]; then
+      render "$1/$f" "$path" "$data_home/dbus-1/services/${f%.in}"
+    else
+      place "$1/$f" "$path"
+    fi
+  done < <(tracked_files "$1")
+}
+# bin/NAME for each script with a learn: line (Settings > Commands), and for smoothie-app, which
+# startup entries name bare
+command_links() { # command_links SRC
+  local f
+  while IFS= read -r -d '' f; do
+    [ "$f" = smoothie-app ] || grep -qE '^(#[[:space:]]*)?learn: ' "$repo/$1/$f" || continue
+    left_out "$P/lib/smoothie/bin/$f" && continue
+    if [ "$mode" = desktop ]; then
+      mkdir -p "$P/bin"
+      ln -sfnT "../lib/smoothie/bin/$f" "$P/bin/$f"
+    else
+      dev_link "../lib/smoothie/bin/$f" "$P/bin/$f" "$repo/$1/$f"
+    fi
+  done < <(tracked_files "$1")
+}
+
+# Smoothie's default apps (tools/mimeapps), the Hyprland session's own list in a data folder: the
+# spec reads data folders' applications/DESKTOP-mimeapps.list below every config folder, so an
+# admin's /etc/xdg list and the person's own lists stay above it. A package build needs mpv's
+# entry (tools/mimeapps --require-mpv: a package without video defaults is a failed build); a
+# dev prefix leaves mpv's lines out until mpv is installed and this runs again.
+default_apps() {
+  local list strict=()
+  [ "$mode" = desktop ] && strict=(--require-mpv)
+  list=$("$repo/tools/mimeapps" "${strict[@]}") || die "the default apps list could not be made"
+  write_file "$P/share/applications/hyprland-mimeapps.list" <<<"$list"
+}
+
+lay_out() {
+  local share=smoothie/.local/share d
+  tree hypr/.config/hypr "$P/share/smoothie/hypr"
+  tree theme "$P/share/smoothie/theme"
+  for d in brand browser data store welcome; do
+    tree "$share/smoothie/$d" "$P/share/smoothie/$d"
+  done
+  files "$share/smoothie/dbus" "$P/share/smoothie/dbus"
+  place "$share/smoothie/features.toml" "$P/share/smoothie/features.toml"
+  place smoothie/.config/smoothie/cleanup.toml "$P/share/smoothie/cleanup.toml"
+
+  tree "$share/smoothie/bin" "$P/lib/smoothie/bin"
+  command_links "$share/smoothie/bin"
+  files "$share/smoothie/libexec" "$P/lib/smoothie/libexec"
+  files "$share/smoothie/shims" "$P/lib/smoothie/shims"
+
+  units smoothie/.config/systemd/user
+  units ghostty/.config/systemd/user
+  place tools/90-smoothie.preset "$P/lib/systemd/user-preset/90-smoothie.preset"
+  dbus_services "$share/dbus-1/services"
+  files "$share/applications" "$P/share/applications"
+  files "$share/icons" "$P/share/icons"
+  default_apps
+  # Neovim reads nvim/site in every XDG data folder
+  tree "$share/nvim/site" "$P/share/nvim/site"
+  files "$share/xdg-desktop-portal/portals" "$P/share/xdg-desktop-portal/portals"
+  files smoothie/.config/pipewire "$P/share/pipewire"
+  files smoothie/.config/wireplumber "$P/share/wireplumber"
+  files "$share/wireplumber/scripts" "$P/share/wireplumber/scripts"
+  # xdg-desktop-portal-hyprland owns share/xdg-desktop-portal/hyprland-portals.conf
+  place smoothie/.config/xdg-desktop-portal/hyprland-portals.conf "$E/xdg/xdg-desktop-portal/hyprland-portals.conf"
+  # xdph reads only $XDG_CONFIG_HOME/hypr/xdph.conf; its unit's drop-in points that here
+  render src/smoothie-shell/core/sharepick/xdph.conf.in "$P/share/smoothie/xdph/hypr/xdph.conf"
+  # uwsm sources uwsm/env-DESKTOP.d/* from every XDG config and data folder, /usr/share first
+  # and ~/.config last, so the person's own env files win
+  render uwsm/.config/uwsm/env.in "$P/share/uwsm/env-hyprland.d/50-smoothie"
+
+  # Smoothie's defaults for the shell and a few apps, under the person's own file. zsh, foot and
+  # Ghostty read a small file in home that loads them (smoothie-first-login makes it); btop, VS Code
+  # and the Electron wrappers read only their own file, which smoothie-first-login copies from here
+  # once. GTK and makepkg read a system layer themselves (a dev prefix's etc: XDG_CONFIG_DIRS
+  # below, and the makepkg.conf smoothie-first-login makes).
+  place zsh/zshrc "$P/share/smoothie/zsh/zshrc"
+  place zsh/.zshrc "$P/share/smoothie/zsh/setup.zsh"
+  place zsh/.oh-my-zsh/custom/aliases.zsh "$P/share/smoothie/zsh/aliases.zsh"
+  place zsh/user-zshrc "$P/share/smoothie/zsh/user-zshrc"
+  place ghostty/.config/ghostty/config "$P/share/smoothie/ghostty/config"
+  place foot/.config/foot/foot.ini "$P/share/smoothie/foot/foot.ini"
+  place btop/.config/btop/btop.conf "$P/share/smoothie/btop/btop.conf"
+  files vscode/.config/Code/User "$P/share/smoothie/vscode"
+  place vscode/.config/code-flags.conf "$P/share/smoothie/vscode/code-flags.conf"
+  place electron/.config/electron-flags.conf "$P/share/smoothie/electron/electron-flags.conf"
+  place gtk/.config/gtk-3.0/settings.ini "$E/xdg/gtk-3.0/settings.ini"
+  place gtk/.config/gtk-4.0/settings.ini "$E/xdg/gtk-4.0/settings.ini"
+  place smoothie/.config/pacman/makepkg.conf "$E/makepkg.conf.d/smoothie.conf"
+}
+
+# The activation files for names other packages also serve (share/smoothie/dbus), put in front for
+# this account as smoothie-first-login does it for every account: a link, so an edit follows.
+# FileManager1's is smoothie-first-login's alone: it follows Settings > Files' switch.
+claimed_dbus_names() {
+  local f
+  for f in "$P"/share/smoothie/dbus/*.service; do
+    [ "${f##*/}" = org.freedesktop.FileManager1.service ] && continue
+    dev_link "$f" "$data_home/dbus-1/services/${f##*/}" "$f"
+  done
+}
+dev_extras() {
+  dev_link "$repo/src/smoothie-dictate" "$P/lib/smoothie/dictate" "$repo/src/smoothie-dictate"
+  # each theme's first wallpaper is the system side's (root/apply.sh), always in /usr; core
+  # looks for it under its prefix
+  dev_link /usr/share/smoothie/wallpapers "$P/share/smoothie/wallpapers" /usr/share/smoothie/wallpapers
+  claimed_dbus_names
+  write_file "$P/share/smoothie/dev-checkout" <<<"$repo"
+  write_file "$config/environment.d/50-smoothie.conf" <<EOF
+# Smoothie from a dev prefix (make dev-install in $repo): its programs and files ahead of /usr's,
+# its etc/xdg (GTK's settings, the portals) ahead of /etc/xdg
+SMOOTHIE_PREFIX=$PREFIX
+PATH=$PREFIX/lib/smoothie/shims:$PREFIX/lib/smoothie/bin:$PREFIX/bin:\${PATH}
+XDG_DATA_DIRS=$PREFIX/share:\${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
+XDG_CONFIG_DIRS=$SYSCONFDIR/xdg:\${XDG_CONFIG_DIRS:-/etc/xdg}
+EOF
+}
+
+write_manifest() {
+  local path tmp
+  make_dirs "${manifest%/*}"
+  tmp=$(mktemp "$manifest.XXXXXX")
+  for path in "${now_order[@]}"; do
+    printf '%s\t%s\n' "${now[$path]}" "$path"
+  done >"$tmp"
+  mv -fT "$tmp" "$manifest"
+}
+prune() { # what an earlier run made that this one didn't: deepest first
+  local i path
+  for ((i = ${#was_order[@]} - 1; i >= 0; i--)); do
+    path=${was_order[i]}
+    [ -n "${now[$path]:-}" ] || forget "${was[$path]}" "$path"
+  done
+}
+
+# ── The system side (docs/INSTALL-LAYOUT.md, "The system side"): root/ as the smoothie-system package
+# lays it out. Every file root runs or reads is root's (the package is built under fakeroot) and
+# writable by root alone. Only copies: a dev machine gets these from root/apply.sh, never as links
+# into a checkout its user can edit.
+system_backup=()
+system_file() { # system_file SRC PATH [MODE]
+  local mode=${3:-}
+  if [ -z "$mode" ]; then
+    if [ -x "$repo/$1" ]; then mode=755; else mode=644; fi
+  fi
+  [ -d "${2%/*}" ] || install -d -m755 "${2%/*}"
+  install -m"$mode" "$repo/$1" "$2"
+  [[ $2 == "$E"/* ]] && system_backup+=("${2#"$destdir"/}")
+  return 0
+}
+# system_dest PATH: where a file of root/ goes (PATH relative to root/), or nothing: left out
+system_dest() {
+  local f=$1 lib=$P/lib share=$P/share kept=$P/share/smoothie/system
+  case $f in
+    apply.sh | packages | pacman-hooks/*) ;;
+    # rebuild a checkout's plugins and Calculator: a package has its own builds
+    etc/smoothie/hyprland-updated | etc/smoothie/calculator-updated) ;;
+    etc/pacman.d/hooks/smoothie-hyprland.hook | etc/pacman.d/hooks/smoothie-calculator.hook) ;;
+    # the camera's own: src/smoothie-camera's install puts them in the smoothie-camera package
+    etc/sysusers.d/smoothie-camera.conf | etc/modules-load.d/smoothie-camera-loopback.conf) ;;
+    etc/udev/rules.d/73-smoothie-camera.rules | etc/modprobe.d/smoothie-camera.conf) ;;
+    etc/systemd/system/smoothie-camera.service) ;;
+    etc/smoothie/*) echo "$lib/smoothie/root/${f#etc/smoothie/}" ;;
+    etc/pacman.d/hooks/*) echo "$share/libalpm/hooks/${f#etc/pacman.d/hooks/}" ;;
+    # same names as systemd's own, which these override: only /etc can
+    etc/systemd/system/tmp.mount | etc/tmpfiles.d/tmp.conf) echo "$E/${f#etc/}" ;;
+    etc/systemd/system/*) echo "$lib/systemd/system/${f#etc/systemd/system/}" ;;
+    etc/systemd/networkd.conf.d/* | etc/systemd/sleep.conf.d/* | etc/systemd/oomd.conf.d/*)
+      echo "$lib/systemd/${f#etc/systemd/}" ;;
+    # the install script puts these in /etc where they apply: networkd's files only where
+    # networking is Smoothie's, zram off only beside a swap file, sbctl's settings only on the
+    # installer's @boot-state subvolume, os-release over the symlink to filesystem's,
+    # login and passwd (util-linux's and shadow's) with gnome-keyring's lines
+    etc/systemd/network/* | etc/systemd/zram-generator.conf) echo "$kept/${f#etc/}" ;;
+    etc/sbctl/sbctl.conf | etc/os-release | etc/pam.d/login | etc/pam.d/passwd) echo "$kept/${f#etc/}" ;;
+    # Plymouth's own package ships /etc/plymouth/plymouthd.conf: smoothie-plymouth's install script
+    # copies this one there while that file chooses nothing
+    etc/plymouth/plymouthd.conf) echo "$kept/${f#etc/}" ;;
+    # fwupd's package ships /etc/fwupd/fwupd.conf setting nothing: smoothie-system's install script
+    # copies this one there while it still sets nothing
+    etc/fwupd/fwupd.conf) echo "$kept/${f#etc/}" ;;
+    etc/pam.d/*) echo "$lib/pam.d/${f#etc/pam.d/}" ;;
+    # polkit's package makes /usr/share/polkit-1/rules.d 755 root:root, which system_file's
+    # directories match (/etc's is 750 root:polkitd), so pacman finds no permission difference
+    etc/polkit-1/rules.d/*) echo "$share/polkit-1/rules.d/${f#etc/polkit-1/rules.d/}" ;;
+    etc/udev/*) echo "$lib/udev/${f#etc/udev/}" ;;
+    etc/tmpfiles.d/* | etc/sysusers.d/* | etc/modprobe.d/* | etc/modules-load.d/* | etc/sysctl.d/*)
+      echo "$lib/${f#etc/}" ;;
+    # read from /etc only (sudo, mkinitcpio, GRUB, iwd, ufw, pinentry, fastfetch, xdg-terminal-exec)
+    etc/*) echo "$E/${f#etc/}" ;;
+    usr/*) echo "$P/${f#usr/}" ;;
+    *) die "root/$f: no place for it in the system side (tools/install system_dest)" ;;
+  esac
+}
+system_side() {
+  local f dest list
+  while IFS= read -r -d '' f; do
+    dest=$(system_dest "$f")
+    [ -n "$dest" ] || continue
+    case $f in
+      etc/sudoers.d/*)
+        install -d -m750 "${dest%/*}"
+        system_file "root/$f" "$dest" 440
+        ;;
+      *) system_file "root/$f" "$dest" ;;
+    esac
+  done < <(tracked_files root)
+  # systemd-sleep runs hooks from /usr/lib only
+  install -d -m755 "$P/lib/systemd/system-sleep"
+  ln -sfnT "$PREFIX/lib/smoothie/root/sleep-hook" "$P/lib/systemd/system-sleep/smoothie"
+  system_file pkg/90-smoothie-system.preset "$P/lib/systemd/system-preset/90-smoothie.preset" 644
+  # every hardware fix's match, for the hw helper; the fixes themselves are smoothie-hw-ID packages
+  "${MAKE:-make}" -s -C "$repo/src/smoothie-hw" install-table PREFIX="$PREFIX" DESTDIR="$destdir"
+  # the logo os-release names (LOGO=), where Arch keeps its own, and fetch's copy with its colours
+  system_file smoothie/.local/share/smoothie/brand/smoothie-mark.svg "$P/share/pixmaps/smoothie-logo.svg" 644
+  install -d -m755 "$P/share/fastfetch/logos"
+  sed -e 's/\$1/\x1b[38;2;244;122;77m/g' -e 's/\$2/\x1b[38;2;185;52;27m/g' \
+    "$repo/smoothie/.local/share/smoothie/brand/smoothie-mark.txt" >"$P/share/fastfetch/logos/smoothie"
+  chmod 644 "$P/share/fastfetch/logos/smoothie"
+  list=$P/share/smoothie/system/backup
+  install -d -m755 "${list%/*}"
+  printf '%s\n' "${system_backup[@]}" | LC_ALL=C sort >"$list"
+  chmod 644 "$list"
+}
+
+projects() {
+  local list=() p mk
+  if [ "${PROJECTS:-}" = all ]; then
+    for mk in "$repo"/src/*/Makefile "$repo"/src/hypr/plugins/*/Makefile; do
+      grep -q '^install:' "$mk" && grep -q 'PREFIX' "$mk" || continue
+      mk=${mk%/Makefile}
+      list+=("${mk#"$repo"/src/}")
+    done
+  else
+    read -ra list <<<"${PROJECTS:-}"
+  fi
+  for p in "${list[@]}"; do
+    [ -f "$repo/src/$p/Makefile" ] || die "no project src/$p"
+    "${MAKE:-make}" -C "$repo/src/$p" install PREFIX="$PREFIX" DESTDIR="$destdir"
+  done
+}
+
+case $mode in
+  desktop) lay_out ;;
+  system) system_side ;;
+  projects) projects ;;
+  dev-install)
+    load_manifest
+    lay_out
+    dev_extras
+    write_manifest
+    prune
+    ;;
+  dev-uninstall)
+    [ -f "$manifest" ] || exit 0
+    load_manifest
+    rm -f "$manifest"
+    prune
+    ;;
+esac

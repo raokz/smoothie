@@ -1,0 +1,44 @@
+name = "Catppuccin Macchiato"
+tags = ["pastel", "cool"]
+wallpapers = ["axax-loll/macchiato-wallpapers"]
+default_wallpaper = "raokz/smoothie-wallpapers/defaults/catppuccin-macchiato.jpg"
+default_wallpaper_commit = "289cb3526d7c0c6b98d18c0f6c8f84e5e33c3b10"
+default_wallpaper_sha256 = "1f8c89806eb1c20be951d71395cd4063a6bd9e70d1bd8f1af33070e2fdf00fbc"
+default_wallpaper_depth_sha256 = "0e2a644cabd87fdd164abcb7a7e63548808ab1593d9ed80c8d4f0cae07e06b30"
+
+[colors]
+bg         = "#24273A"
+bg_alt     = "#363A4F"
+surface    = "#494D64"
+overlay    = "#5F647D"
+fg         = "#CAD3F5"
+fg_alt     = "#D4DAF6"
+fg_bright  = "#DDE2F8"
+teal       = "#8BD5CA"
+accent     = "#C6A0F6"
+accent_alt = "#8AADF4"
+accent_dim = "#8AADF4"
+comment    = "#8087A2"
+red        = "#ED8796"
+orange     = "#F5A97F"
+yellow     = "#EED49F"
+green      = "#A6DA95"
+purple     = "#C6A0F6"
+
+[terminal]
+color8  = "#8087A2"
+color9  = "#F09DA9"
+color10 = "#B6E1A8"
+color11 = "#F1DCB0"
+color12 = "#9FBCF6"
+color13 = "#D0B1F8"
+color14 = "#A0DDD4"
+
+[syntax]
+keyword   = "#C6A0F6"
+function  = "#8AADF4"
+string    = "#A6DA95"
+number    = "#F5A97F"
+type      = "#EED49F"
+operator  = "#91D7E3"
+parameter = "#EE99A0"

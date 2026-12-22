@@ -1,0 +1,19 @@
+# The Sound panel's effects. @output and @input are the outputs apps use and stay up while effects
+# change; @output-a/-b and @input-a/-b run the effects behind them, two slots so a new chain starts
+# before the old one stops; @input-hear plays the mic back. smoothie-core writes each file and starts or
+# stops the unit; with no file nothing runs. PartOf: a PipeWire restart restarts them with it.
+[Unit]
+Description=Sound effects (%i)
+After=pipewire.service wireplumber.service
+PartOf=pipewire.service
+ConditionPathExists=%S/smoothie/sound/%i.conf
+
+[Service]
+Slice=app-smoothie\x2dsounds.slice
+Type=simple
+ExecStart=/usr/bin/pipewire -c %S/smoothie/sound/%i.conf
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=pipewire.service

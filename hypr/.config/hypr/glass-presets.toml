@@ -1,0 +1,41 @@
+[windows.solid]
+focused = 100
+others = 100
+blur = 0
+darken = 0
+bend = 0
+rim = false
+
+[windows.frosted]
+focused = 93
+others = 84
+blur = 90
+darken = 0
+bend = 0
+rim = false
+
+[windows.clear]
+focused = 78
+others = 70
+blur = 50
+darken = 55
+bend = 100
+rim = true
+
+[panels.solid]
+ground = 100
+darken = 0
+bend = 0
+rim = false
+
+[panels.frosted]
+ground = 85
+darken = 0
+bend = 0
+rim = false
+
+[panels.clear]
+ground = 10
+darken = 50
+bend = 100
+rim = true

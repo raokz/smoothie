@@ -1,0 +1,11 @@
+name = "ASUS ExpertBook B9406: panel"
+why = """
+Panel Replay, which the xe driver turns on by default on Panther Lake, never wakes this panel
+again once it holds a frame: the screen stops changing until a full mode set, such as a switch
+to a text console.
+"""
+links = ["https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/gpu/drm/i915/display/intel_display_params.c"]
+
+[[when]]
+dmi = { sys_vendor = ["ASUSTeK COMPUTER INC."], product_name = ["*B9406*"] }
+cpu = { vendor = "intel", family = 6, models = [204] }

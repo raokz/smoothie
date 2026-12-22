@@ -1,0 +1,12 @@
+[Unit]
+Description=Store check: says when an update waits, refreshes the driver catalog (src/smoothie-shell/core/store)
+ConditionFileIsExecutable=@SMOOTHIE_PREFIX@/bin/smoothie-store
+
+[Service]
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+Type=oneshot
+TimeoutStartSec=15min
+ExecStart=@SMOOTHIE_PREFIX@/bin/smoothie-store check
+Slice=background.slice
+Nice=19
+IOSchedulingClass=idle

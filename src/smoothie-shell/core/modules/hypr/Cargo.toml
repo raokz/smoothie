@@ -1,0 +1,28 @@
+[package]
+name = "smoothie-core-hypr"
+description = "smoothie-core's hypr module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+smoothie-core-bar.workspace = true
+smoothie-core-hypr-socket.workspace = true
+smoothie-core-input.workspace = true
+smoothie-core-launch.workspace = true
+smoothie-core-theme-settings.workspace = true
+smoothie-core-windows.workspace = true
+fastrand.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml_edit.workspace = true
+xkbcommon.workspace = true
+
+[lints]
+workspace = true

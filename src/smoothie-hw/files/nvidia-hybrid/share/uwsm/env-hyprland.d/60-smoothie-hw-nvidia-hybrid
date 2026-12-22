@@ -1,0 +1,21 @@
+# Hyprland draws on the integrated card, so the NVIDIA chip can sleep: AQ_DRM_DEVICES lists it
+# first, and Hyprland renders on the first card it names. Only where the laptop's own panel is
+# wired to the integrated card (a laptop with its switch set to the NVIDIA chip alone has the
+# panel there, and Hyprland without that card would show nothing). The NVIDIA card comes second
+# when it has outputs of its own, so a screen on its ports still lights. A value set earlier
+# (environment.d, the person's own) is kept. The names are 70-smoothie-hw-nvidia-hybrid.rules'.
+if [ -z "${AQ_DRM_DEVICES:-}" ] && [ -e /dev/dri/smoothie-igpu ] && [ -e /dev/dri/smoothie-dgpu ]; then
+  smoothie_igpu=$(readlink -f /dev/dri/smoothie-igpu)
+  smoothie_dgpu=$(readlink -f /dev/dri/smoothie-dgpu)
+  smoothie_igpu=${smoothie_igpu##*/} smoothie_dgpu=${smoothie_dgpu##*/}
+  for smoothie_out in /sys/class/drm/"$smoothie_igpu"-eDP-* /sys/class/drm/"$smoothie_igpu"-LVDS-* /sys/class/drm/"$smoothie_igpu"-DSI-*; do
+    [ -e "$smoothie_out" ] || continue
+    AQ_DRM_DEVICES=/dev/dri/smoothie-igpu
+    for smoothie_out in /sys/class/drm/"$smoothie_dgpu"-*; do
+      [ -e "$smoothie_out" ] && AQ_DRM_DEVICES=/dev/dri/smoothie-igpu:/dev/dri/smoothie-dgpu && break
+    done
+    export AQ_DRM_DEVICES
+    break
+  done
+  unset smoothie_igpu smoothie_dgpu smoothie_out
+fi

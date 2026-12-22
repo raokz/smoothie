@@ -1,0 +1,23 @@
+[Unit]
+Description=smoothie energy: one reading of the RAPL energy counters
+Documentation=file:///usr/lib/smoothie/root/energy
+CollectMode=inactive-or-failed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/smoothie/root/energy
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+# runs a few times a second while Activity, the power panel or the camera reads it: no
+# start/stop lines in the journal
+LogLevelMax=warning
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+MemoryDenyWriteExecute=yes

@@ -1,0 +1,13 @@
+name = "HP ZBook Ultra G3a 16, BIOS 01.01.07: resume"
+why = """
+Every resume froze the machine for about 80 s: on BIOS 01.01.07 the firmware's drive unlock
+writes into a buffer the IOMMU doesn't map, and the IOMMU blocks it until it times out.
+iommu.passthrough=1 lets devices reach memory directly. That gives up DMA protection, so a
+device on a Thunderbolt or USB4 port can read memory: the match is that one BIOS, so a BIOS
+update takes the fix away again and the protection comes back.
+"""
+links = ["https://docs.kernel.org/admin-guide/kernel-parameters.html"]
+
+[[when]]
+dmi = { sys_vendor = ["HP"], product_name = ["*ZBook Ultra G3a 16*"], bios_version = ["*01.01.07*"] }
+cpu = { vendor = "amd" }

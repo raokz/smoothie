@@ -1,0 +1,25 @@
+# The text installer on tty2, in every mode: it has every screen the graphical one has and talks
+# to the same engine, so it can also take over an install the graphical one left. It waits for
+# Enter first (text-installer), so it never takes control from someone using tty1; the
+# installer's own takeover question covers an install another window holds.
+[Unit]
+Description=Smoothie installer (text)
+Requires=smoothie-live-setup.service
+After=systemd-user-sessions.service systemd-logind.service smoothie-live-setup.service
+Conflicts=getty@tty2.service
+
+[Service]
+User=smoothie-live
+PAMName=smoothie-session
+ExecStart=/usr/lib/smoothie-live/text-installer
+TTYPath=/dev/tty2
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=journal
+UtmpIdentifier=tty2
+UtmpMode=user
+Restart=always
+RestartSec=1

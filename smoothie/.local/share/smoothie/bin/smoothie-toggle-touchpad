@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Turn the touchpad off and back on (the touchpad keys, bindings/media.lua), with an OSD.
+#
+#   smoothie-toggle-touchpad           flip it
+#   smoothie-toggle-touchpad on|off    turn it on or off (keys that send one or the other)
+#   smoothie-toggle-touchpad restore   reapply the current state (Hyprland forgets
+#                                  it on a config reload: bindings/media.lua runs this)
+#
+# The flag file is the state, and also tells smoothie-core (which reads the
+# touchpad itself for the overview's four-finger swipes) to ignore them. It lives in the runtime dir,
+# so the touchpad is back on after logging in again.
+
+FLAG=$XDG_RUNTIME_DIR/smoothie-touchpad-off
+
+set_enabled() {
+  hyprctl devices -j | jq -r '.mice[].name | select(test("touchpad"))' |
+    while read -r dev; do
+      hyprctl -q eval "hl.device({ name = \"$dev\", enabled = $1 })"
+    done
+}
+
+if [[ $1 == restore ]]; then
+  [[ -e $FLAG ]] && set_enabled false
+  exit 0
+fi
+
+want=$1
+case $want in
+  on | off | "") ;;
+  *)
+    sed -n '4,7s/^# //p' "$0" >&2
+    exit 2
+    ;;
+esac
+[[ -z $want && -e $FLAG ]] && want=on
+[[ -z $want ]] && want=off
+
+if [[ $want == on ]]; then
+  rm -f "$FLAG"
+  set_enabled true
+  state=on
+else
+  touch "$FLAG"
+  set_enabled false
+  state=off
+fi
+
+smoothie-osd switch input-touchpad-symbolic "$state" "Touchpad $state"

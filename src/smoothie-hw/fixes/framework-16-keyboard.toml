@@ -1,0 +1,13 @@
+name = "Framework Laptop 16 keyboard modules"
+why = """
+The Laptop 16's keyboard, numpad and macropad modules run QMK, and their lighting and keymap are
+set over the keyboard's raw HID endpoint, which the kernel creates root-only. Without access to
+it, the keyboard configurator in the browser and the command-line tools can't reach the modules.
+qmk-udev's rule hands the person at the seat that endpoint and the console one, never the
+endpoint that carries keystrokes.
+"""
+links = ["https://github.com/qmk/qmk_udev", "https://wiki.archlinux.org/title/Framework_Laptop_16"]
+packages = ["qmk-udev"]
+
+[[when]]
+usb = ["32ac:0012", "32ac:0013", "32ac:0014", "32ac:0018", "32ac:0019", "32ac:0030"]

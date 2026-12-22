@@ -1,0 +1,4 @@
+#!/bin/sh
+# Sound panel (the bar's volume click), in smoothie-shell
+#   smoothie-sound    toggle it
+exec "$(dirname "$(readlink -f "$0")")/smoothie-shell" toggle sound "$@"

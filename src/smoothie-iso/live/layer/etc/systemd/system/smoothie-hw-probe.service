@@ -1,0 +1,17 @@
+# Lists the packages this machine needs and checks each is in the stick's package store,
+# so a missing driver shows before Review. Reads /sys only.
+[Unit]
+Description=Smoothie installer: find this computer's drivers
+RequiresMountsFor=/run/archiso/bootmnt
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/smoothie-installer/smoothie-installd probe-hardware /run/archiso/bootmnt/smoothie/store /run/smoothie-install/hardware
+RuntimeDirectory=smoothie-install/hardware
+RuntimeDirectoryMode=0700
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes

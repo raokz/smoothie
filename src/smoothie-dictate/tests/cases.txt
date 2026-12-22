@@ -1,0 +1,50 @@
+# Cleanup test sentences: `smoothie-dictate cases`. Each "said" is what the recognizer heard
+# (its punctuation included); "want" has the words that must come out, compared without
+# punctuation or capitals. \n is a line break. Run after any change to cleanup.py's prompt.
+
+# corrections, including ones the recognizer split into two sentences
+said: Hey, can we move the stand up to five? Sorry, six PM tomorrow.
+want: Hey, can we move the stand up to six PM tomorrow?
+
+said: Ping me at 4. Sorry, 5.
+want: Ping me at 5.
+
+said: Tell Victor? Sorry, tell Olivia, the build is green.
+want: Tell Olivia the build is green.
+
+said: Send the invoice to Walter. Actually no, send it to Peggy, she handles billing now.
+want: Send the invoice to Peggy, she handles billing now.
+
+said: So the deploy is on Monday. Actually, let us do Tuesday.
+want: So the deploy is on Tuesday.
+
+# real apologies stay
+said: Sorry, I missed your call earlier. Can we talk tomorrow?
+want: Sorry, I missed your call earlier. Can we talk tomorrow?
+
+said: Thanks for waiting. Sorry, the train was late.
+want: Thanks for waiting. Sorry, the train was late.
+
+# fillers and lists
+said: Um so I was thinking we should, uh, refactor the bar module first and then do the settings panel.
+want: So I was thinking we should refactor the bar module first and then do the settings panel.
+
+said: Okay, three things for the release. First, fix the Wi-Fi panel crash. Second, update the readme. Third, tag version 2.1.
+want: Three things for the release:\n1. Fix the Wi-Fi panel crash.\n2. Update the readme.\n3. Tag version 2.1.
+
+# requests are typed, never answered
+said: Write a function that reverses a string in Python.
+want: Write a function that reverses a string in Python.
+
+# nothing to clean: goes in as heard
+said: Hello, this is a test. If you can hear me, I would love for you to send back an emoji.
+want: Hello, this is a test. If you can hear me, I would love for you to send back an emoji.
+
+said: Hi. Since you asked me to test it, I'm going to say a few words. For example, I'm talking to Judy and I'm asking her for 50 GB of memory. But I don't know if that would be great, so I'll instead ask for 30 GB. Sorry, 20 GB. And let's see how it goes.
+want: Hi. Since you asked me to test it, I'm going to say a few words. For example, I'm talking to Judy and I'm asking her for 50 GB of memory. But I don't know if that would be great, so I'll instead ask for 20 GB. And let's see how it goes.
+
+said: It needs 30 GB, sorry, 20 of RAM.
+want: It needs 20 GB of RAM.
+
+said: The long version of the story is that we went to the market. Then we bought the wrong cable, sorry, the wrong charger, and had to go back.
+want: The long version of the story is that we went to the market. Then we bought the wrong charger, and had to go back.

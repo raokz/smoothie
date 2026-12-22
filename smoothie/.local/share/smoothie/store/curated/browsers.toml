@@ -1,0 +1,116 @@
+[[link]]
+app = "com.google.Chrome"
+package = "google-chrome"
+
+[[link]]
+app = "com.microsoft.Edge"
+package = "microsoft-edge-stable-bin"
+
+[[link]]
+app = "app.zen_browser.zen"
+package = "zen-browser-bin"
+
+[[link]]
+app = "com.opera.Opera"
+package = "opera"
+
+[[link]]
+app = "net.mullvad.MullvadBrowser"
+package = "mullvad-browser-bin"
+
+[[link]]
+app = "one.ablaze.floorp"
+package = "floorp-bin"
+
+[[link]]
+app = "net.waterfox.waterfox"
+package = "waterfox-bin"
+
+[[app]]
+app = "net.imput.helium"
+package = "helium-browser-bin"
+from = "https://raw.githubusercontent.com/imputnet/helium-linux/main/package/net.imput.helium.metainfo.xml"
+icon = "https://raw.githubusercontent.com/imputnet/helium/main/resources/branding/app_icon/raw.png"
+
+[[app]]
+app = "org.ladybird.Ladybird"
+package = "ladybird-bin"
+name = "Ladybird"
+summary = "Independent web browser with its own engine"
+description = [
+    "Ladybird is a web browser with a web engine of its own, written from scratch to follow the web's standards rather than built on Chromium or Firefox.",
+    "It is in alpha: many sites work, some don't yet, and it is not ready for daily use.",
+]
+developer = "Ladybird Browser Initiative"
+licence = "BSD-2-Clause"
+homepage = "https://ladybird.org"
+categories = ["Network", "WebBrowser"]
+keywords = ["browser", "web", "internet", "engine"]
+icon = "https://ladybird.org/assets/img/avatar-black-purple.png"
+
+[[app]]
+app = "palemoon"
+package = "palemoon-bin"
+name = "Pale Moon"
+summary = "Web browser that keeps the classic customisable layout"
+description = [
+    "Pale Moon is a web browser on its own engine, Goanna, which began as a fork of Firefox's. It keeps the older layout with a menu bar, separate search box and movable toolbars.",
+    "It runs its own add-ons and complete themes, including many made for older versions of Firefox.",
+]
+developer = "Moonchild Productions"
+licence = "MPL-2.0"
+homepage = "https://www.palemoon.org"
+categories = ["Network", "WebBrowser"]
+keywords = ["browser", "web", "internet", "firefox", "classic"]
+icon = "https://www.palemoon.org/images/branding/logo128.png"
+screenshots = [
+    "https://www.palemoon.org/images/screenshots/Linux.png",
+    "https://www.palemoon.org/images/screenshots/Win8-wikipedia.png",
+]
+
+[[app]]
+app = "thorium-browser"
+package = "thorium-browser-bin"
+name = "Thorium"
+summary = "Chromium built for speed, with extra media codecs"
+description = [
+    "Thorium is Chromium compiled with optimisations for newer processors, and with the media codecs Chromium leaves out. It looks and works like Chromium and runs the same extensions.",
+    "It follows Chromium's releases some versions behind.",
+]
+developer = "Alex313031"
+licence = "BSD-3-Clause"
+homepage = "https://thorium.rocks"
+categories = ["Network", "WebBrowser"]
+keywords = ["browser", "web", "internet", "chromium", "fast"]
+icon = "https://raw.githubusercontent.com/Alex313031/thorium/main/infra/APPIMAGE/files/product_logo_512.png"
+
+[[app]]
+app = "min-browser"
+package = "min-browser-bin"
+name = "Min"
+summary = "Small web browser that groups tabs into tasks"
+description = [
+    "Min is a small web browser with one bar for addresses and searches. It blocks ads and trackers, and sorts tabs into tasks you can put away and come back to.",
+]
+developer = "Min contributors"
+licence = "Apache-2.0"
+homepage = "https://minbrowser.org"
+categories = ["Network", "WebBrowser"]
+keywords = ["browser", "web", "internet", "minimal", "tasks"]
+icon = "https://raw.githubusercontent.com/minbrowser/min/master/icons/icon256.png"
+screenshots = [
+    "https://minbrowser.org/tour/img/tasks.png",
+    "https://minbrowser.org/splash/adblock.png",
+]
+
+[[list]]
+title = "Browse the web"
+apps = ["org.mozilla.firefox", "com.google.Chrome", "com.brave.Browser", "app.zen_browser.zen", "com.vivaldi.Vivaldi", "io.gitlab.librewolf-community", "net.imput.helium", "com.microsoft.Edge"]
+
+[[link]]
+app = "org.garudalinux.firedragon"
+package = "firedragon-bin"
+
+[[link]]
+app = "ru.yandex.Browser"
+package = "yandex-browser"

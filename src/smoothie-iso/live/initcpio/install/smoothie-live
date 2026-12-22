@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# What the hook needs to open the system image and the live layer's image through dm-verity,
+# give the Btrfs seed in the system image a device to write to, and copy the live layer over it.
+# The live layer is on the medium, not here: only its root hash is (build-iso writes it to
+# /run/smoothie-iso), so the layer is checked against the signed boot image. Under Ventoy it reads
+# the EFI variable VentoyOsParam (efivarfs) and mounts the ISO file from Ventoy's exFAT partition
+# through a loop device.
+
+build() {
+    add_module dm-verity
+    add_module btrfs
+    add_module loop
+    add_module efivarfs
+    add_module exfat
+    add_module squashfs
+    add_binary veritysetup
+    add_binary btrfs
+    add_file /run/smoothie-iso/live-layer.roothash /smoothie-live-layer.roothash 0644
+    add_runscript
+}
+
+help() {
+    echo "Finds the medium in an ISO file on a Ventoy stick, opens Smoothie's system image through dm-verity, adds a device in memory to it and copies the live layer, checked the same way, over it."
+}

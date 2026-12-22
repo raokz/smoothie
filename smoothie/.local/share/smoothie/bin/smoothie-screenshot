@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Screenshot with the screen frozen while you pick.
+#
+#   smoothie-screenshot [region|window|screen] [--clipboard]
+#
+# - screen: the whole focused monitor, right away (nothing to pick, so no freeze).
+# - The screen stops while you select, and the image saved is that frozen frame, not
+#   whatever the screen shows a moment later (hyprshot --freeze unfreezes before grim).
+# - Only one at a time: pressing the key again while picking cancels it.
+# - Saved to screenshots in the Pictures folder (xdg-user-dir) and copied, or with --clipboard only copied.
+# - The keys run it through smoothie-core (smoothie-shell screenshot), so the privacy indicator knows
+#   its captures as Smoothie's own; run by anything else, they show as that app's.
+
+mode=region clipboard=0
+for arg; do
+  case $arg in
+    region | window | screen) mode=$arg ;;
+    --clipboard) clipboard=1 ;;
+    *) echo "usage: smoothie-screenshot [region|window|screen] [--clipboard]" >&2; exit 2 ;;
+  esac
+done
+
+run=${XDG_RUNTIME_DIR:-/tmp}
+exec 9>"$run/smoothie-screenshot.lock"
+if ! flock -n 9; then
+  pkill -x slurp # second press: cancel the one in progress
+  exit 0
+fi
+
+if [ "$mode" = screen ]; then
+  target=(-o "$(hyprctl -j monitors | jq -r '.[] | select(.focused) | .name')")
+else
+  # hyprpicker -r -z -d is just a frozen copy of the screen (no colour picker, no zoom lens).
+  # Children close fd 9 so a stray one can't keep the lock.
+  hyprpicker -r -z -d 9>&- &
+  freeze=$!
+  trap 'kill "$freeze" 2>/dev/null' EXIT
+  trap 'exit 1' INT TERM
+  for _ in $(seq 50); do # wait until it covers the screen, at most 1s
+    hyprctl layers 2>/dev/null | grep -q 'namespace: hyprpicker' && break
+    sleep 0.02
+  done
+
+  window_boxes() { # windows on the visible workspaces, as slurp boxes
+    local ws
+    ws=$(hyprctl -j monitors | jq -c '[.[].activeWorkspace.id]')
+    hyprctl -j clients | jq -r --argjson ws "$ws" \
+      '.[] | select(.workspace.id as $w | $ws | index($w)) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"'
+  }
+
+  if [ "$mode" = window ]; then
+    geometry=$(window_boxes | slurp -r 9>&-)
+  else
+    geometry=$(slurp -d 9>&-)
+  fi
+  [ -n "$geometry" ] || exit 0 # Esc or cancelled
+  target=(-g "$geometry")
+  sleep 0.03 # one frame for slurp's overlay to leave the screen
+fi
+
+if [ "$clipboard" = 1 ]; then
+  # For the notification: its thumbnail, and what a click on it opens (cleanup.toml clears them).
+  dir="${XDG_CACHE_HOME:-$HOME/.cache}/smoothie/screenshots"
+  mkdir -p "$dir"
+  file="$dir/$(date +%Y-%m-%d-%H%M%S)_screenshot.png"
+else
+  # xdg-user-dir answers $HOME for a folder user-dirs.dirs doesn't name.
+  pictures="$(xdg-user-dir PICTURES 2>/dev/null)"
+  [ -n "$pictures" ] && [ "$pictures" != "$HOME" ] || pictures="$HOME/Pictures"
+  dir="$pictures/screenshots"
+  mkdir -p "$dir"
+  file="$dir/$(date +%Y-%m-%d-%H%M%S)_screenshot.png"
+fi
+
+if ! grim "${target[@]}" "$file"; then
+  notify-send -a Screenshot -u critical "Screenshot failed" "grim ${target[*]}"
+  exit 1
+fi
+[ -n "$freeze" ] && kill "$freeze" 2>/dev/null
+exec 9>&- # done: the next press can start a new one
+
+wl-copy --type image/png <"$file"
+"${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-shell-send" send sounds play screen-capture 2>/dev/null
+# smoothie-core posts the notification, so a click on it can open the picture.
+if [ "$clipboard" = 1 ]; then kept=copied; else kept=saved; fi
+"${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-shell-send" send capture taken "$kept" "$file" ||
+  notify-send -a Screenshot -h boolean:suppress-sound:true -i "$file" "Screenshot $kept"

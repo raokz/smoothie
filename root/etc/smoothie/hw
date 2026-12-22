@@ -1,0 +1,462 @@
+#!/usr/bin/python3 -I
+"""The hardware fixes this machine needs (src/smoothie-hw): which fix's match fits it.
+
+  hw matches             the ids whose match fits, one per line
+  hw packages            what to install for them: smoothie-hw-ID, then the fix's own packages
+  hw pluggable           the fixes plan never removes: matched by a USB device, before until_kernel
+  hw why ID              the part of ID's match that fits here, or exit 1
+  hw store               every fix's packages, matching or not: the ISO's package store
+  hw deps ID             the packages ID needs (the PKGBUILD's depends)
+  hw plan                "install NAME" for each fix package missing here, "remove smoothie-hw-ID"
+                         for each fix installed that no longer fits; one matched by a USB
+                         device stays until its until_kernel (the device may be unplugged)
+  hw installed [ID...]   as root, for fixes just installed (IDs, or pacman's target paths
+                         usr/lib/smoothie/hw/fixes/ID on stdin): their units enabled as their preset
+                         says, then their after_install; exits 1 only when a preset failed (an
+                         after_install runs again at every upgrade)
+  hw upgraded [ID...]    the same for fixes upgraded, without the presets
+  hw removing [ID...]    as root, for fixes about to be removed: the units their preset names
+                         disabled, while those files are still there
+
+  --fixes DIR            the fixes' files (default /usr/share/smoothie/hw), one ID.toml each
+  --sysroot DIR          read /sys, /proc and /usr under DIR (tests, a made-up machine)
+
+matches, packages, why, store, deps and plan read sysfs, /proc and pacman's database only, as
+any user: the installer runs them at install time, root/apply.sh on a checkout. installed,
+upgraded and removing are pacman's hooks (smoothie-hw-installed.hook, smoothie-hw-upgraded.hook,
+smoothie-hw-removing.hook) and the checkout's src/smoothie-hw/apply. A fix file that doesn't read fails the whole run: read as nothing, a fix would
+go missing on the machines it is for.
+"""
+
+import fnmatch
+import os
+import re
+import subprocess
+import sys
+import tomllib
+
+FIXES = "/usr/share/smoothie/hw"
+PRESETS = "/usr/lib/systemd/system-preset"
+INSTALLED_PACKAGES = "/var/lib/pacman/local"
+PACKAGE_PREFIX = "smoothie-hw-"
+MARKER = re.compile(r"^usr/lib/smoothie/hw/fixes/([a-z0-9]+(?:-[a-z0-9]+)*)$")
+UNIT = re.compile(r"^[A-Za-z0-9@._:-]+\.(service|socket|timer|path)$")
+ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+PACKAGE = re.compile(r"^[a-z0-9@._+-]+$")
+DMI_FIELDS = ("sys_vendor", "product_name", "product_family", "product_sku", "product_version",
+              "board_vendor", "board_name", "bios_version")
+LAPTOP_CHASSIS = {8, 9, 10, 11, 14, 30, 31, 32}
+DISPLAY_CLASS = "0x03"
+WHEN_KEYS = {"driver", "module", "pci", "pci_driver", "usb", "dmi", "cpu", "laptop",
+             "display_chips"}
+FIX_KEYS = {"name", "why", "links", "packages", "until_kernel", "after_install", "when", "unless"}
+
+
+class FixError(Exception):
+    pass
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def listdir(path):
+    try:
+        return sorted(os.listdir(path))
+    except OSError:
+        return []
+
+
+def hex_id(text):
+    return int(text, 16) if text and re.fullmatch(r"(0x)?[0-9a-fA-F]{1,4}", text) else None
+
+
+def id_pattern(text, where):
+    vendor, sep, device = text.partition(":")
+    if not sep or hex_id(vendor) is None:
+        raise FixError(f"{where}: {text!r} is not VVVV:DDDD, VVVV:* or VVVV:LOW-HIGH")
+    if device == "*":
+        return hex_id(vendor), 0, 0xFFFF
+    low, dash, high = device.partition("-")
+    lo, hi = hex_id(low), hex_id(high) if dash else hex_id(low)
+    if lo is None or hi is None or lo > hi:
+        raise FixError(f"{where}: {text!r} is not VVVV:DDDD, VVVV:* or VVVV:LOW-HIGH")
+    return hex_id(vendor), lo, hi
+
+
+class Machine:
+    def __init__(self, sysroot=""):
+        self.root = sysroot.rstrip("/")
+
+    def path(self, *parts):
+        return os.path.join(self.root + "/", *parts)
+
+    def pci(self):
+        base = self.path("sys/bus/pci/devices")
+        for name in listdir(base):
+            dev = os.path.join(base, name)
+            vendor, device = hex_id(read(f"{dev}/vendor")), hex_id(read(f"{dev}/device"))
+            if vendor is None or device is None:
+                continue
+            driver = os.path.basename(os.readlink(f"{dev}/driver")) if os.path.islink(
+                f"{dev}/driver") else ""
+            yield vendor, device, read(f"{dev}/class") or "", driver
+
+    def usb(self):
+        base = self.path("sys/bus/usb/devices")
+        for name in listdir(base):
+            dev = os.path.join(base, name)
+            vendor, product = hex_id(read(f"{dev}/idVendor")), hex_id(read(f"{dev}/idProduct"))
+            if vendor is not None and product is not None:
+                yield vendor, product
+
+    def driver_bound(self, name):
+        for bus in listdir(self.path("sys/bus")):
+            folder = self.path("sys/bus", bus, "drivers", name)
+            if any(os.path.islink(os.path.join(folder, e)) and e not in ("module", "bind",
+                   "unbind", "new_id", "remove_id") for e in listdir(folder)):
+                return True
+        return False
+
+    def dmi(self, field):
+        return read(self.path("sys/class/dmi/id", field)) or ""
+
+    def laptop(self):
+        chassis = self.dmi("chassis_type")
+        if chassis.isdigit() and int(chassis) in LAPTOP_CHASSIS:
+            return True
+        base = self.path("sys/class/power_supply")
+        return any(read(os.path.join(base, n, "type")) == "Battery"
+                   and read(os.path.join(base, n, "scope")) != "Device" for n in listdir(base))
+
+    def cpu(self):
+        info = {}
+        for line in (read(self.path("proc/cpuinfo")) or "").splitlines():
+            key, _, value = line.partition(":")
+            key = key.strip()
+            if not key and info:
+                break
+            if key in ("vendor_id", "cpu family", "model"):
+                info[key] = value.strip()
+        return info
+
+    def kernels(self):
+        base = self.path("usr/lib/modules")
+        releases = [n for n in listdir(base) if os.path.exists(os.path.join(base, n, "vmlinuz"))]
+        if not releases:
+            releases = [read(self.path("proc/sys/kernel/osrelease")) or os.uname().release]
+        return [tuple(int(n) for n in re.findall(r"\d+", r.split("-")[0])[:3]) for r in releases]
+
+    def installed(self):
+        names = set()
+        for entry in listdir(self.path(INSTALLED_PACKAGES.lstrip("/"))):
+            name = entry.rsplit("-", 2)[0]
+            if name != entry:
+                names.add(name)
+        return names
+
+
+def check_when(when, where):
+    if not isinstance(when, dict) or not when:
+        raise FixError(f"{where}: a match is a table with at least one key")
+    unknown = set(when) - WHEN_KEYS
+    if unknown:
+        raise FixError(f"{where}: {', '.join(sorted(unknown))} is not a match key")
+    if "pci_driver" in when:
+        table = when["pci_driver"]
+        if (not isinstance(table, dict) or set(table) != {"ids", "drivers"}
+                or not isinstance(table["drivers"], list) or not table["drivers"]
+                or not all(isinstance(d, str) and re.fullmatch(r"[\w.-]*", d)
+                           for d in table["drivers"])):
+            raise FixError(f"{where}: pci_driver is {{ ids = [...], drivers = [NAME or \"\"] }}")
+        when = {**when, "pci_ids": table["ids"]}
+    for key in ("pci", "pci_ids", "usb"):
+        if key in when:
+            if not isinstance(when[key], list) or not when[key]:
+                raise FixError(f"{where}: {key} is a list of ids")
+            for text in when[key]:
+                id_pattern(text, f"{where}.{key}")
+    if "dmi" in when:
+        dmi = when["dmi"]
+        if not isinstance(dmi, dict) or not dmi or set(dmi) - set(DMI_FIELDS):
+            raise FixError(f"{where}: dmi takes {', '.join(DMI_FIELDS)}, each a list of patterns")
+        if not all(isinstance(v, list) and v and all(isinstance(p, str) for p in v)
+                   for v in dmi.values()):
+            raise FixError(f"{where}: each dmi field is a list of patterns")
+    if "cpu" in when:
+        cpu = when["cpu"]
+        if (not isinstance(cpu, dict) or set(cpu) - {"vendor", "family", "models"}
+                or cpu.get("vendor") not in ("intel", "amd")):
+            raise FixError(f"{where}: cpu is {{ vendor = intel|amd, family = N, models = [N] }}")
+    for key in ("driver", "module"):
+        if key in when and not (isinstance(when[key], str) and re.fullmatch(r"[\w.-]+", when[key])):
+            raise FixError(f"{where}: {key} is one name")
+    if "laptop" in when and not isinstance(when["laptop"], bool):
+        raise FixError(f"{where}: laptop is true or false")
+    if "display_chips" in when and not (isinstance(when["display_chips"], int)
+                                        and when["display_chips"] > 0):
+        raise FixError(f"{where}: display_chips is the least number of graphics chips")
+
+
+def ids_fit(patterns, devices):
+    wanted = [id_pattern(p, "") for p in patterns]
+    return any(v == wv and lo <= d <= hi for v, d in devices for wv, lo, hi in wanted)
+
+
+def fits(when, machine):
+    if "driver" in when and not machine.driver_bound(when["driver"]):
+        return False
+    if "module" in when and not os.path.isdir(machine.path("sys/module", when["module"])):
+        return False
+    if "pci" in when and not ids_fit(when["pci"], [(v, d) for v, d, _, _ in machine.pci()]):
+        return False
+    if "pci_driver" in when:
+        drivers = set(when["pci_driver"]["drivers"])
+        if not ids_fit(when["pci_driver"]["ids"],
+                       [(v, d) for v, d, _, driver in machine.pci() if driver in drivers]):
+            return False
+    if "usb" in when and not ids_fit(when["usb"], list(machine.usb())):
+        return False
+    for field, patterns in when.get("dmi", {}).items():
+        value = machine.dmi(field).casefold()
+        if not any(fnmatch.fnmatchcase(value, p.casefold()) for p in patterns):
+            return False
+    if "cpu" in when:
+        cpu, want = machine.cpu(), when["cpu"]
+        vendor = {"intel": "GenuineIntel", "amd": "AuthenticAMD"}[want["vendor"]]
+        if cpu.get("vendor_id") != vendor:
+            return False
+        if "family" in want and cpu.get("cpu family") != str(want["family"]):
+            return False
+        if "models" in want and cpu.get("model") not in {str(m) for m in want["models"]}:
+            return False
+    if "laptop" in when and machine.laptop() != when["laptop"]:
+        return False
+    if "display_chips" in when:
+        chips = sum(1 for _, _, cls, _ in machine.pci() if cls.startswith(DISPLAY_CLASS))
+        if chips < when["display_chips"]:
+            return False
+    return True
+
+
+def load(folder):
+    fixes = {}
+    for name in listdir(folder):
+        if not name.endswith(".toml"):
+            continue
+        fix_id = name[:-5]
+        where = os.path.join(folder, name)
+        if not ID.match(fix_id):
+            raise FixError(f"{where}: a fix's id is lowercase words joined by -")
+        try:
+            with open(where, "rb") as f:
+                fix = tomllib.load(f)
+        except (OSError, tomllib.TOMLDecodeError) as e:
+            raise FixError(f"{where}: {e}") from e
+        unknown = set(fix) - FIX_KEYS
+        if unknown:
+            raise FixError(f"{where}: {', '.join(sorted(unknown))} is not a fix key")
+        for key in ("name", "why"):
+            if not isinstance(fix.get(key), str) or not fix[key].strip():
+                raise FixError(f"{where}: {key} is missing")
+        whens = fix.get("when")
+        if not isinstance(whens, list) or not whens:
+            raise FixError(f"{where}: a fix needs at least one [[when]]")
+        for i, when in enumerate(whens):
+            check_when(when, f"{where}: when {i + 1}")
+        unless = fix.get("unless", [])
+        if not isinstance(unless, list):
+            raise FixError(f"{where}: unless is a list of [[unless]] tables")
+        for i, when in enumerate(unless):
+            check_when(when, f"{where}: unless {i + 1}")
+        packages = fix.get("packages", [])
+        if not isinstance(packages, list) or not all(isinstance(p, str) and PACKAGE.match(p)
+                                                     for p in packages):
+            raise FixError(f"{where}: packages is a list of package names")
+        command = fix.get("after_install", [])
+        if not isinstance(command, list) or not all(isinstance(w, str) and w for w in command) or (
+                command and (command[0].startswith("/") or ".." in command[0].split("/"))):
+            raise FixError(f"{where}: after_install is a program under the prefix, then its arguments")
+        until = fix.get("until_kernel")
+        if until is not None and not (isinstance(until, str)
+                                      and re.fullmatch(r"\d+\.\d+(\.\d+)?", until)):
+            raise FixError(f"{where}: until_kernel is a version, such as \"6.20\"")
+        fixes[fix_id] = fix
+    return fixes
+
+
+def ended(fix, oldest):
+    until = fix.get("until_kernel")
+    return bool(until) and oldest >= tuple(int(n) for n in until.split("."))
+
+
+def pluggable(fix):
+    return any("usb" in w for w in fix["when"])
+
+
+def matching(fixes, machine):
+    oldest = min(machine.kernels())
+    for fix_id, fix in fixes.items():
+        if ended(fix, oldest):
+            continue
+        if any(fits(w, machine) for w in fix.get("unless", [])):
+            continue
+        hit = next((i for i, w in enumerate(fix["when"]) if fits(w, machine)), None)
+        if hit is not None:
+            yield fix_id, fix, hit
+
+
+def fix_packages(found):
+    seen = []
+    for fix_id, fix, _ in found:
+        for name in [PACKAGE_PREFIX + fix_id, *fix.get("packages", [])]:
+            if name not in seen:
+                seen.append(name)
+    return seen
+
+
+def plan(fixes, machine):
+    found = list(matching(fixes, machine))
+    have = machine.installed()
+    lines = [f"install {name}" for name in fix_packages(found) if name not in have]
+    oldest = min(machine.kernels())
+    fitting = {PACKAGE_PREFIX + fix_id for fix_id, _, _ in found}
+    fitting |= {PACKAGE_PREFIX + fix_id for fix_id, fix in fixes.items()
+                if pluggable(fix) and not ended(fix, oldest)}
+    lines += [f"remove {name}" for name in sorted(have)
+              if name.startswith(PACKAGE_PREFIX) and name not in fitting]
+    return lines
+
+
+def ids_given(args):
+    if args:
+        named = args
+    else:
+        named = [m.group(1) for m in map(MARKER.match, sys.stdin.read().split()) if m]
+    bad = [i for i in named if not ID.match(i)]
+    if bad:
+        raise FixError(f"not a fix id: {', '.join(bad)}")
+    return named
+
+
+def in_chroot():
+    return subprocess.run(["/usr/bin/systemd-detect-virt", "-q", "--chroot"]).returncode == 0
+
+
+def preset_units(fix_id):
+    units = []
+    for line in (read(os.path.join(PRESETS, f"80-smoothie-hw-{fix_id}.preset")) or "").splitlines():
+        words = line.split()
+        if len(words) == 2 and words[0] == "enable" and UNIT.match(words[1]):
+            units.append(words[1])
+    return units
+
+
+def systemctl_units(verb, fix_id):
+    units = preset_units(fix_id)
+    if units:
+        return subprocess.run(["/usr/bin/systemctl", verb, *units]).returncode
+    return 0
+
+
+def removing(named):
+    failed = 0
+    for fix_id in named:
+        if systemctl_units("disable", fix_id) != 0:
+            failed = 1
+    return failed
+
+
+def after_install(fix, prefix="/usr"):
+    command = fix.get("after_install", [])
+    if not command:
+        return 0
+    return subprocess.run([os.path.join(prefix, command[0]), *command[1:]]).returncode
+
+
+def settle(fixes, named, with_presets):
+    failed = 0
+    chroot = in_chroot()
+    for fix_id in named:
+        fix = fixes.get(fix_id)
+        if fix is None:
+            print(f"hw: no fix {fix_id}", file=sys.stderr)
+            failed = 1
+            continue
+        if with_presets and systemctl_units("preset", fix_id) != 0:
+            failed = 1
+        if not chroot and after_install(fix) != 0:
+            print(f"hw: {fix_id}'s after_install failed; it runs again with the next upgrade",
+                  file=sys.stderr)
+    return failed
+
+
+COMMANDS = {"pluggable": 0, "matches": 0, "packages": 0, "store": 0, "plan": 0, "why": 1, "deps": 1,
+            "installed": None, "upgraded": None, "removing": None}
+
+
+def main(argv):
+    folder, sysroot, args = FIXES, "", []
+    while argv:
+        arg = argv.pop(0)
+        if arg in ("--fixes", "--sysroot") and argv:
+            value = argv.pop(0)
+            if arg == "--fixes":
+                folder = value
+            else:
+                sysroot = value
+        else:
+            args.append(arg)
+    if not args or args[0] not in COMMANDS or (
+            COMMANDS[args[0]] is not None and len(args) != COMMANDS[args[0]] + 1):
+        print("usage: hw [--fixes DIR] [--sysroot DIR] "
+              "matches|packages|store|plan|pluggable|why ID|deps ID|installed [ID...]|upgraded [ID...]|"
+              "removing [ID...]",
+              file=sys.stderr)
+        return 2
+    command, rest = args[0], args[1:]
+    try:
+        if command == "removing":
+            return removing(ids_given(rest))
+        fixes = load(folder)
+        if command in ("installed", "upgraded"):
+            return settle(fixes, ids_given(rest), command == "installed")
+    except FixError as e:
+        print(f"hw: {e}", file=sys.stderr)
+        return 1
+    machine = Machine(sysroot)
+    if command == "store":
+        lines = fix_packages([(fix_id, fix, 0) for fix_id, fix in fixes.items()])
+    elif command == "deps":
+        if rest[0] not in fixes:
+            print(f"hw: no fix {rest[0]}", file=sys.stderr)
+            return 1
+        lines = fixes[rest[0]].get("packages", [])
+    elif command == "plan":
+        lines = plan(fixes, machine)
+    elif command == "pluggable":
+        oldest = min(machine.kernels())
+        lines = [fix_id for fix_id, fix in fixes.items() if pluggable(fix) and not ended(fix, oldest)]
+    else:
+        found = list(matching(fixes, machine))
+        if command == "matches":
+            lines = [fix_id for fix_id, _, _ in found]
+        elif command == "packages":
+            lines = fix_packages(found)
+        else:
+            hit = next(((f, i) for fid, f, i in found if fid == rest[0]), None)
+            if hit is None:
+                return 1
+            fix, i = hit
+            lines = [f"{fix['name']}: when {i + 1} of {len(fix['when'])}: {fix['when'][i]}"]
+    for line in lines:
+        print(line)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

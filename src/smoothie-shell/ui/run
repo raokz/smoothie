@@ -1,0 +1,3 @@
+#!/bin/sh
+out="${SMOOTHIE_UI_BUILD_DIR:-$HOME/.cache/smoothie/ui-build}"
+exec "$out/smoothie-ui" "$@"

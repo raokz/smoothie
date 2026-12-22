@@ -1,0 +1,64 @@
+[package]
+name = "smoothie-ext-claude"
+description = "The Claude Code sessions for the bar and its panel, as an extension of smoothie-core"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "smoothie-ext-claude"
+path = "src/main.rs"
+
+[dependencies]
+smoothie-ext = { path = "../../smoothie-shell/core/smoothie-ext" }
+anyhow = "1.0.104"
+env_logger = { version = "0.11.11", default-features = false, features = ["auto-color", "humantime"] }
+log = "0.4.35"
+rustix = { version = "1.1.6", features = ["process"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+tokio = { version = "1.54.1", features = ["rt", "net", "time", "io-util", "sync", "macros", "process"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+strip = true
+incremental = true
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_qualifications = "warn"
+unreachable_pub = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+doc_markdown = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+cast_precision_loss = "allow"
+similar_names = "allow"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+unwrap_used = "warn"
+undocumented_unsafe_blocks = "warn"
+clone_on_ref_ptr = "warn"
+redundant_clone = "warn"
+string_add = "warn"
+let_underscore_must_use = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+rc_buffer = "warn"

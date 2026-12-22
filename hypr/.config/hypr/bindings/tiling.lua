@@ -1,0 +1,122 @@
+local dsp = hl.dsp
+
+smoothie_bind_group("Windows")
+hl.bind("SUPER + W", dsp.window.close(), { id = "window.close", description = "Close window", demo = "close" })
+hl.bind("ALT + F4", function()
+    local workspace = hl.get_active_workspace()
+    if not hl.get_active_window() and workspace and workspace.windows == 0 then
+        hl.dispatch(dsp.exec_cmd("smoothie-shell toggle session"))
+    else
+        hl.dispatch(dsp.window.close())
+    end
+end, { id = "window.close-or-power", description = "Close window, or power menu on an empty desktop", demo = "close" })
+
+hl.bind("SUPER + M", function()
+    if hl.plugin.smoothie_float and hl.plugin.smoothie_float.minimize then
+        hl.plugin.smoothie_float.minimize()
+    end
+end, { id = "window.minimize", description = "Minimize window (floating desks)", demo = "minimize" })
+hl.bind("SUPER + SHIFT + M", dsp.window.fullscreen({ mode = "maximized" }), { id = "window.maximize", description = "Maximize window", demo = "maximize" })
+hl.bind("SUPER + D", dsp.exec_cmd("smoothie-shell toggle dock"), { id = "dock.toggle", description = "Show or hide the dock (floating desks)" })
+hl.bind("SUPER + SLASH", dsp.layout("togglesplit"), { id = "window.toggle-split", description = "Toggle split", demo = "split" }) -- dwindle
+hl.bind("SUPER + P", dsp.window.pseudo(), { id = "window.pseudo", description = "Pseudo window", demo = "pseudo" }) -- dwindle
+hl.bind("SUPER + grave", dsp.window.float(), { id = "window.float", description = "Toggle floating", demo = "float" })
+hl.bind("SUPER + F11", dsp.window.fullscreen({ mode = "fullscreen" }), { id = "window.fullscreen", description = "Force full screen", demo = "fullscreen" })
+hl.bind("SUPER + ALT + F11", dsp.window.fullscreen({ mode = "maximized" }), { id = "window.full-width", description = "Full width", demo = "maximize" })
+hl.bind("SUPER + R", dsp.layout("colresize +conf"), { id = "window.cycle-width", description = "Cycle column width", demo = "column-width" }) -- scrolling
+
+-- A family's ids end in "/" and the name of the key (focus.move/left, workspace.go/1):
+-- Settings > Shortcuts moves a family to other held modifiers as one.
+local directions = {
+    { arrow = "LEFT", dir = "left" },
+    { arrow = "DOWN", dir = "down" },
+    { arrow = "UP", dir = "up" },
+    { arrow = "RIGHT", dir = "right" },
+}
+
+for _, d in ipairs(directions) do
+    hl.bind("SUPER + " .. d.arrow, dsp.focus({ direction = d.dir }),
+        { id = "focus.move/" .. d.dir, description = "Move focus " .. d.dir, demo = "focus" })
+end
+
+-- code:10..19 are the 1..0 keys, by position (so they work on any layout). Settings > Bar picks
+-- where the numbers start ([bar] numbering in settings.toml): from 0, workspace 1 is on the 0 key
+-- (the bar shows it as an icon) and N on N-1; from 1, N is on N and 10 on the 0 key. A description
+-- names the number the bar shows; an id names the digit on the key, so it never moves. smoothie-core
+-- runs this again after a change (hyprctl eval): binding an id again replaces what it bound before.
+function smoothie_bind_workspace_keys()
+    local from_one = dofile(smoothie_hypr_dir .. "smoothie-settings.lua")("bar").numbering == "from_one"
+    smoothie_bind_group("Workspaces")
+    local digits = from_one and { 1, 2, 3, 4, 5, 6, 7, 8, 9, 0 } or { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }
+    for _, digit in ipairs(digits) do
+        local code = "code:" .. (digit == 0 and 19 or digit + 9)
+        local workspace = from_one and (digit == 0 and 10 or digit) or digit + 1
+        local shown = from_one and workspace or digit
+        hl.bind("SUPER + " .. code, dsp.focus({ workspace = workspace }),
+            { id = "workspace.go/" .. digit, description = "Go to workspace " .. shown, demo = "workspace" })
+        hl.bind("SUPER + SHIFT + " .. code, dsp.window.move({ workspace = workspace }),
+            { id = "workspace.move-window/" .. digit, description = "Move window to workspace " .. shown, demo = "move-to-workspace" })
+    end
+end
+smoothie_bind_workspace_keys()
+
+hl.bind("SUPER + TAB", dsp.focus({ workspace = "e+1" }), { id = "workspace.next", description = "Next workspace", demo = "workspace-next" })
+hl.bind("SUPER + SHIFT + TAB", dsp.focus({ workspace = "e-1" }), { id = "workspace.previous", description = "Previous workspace", demo = "workspace-previous" })
+-- hl.bind("SUPER + CTRL + TAB", dsp.focus({ workspace = "previous" }), { description = "Former workspace" })
+
+smoothie_bind_group("Windows")
+for _, d in ipairs(directions) do
+    hl.bind("SUPER + SHIFT + " .. d.arrow, dsp.window.swap({ direction = d.dir }),
+        { id = "window.swap/" .. d.dir, description = "Swap window " .. d.dir, demo = "swap" })
+end
+
+-- Cycle like ms windwos, revealing the window on top
+hl.bind("ALT + TAB", function()
+    hl.dispatch(dsp.window.cycle_next())
+    hl.dispatch(dsp.window.alter_zorder({ mode = "top" }))
+end, { id = "window.cycle-next", description = "Cycle to next window", demo = "cycle" })
+hl.bind("ALT + SHIFT + TAB", function()
+    hl.dispatch(dsp.window.cycle_next({ next = false }))
+    hl.dispatch(dsp.window.alter_zorder({ mode = "top" }))
+end, { id = "window.cycle-previous", description = "Cycle to prev window", demo = "cycle" })
+
+-- Resize windows (code:20 is the - key, code:21 the = key); with Alt a little
+local function resize(id, keys, desc, x, y)
+    hl.bind(keys, dsp.window.resize({ x = x, y = y, relative = true }),
+        { id = id, repeating = true, description = desc, demo = x ~= 0 and "resize-x" or "resize-y" })
+end
+resize("window.expand-left", "SUPER + code:20", "Expand window left", -50, 0)
+resize("window.shrink-left", "SUPER + code:21", "Shrink window left", 50, 0)
+resize("window.shrink-up", "SUPER + SHIFT + code:20", "Shrink window up", 0, -50)
+resize("window.expand-down", "SUPER + SHIFT + code:21", "Expand window down", 0, 50)
+resize("window.expand-left-fine", "SUPER + ALT + code:20", "Expand window left a little", -10, 0)
+resize("window.shrink-left-fine", "SUPER + ALT + code:21", "Shrink window left a little", 10, 0)
+resize("window.shrink-up-fine", "SUPER + ALT + SHIFT + code:20", "Shrink window up a little", 0, -10)
+resize("window.expand-down-fine", "SUPER + ALT + SHIFT + code:21", "Expand window down a little", 0, 10)
+
+-- -- Scroll through existing workspaces with SUPER + scroll
+-- hl.bind("SUPER + mouse_down", dsp.focus({ workspace = "e+1" }), { description = "Scroll active workspace forward" })
+-- hl.bind("SUPER + mouse_up", dsp.focus({ workspace = "e-1" }), { description = "Scroll active workspace backward" })
+
+hl.bind("SUPER + mouse:272", dsp.window.drag(), { id = "window.drag-move", mouse = true, description = "Move window", demo = "drag-move" }) -- lmb
+hl.bind("SUPER + mouse:273", dsp.window.resize(), { id = "window.drag-resize", mouse = true, description = "Resize window", demo = "drag-resize" }) -- rmb
+
+smoothie_bind_group("Workspaces")
+hl.bind("SUPER + ESCAPE", dsp.exec_cmd("smoothie-shell toggle overview"), { id = "workspace.overview", description = "Workspace overview", demo = "overview" })
+
+smoothie_bind_group("Groups")
+hl.bind("SUPER + G", dsp.group.toggle(), { id = "group.toggle", description = "Toggle window grouping", demo = "group" })
+hl.bind("SUPER + ALT + G", dsp.window.move({ out_of_group = true }), { id = "group.move-out", description = "Move active window out of group", demo = "group-out" })
+
+for _, d in ipairs(directions) do
+    hl.bind("SUPER + ALT + " .. d.arrow, dsp.window.move({ into_group = d.dir }),
+        { id = "group.move-into/" .. d.dir, description = "Move window into group " .. d.dir, demo = "group-into" })
+end
+
+hl.bind("SUPER + ALT + TAB", dsp.group.next(), { id = "group.next-window", description = "Next window in group", demo = "group-next" })
+hl.bind("SUPER + ALT + SHIFT + TAB", dsp.group.prev(), { id = "group.previous-window", description = "Previous window in group", demo = "group-previous" })
+
+for i = 1, 5 do
+    hl.bind("SUPER + ALT + " .. i, dsp.group.active({ index = i }),
+        { id = "group.pick/" .. i, description = "Switch to group window " .. i, demo = "group-pick" })
+end

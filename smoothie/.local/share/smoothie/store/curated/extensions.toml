@@ -1,0 +1,13 @@
+[[app]]
+app = "smoothie-ext-claude"
+package = "smoothie-ext-claude"
+name = "Claude"
+summary = "Your Claude Code sessions in the bar"
+description = [
+    "Shows your Claude Code sessions in the bar, and in a panel what each one is doing: working, asking you something, or finished.",
+    "• See each session's current step while it works\n• A card comes up when a session asks for permission or a question\n• Jump straight to a session's window, in VS Code or a terminal\n• Sessions in VS Code Remote-SSH windows are listed too",
+    "While a session on this computer works, the laptop stays awake. Turn on the lid toggle and it stays awake with the lid shut, until you next open it.",
+]
+developer = "Smoothie"
+homepage = "https://raokz.github.io/smoothie"
+keywords = ["claude", "claude code", "ai", "agent", "sessions", "extension"]

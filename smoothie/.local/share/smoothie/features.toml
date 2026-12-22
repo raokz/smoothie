@@ -1,0 +1,169 @@
+# The Smoothie features: what belongs to each. Read by smoothie-core, setup.sh and hypr/autostart.lua (the clipboard wipe).
+# A machine's switched-off features: ~/.config/smoothie/settings.toml, [features] off.
+
+[[feature]]
+id = "dictation"
+name = "Dictation"
+glyph = "transcript"
+slice = "app-smoothie\\x2ddictation.slice"
+weight = 1000
+units = ["smoothie-dictate.service", "smoothie-dictate-install.service"]
+system_units = []
+start = []
+core_modules = ["dictate"]
+requires = ["microphone"]
+switch = true
+
+[[feature]]
+id = "devices"
+name = "Devices"
+glyph = "phones"
+page = "phones"
+slice = "app-smoothie\\x2ddevices.slice"
+weight = 100
+units = ["smoothie-link.service"]
+system_units = ["smoothie-link-group@*.service", "smoothie-link-setup@*.service"]
+start = []
+core_modules = []
+requires = []
+switch = true
+
+[[feature]]
+id = "inbox"
+name = "Inbox"
+glyph = "inbox"
+slice = "app-smoothie\\x2dinbox.slice"
+weight = 100
+units = ["smoothie-inbox@*.service"]
+system_units = []
+start = []
+core_modules = []
+requires = []
+switch = true
+children = "instances"
+
+[[feature]]
+id = "camera"
+name = "Camera"
+glyph = "camera"
+page = "camera"
+weight = 100
+units = []
+system_units = ["smoothie-camera.service"]
+start = []
+core_modules = []
+requires = []
+switch = false
+
+[[feature]]
+id = "microphone"
+name = "Microphone"
+glyph = "mic"
+slice = "app-smoothie\\x2dmicrophone.slice"
+weight = 100
+units = ["smoothie-microphone.service"]
+system_units = []
+start = []
+core_modules = []
+requires = []
+switch = true
+
+[[feature]]
+id = "sounds"
+name = "Sound effects"
+glyph = "sound"
+slice = "app-smoothie\\x2dsounds.slice"
+weight = 100
+units = ["smoothie-sound-chain@*.service"]
+system_units = []
+start = []
+core_modules = []
+requires = []
+switch = true
+
+[[feature]]
+id = "vpn"
+name = "VPN"
+glyph = "locked"
+slice = "app-smoothie\\x2dvpn.slice"
+weight = 100
+units = []
+system_units = ["smoothie-vpn-killswitch@*.service"]
+start = []
+core_modules = []
+requires = []
+switch = true
+
+[[feature]]
+id = "power"
+name = "Power"
+glyph = "bolt"
+slice = "app-smoothie\\x2dpower.slice"
+weight = 100
+units = []
+system_units = []
+start = []
+core_modules = []
+requires = []
+switch = false
+
+[[feature]]
+id = "nightlight"
+name = "Night light"
+glyph = "moon"
+slice = "app-smoothie\\x2dnightlight.slice"
+weight = 100
+units = ["smoothie-nightlight.service"]
+system_units = []
+start = []
+core_modules = []
+requires = []
+switch = true
+
+[[feature]]
+id = "clipboard"
+name = "Clipboard history"
+glyph = "clipboard"
+slice = "app-smoothie\\x2dclipboard.slice"
+weight = 100
+units = ["smoothie-clipboard.service"]
+system_units = []
+start = []
+core_modules = []
+requires = []
+switch = true
+
+[[feature]]
+id = "focus"
+name = "Focus boost"
+glyph = "cpu"
+units = []
+system_units = []
+start = []
+core_modules = ["focus"]
+requires = []
+switch = true
+
+[[feature]]
+id = "laptop"
+name = "Laptop support"
+glyph = "laptop"
+slice = "app-smoothie\\x2dlaptop.slice"
+weight = 100
+units = ["smoothie-fn-keys.service", "smoothie-kbd-backlight-hotkey.service", "smoothie-caret.service"]
+system_units = ["smoothie-galaxybook.service"]
+start = []
+core_modules = []
+requires = []
+switch = false
+
+[[feature]]
+id = "depth"
+name = "Depth effects"
+glyph = "image"
+units = []
+system_units = []
+start = []
+core_modules = ["depth"]
+requires = []
+switch = true

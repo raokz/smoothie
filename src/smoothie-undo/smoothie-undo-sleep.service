@@ -1,0 +1,15 @@
+[Unit]
+Description=Give back the boot tries a resume from hibernation took
+Before=sleep.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/smoothie-undo/smoothie-undo sleep-before
+ExecStop=/usr/lib/smoothie-undo/smoothie-undo sleep-after
+# it unmounts and mounts the boot partition for the whole system, so it stays in the system's own mounts
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=hibernate.target hybrid-sleep.target suspend-then-hibernate.target

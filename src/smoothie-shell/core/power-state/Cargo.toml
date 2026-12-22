@@ -1,0 +1,12 @@
+[package]
+name = "smoothie-power-state"
+description = "What the machine's power supplies and lid say, read the same way by every part of Smoothie"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-ext.workspace = true
+
+[lints]
+workspace = true

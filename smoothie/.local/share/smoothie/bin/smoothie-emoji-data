@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""smoothie-emoji-data: the emoji picker's data files, rebuilt by hand (smoothie-emoji passes these on).
+
+  smoothie-emoji-data --build-data path/to/openmoji.csv   rebuild data/emoji.tsv
+  smoothie-emoji-data --update-kitchen                    fetch the Emoji Kitchen mashup list
+
+emoji.tsv is every emoji of the listed groups from OpenMoji's csv (Unicode CLDR names and tags;
+OpenMoji's repository, data/openmoji.csv). The shell's core trims the list to what the system's
+emoji font draws when it loads it. One line per emoji: emoji, group, subgroups, name, tags,
+its five skin tones.
+
+The Emoji Kitchen list (Gboard's emoji mashups) comes from the community-kept metadata behind
+emojikitchen.dev (~100 MB of JSON; Google publishes no index). Kept per emoji: its partners and
+their image paths (~6 MB), one line each, "emoji TAB partner=path partner=path ...", without
+U+FE0F. The picker downloads the images themselves from Google's gstatic CDN as they're seen.
+"""
+
+import csv
+import json
+import os
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+# share/smoothie/data, a link into the checkout (smoothie/.local/share/smoothie/data) under a dev prefix
+DATA = Path(os.environ.get("SMOOTHIE_PREFIX") or "/usr") / "share/smoothie/data/emoji.tsv"
+GROUPS = {"smileys-emotion", "people-body", "animals-nature", "food-drink", "travel-places",
+          "activities", "objects", "symbols", "flags"}
+KITCHEN_SRC = "https://raw.githubusercontent.com/xsalazar/emoji-kitchen-backend/main/app/metadata.json"
+KITCHEN_LIST = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "smoothie/emoji-kitchen-v2.tsv"
+
+
+def build_data(csv_path: str) -> None:
+    with open(csv_path, encoding="utf-8") as f:
+        rows = sorted(csv.DictReader(f), key=lambda r: int(r["order"] or 1e9))
+    tones: dict[str, list[str]] = {}
+    for r in rows:  # one uniform tone per variant; skip mixed ones like "1,3"
+        if r["skintone"] in "12345" and r["skintone"] and r["skintone_base_hexcode"]:
+            tones.setdefault(r["skintone_base_hexcode"], [""] * 5)[int(r["skintone"]) - 1] = r["emoji"]
+
+    lines = []
+    for r in rows:
+        if r["group"] not in GROUPS or r["skintone"] or not r["emoji"]:
+            continue
+        t = tones.get(r["hexcode"], [])
+        t = " ".join(t) if len(t) == 5 and all(t) else ""
+        tags = ", ".join(dict.fromkeys(x.strip() for x in (r["tags"] + "," + r["openmoji_tags"]).split(",") if x.strip()))
+        fields = [r["emoji"], r["group"], r["subgroups"], r["annotation"], tags, t]
+        lines.append("\t".join(f.replace("\t", " ") for f in fields))
+    DATA.parent.mkdir(parents=True, exist_ok=True)
+    DATA.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"{DATA}: {len(lines)} emoji")
+
+
+def update_kitchen() -> None:
+    KITCHEN_LIST.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryFile() as raw:
+        with urllib.request.urlopen(KITCHEN_SRC, timeout=60) as r:
+            while chunk := r.read(1 << 20):
+                raw.write(chunk)
+        raw.seek(0)
+        meta = json.load(raw)
+    pairs = {}
+    for entry in meta["data"].values():
+        for combos in entry["combinations"].values():
+            for c in combos:
+                if not c.get("isLatest", True):
+                    continue
+                path = c["gStaticUrl"].split("/emojikitchen/", 1)[1].removesuffix(".png")
+                a, b = (c["leftEmoji"].replace("\ufe0f", ""), c["rightEmoji"].replace("\ufe0f", ""))
+                pairs[(a, b) if a <= b else (b, a)] = path
+    partners: dict[str, list[str]] = {}
+    for (a, b), path in pairs.items():
+        partners.setdefault(a, []).append(f"{b}={path}")
+        if a != b:
+            partners.setdefault(b, []).append(f"{a}={path}")
+    tmp = KITCHEN_LIST.with_suffix(".tmp")
+    tmp.write_text("".join(f"{e}\t{' '.join(v)}\n" for e, v in partners.items()), encoding="utf-8")
+    tmp.replace(KITCHEN_LIST)  # (a rename: the picker's folder watch picks it up)
+    print(f"{KITCHEN_LIST}: {len(pairs)} mashups of {len(partners)} emoji")
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args == ["--update-kitchen"]:
+        update_kitchen()
+    elif len(args) == 2 and args[0] == "--build-data":
+        build_data(args[1])
+    else:
+        print(__doc__.split("\n\n")[1], file=sys.stderr)
+        sys.exit(2)

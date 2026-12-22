@@ -1,0 +1,11 @@
+[Unit]
+Description=Calculator: build its engine plugin for the libqalculate and jkqtplotter pacman just installed
+# Started by smoothie-calculator-rebuild.path, not at login
+
+[Service]
+Type=oneshot
+Slice=background.slice
+# builds into the prefix these units were rendered for
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+ExecStart=@SMOOTHIE_PREFIX@/lib/smoothie/libexec/smoothie-calculator-rebuild
+TimeoutStartSec=30min

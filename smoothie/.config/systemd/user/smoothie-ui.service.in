@@ -1,0 +1,24 @@
+# smoothie-shell's ui (src/smoothie-shell/ui): the bar and every panel, drawn from what smoothie-core
+# publishes. Restarted if it crashes; core keeps the state, so a restart loses no more
+# than a panel that was open.
+[Unit]
+Description=smoothie-shell: the bar and the panels (smoothie-ui)
+Wants=smoothie-core.service
+After=graphical-session.target smoothie-core.service
+ConditionEnvironment=WAYLAND_DISPLAY
+PartOf=graphical-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+Type=simple
+Environment=GLIBC_TUNABLES=glibc.malloc.arena_max=4
+ExecStart=@SMOOTHIE_PREFIX@/bin/smoothie-ui --profile live
+Restart=on-failure
+RestartSec=1
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=graphical-session.target

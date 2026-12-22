@@ -1,0 +1,199 @@
+/* Reddit in the scheme's colors, whatever the site's own light or dark setting. smoothie-theme fills this
+ * in and joins it with the other sites that are switched on ([browser] sites and
+ * [browser.site] in ~/.config/smoothie/settings.toml) into ~/.config/smoothie/theme/browser-sites.css,
+ * which the browser's startup hook loads (~/.local/share/smoothie/browser/startup.sys.mjs). A sheet loaded
+ * that way only beats the page's own rules where it says !important, so every line here does.
+ *
+ * The file name is the site's name in Settings. The scheme is filled in once, in the first
+ * block (the in-between colors, fg_2 to bg_deepest, are mixed by smoothie-theme); a slot the site
+ * reads as bare "hue saturation lightness" numbers takes a placeholder of its own.
+ *
+ * Which of the site's colors is which comes from catppuccin/userstyles (styles/reddit),
+ * Copyright (c) 2021 Catppuccin, MIT: LICENSE.catppuccin beside this file. */
+
+@-moz-document domain("reddit.com") {
+  :root {
+    --smoothie-bg: {{bg}};
+    --smoothie-bg-alt: {{bg_alt}};
+    --smoothie-surface: {{surface}};
+    --smoothie-overlay: {{overlay}};
+    --smoothie-fg: {{fg}};
+    --smoothie-accent: {{accent}};
+    --smoothie-accent-alt: {{accent_alt}};
+    --smoothie-accent-dim: {{accent_dim}};
+    --smoothie-red: {{red}};
+    --smoothie-yellow: {{yellow}};
+    --smoothie-green: {{green}};
+    --smoothie-fg-2: {{fg_2}};
+    --smoothie-fg-3: {{fg_3}};
+    --smoothie-fg-4: {{fg_4}};
+    --smoothie-bg-deep: {{bg_deep}};
+    --smoothie-bg-deepest: {{bg_deepest}};
+  }
+
+  :root,
+  .theme-rpl,
+  .theme-beta,
+  .theme-light,
+  .theme-dark {
+    color-scheme: dark !important;
+    --color-pizzaRed: var(--smoothie-red) !important;
+    --color-global-brand-orangered: var(--smoothie-accent) !important;
+    --color-global-focus: var(--smoothie-surface) !important;
+    --color-interactive-content-disabled: var(--smoothie-fg-3) !important;
+    --color-interactive-background-disabled: color-mix(in srgb, var(--smoothie-overlay) 70%, transparent) !important;
+    --color-interactive-pressed: var(--smoothie-overlay) !important;
+    --color-neutral-content: var(--smoothie-fg) !important;
+    --color-neutral-content-disabled: var(--smoothie-fg-3) !important;
+    --color-neutral-content-weak: var(--smoothie-fg-3) !important;
+    --color-neutral-content-strong: var(--smoothie-fg) !important;
+    --color-global-white: var(--smoothie-bg-deepest) !important;
+    --color-neutral-background: var(--smoothie-bg) !important;
+    --color-neutral-background-selected: var(--smoothie-bg-alt) !important;
+    --color-neutral-background-weak: var(--smoothie-bg-deep) !important;
+    --color-neutral-background-medium: var(--smoothie-bg) !important;
+    --color-neutral-background-strong: var(--smoothie-bg-deepest) !important;
+    --color-neutral-background-hover: var(--smoothie-bg-alt) !important;
+    --color-neutral-border: var(--smoothie-bg-alt) !important;
+    --color-neutral-border-medium: var(--smoothie-bg-alt) !important;
+    --color-neutral-border-weak: var(--smoothie-bg-alt) !important;
+    --color-neutral-border-strong: var(--smoothie-overlay) !important;
+    --color-primary: var(--smoothie-accent) !important;
+    --color-primary-hover: color-mix(in srgb, var(--smoothie-accent) 80%, white) !important;
+    --color-primary-visited: var(--smoothie-accent-alt) !important;
+    --color-primary-background: var(--smoothie-accent) !important;
+    --color-primary-background-hover: color-mix(in srgb, var(--smoothie-accent) 90%, black) !important;
+    --color-primary-background-selected: color-mix(in srgb, var(--smoothie-accent) 90%, black) !important;
+    --color-primary-onBackground: var(--smoothie-bg) !important;
+    --color-primary-onBackground-selected: var(--smoothie-bg-deepest) !important;
+    --color-secondary: var(--smoothie-fg-3) !important;
+    --color-secondary-hover: var(--smoothie-fg-2) !important;
+    --color-secondary-weak: var(--smoothie-fg-3) !important;
+    --color-secondary-onBackground: var(--smoothie-fg) !important;
+    --color-secondary-background: var(--smoothie-bg-deep) !important;
+    --color-secondary-background-hover: var(--smoothie-surface) !important;
+    --color-secondary-background-selected: var(--smoothie-surface) !important;
+    --color-secondary-plain: var(--smoothie-fg-3) !important;
+    --color-secondary-plain-hover: var(--smoothie-fg-2) !important;
+    --color-secondary-plain-weak: var(--smoothie-fg-3) !important;
+    --color-danger-background: var(--smoothie-red) !important;
+    --color-danger-background-disabled: color-mix(in srgb, var(--smoothie-red) 20%, transparent) !important;
+    --color-danger-background-hover: color-mix(in srgb, var(--smoothie-red) 98%, transparent) !important;
+    --color-danger-onBackground: var(--smoothie-fg) !important;
+    --color-danger-content: var(--smoothie-red) !important;
+    --color-danger-content-default: var(--smoothie-bg-deepest) !important;
+    --color-danger-content-hover: color-mix(in srgb, var(--smoothie-red) 96%, black) !important;
+    --color-success-content: var(--smoothie-green) !important;
+    --color-success-hover: color-mix(in srgb, var(--smoothie-green) 96%, black) !important;
+    --color-success-onBackground: var(--smoothie-bg-deepest) !important;
+    --color-success-background: var(--smoothie-green) !important;
+    --color-success-background-hover: color-mix(in srgb, var(--smoothie-green) 96%, black) !important;
+    --color-warning-content: var(--smoothie-yellow) !important;
+    --color-warning-content-hover: color-mix(in srgb, var(--smoothie-yellow) 96%, black) !important;
+    --color-warning-onBackground: var(--smoothie-bg) !important;
+    --color-warning-background: var(--smoothie-yellow) !important;
+    --color-warning-background-hover: color-mix(in srgb, var(--smoothie-yellow) 96%, black) !important;
+    --color-upvote-content: var(--smoothie-accent) !important;
+    --color-upvote-disabled: var(--smoothie-fg-3) !important;
+    --color-upvote-onBackground: var(--smoothie-fg) !important;
+    --color-upvote-background: var(--smoothie-bg) !important;
+    --color-upvote-background-hover: color-mix(in srgb, var(--smoothie-accent) 90%, black) !important;
+    --color-upvote-background-disabled: var(--smoothie-bg) !important;
+    --color-downvote-content: var(--smoothie-fg) !important;
+    --color-downvote-content-weak: var(--smoothie-fg) !important;
+    --color-downvote-disabled: var(--smoothie-fg-3) !important;
+    --color-downvote-onBackground: var(--smoothie-fg) !important;
+    --color-downvote-background: var(--smoothie-bg) !important;
+    --color-downvote-background-hover: color-mix(in srgb, var(--smoothie-accent-dim) 90%, black) !important;
+    --color-downvote-background-disabled: var(--smoothie-bg-deep) !important;
+    --color-tone-1: var(--smoothie-fg) !important;
+    --color-tone-2: var(--smoothie-fg-3) !important;
+    --color-tone-3: var(--smoothie-fg-4) !important;
+    --color-tone-4: var(--smoothie-bg-alt) !important;
+    --color-tone-5: var(--smoothie-surface) !important;
+    --color-tone-6: var(--smoothie-overlay) !important;
+    --color-tone-7: var(--smoothie-bg) !important;
+    --color-avatar-gradient: var(--smoothie-accent) !important;
+    --color-transparent-background-hover: color-mix(in srgb, var(--smoothie-bg-alt) 30%, transparent) !important;
+    --color-opacity-50: color-mix(in srgb, var(--smoothie-bg) 50%, transparent) !important;
+    --color-online: var(--smoothie-accent) !important;
+    --color-favorite: var(--smoothie-accent) !important;
+    --color-brand-background: var(--smoothie-accent) !important;
+    --color-brand-background-hover: color-mix(in srgb, var(--smoothie-accent) 90%, black) !important;
+    --color-brand-onBackground: var(--smoothie-bg-deepest) !important;
+    --color-global-orangered: var(--smoothie-accent) !important;
+    --color-action-upvote: var(--smoothie-accent) !important;
+    --color-action-downvote: var(--smoothie-accent-dim) !important;
+    --color-banner-error-text: var(--smoothie-bg) !important;
+    --shreddit-color-wordmark: var(--smoothie-accent) !important;
+  }
+  :root ::selection,
+  .theme-rpl ::selection,
+  .theme-beta ::selection,
+  .theme-light ::selection,
+  .theme-dark ::selection {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 30%, transparent) !important;
+  }
+  :root input::placeholder,
+  .theme-rpl input::placeholder,
+  .theme-beta input::placeholder,
+  .theme-light input::placeholder,
+  .theme-dark input::placeholder,
+  :root textarea::placeholder,
+  .theme-rpl textarea::placeholder,
+  .theme-beta textarea::placeholder,
+  .theme-light textarea::placeholder,
+  .theme-dark textarea::placeholder {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root #reddit-logo circle[fill="#FF4500"],
+  .theme-rpl #reddit-logo circle[fill="#FF4500"],
+  .theme-beta #reddit-logo circle[fill="#FF4500"],
+  .theme-light #reddit-logo circle[fill="#FF4500"],
+  .theme-dark #reddit-logo circle[fill="#FF4500"] {
+    fill: var(--smoothie-accent) !important;
+  }
+  :root #reddit-logo path[fill="#FFF"],
+  .theme-rpl #reddit-logo path[fill="#FFF"],
+  .theme-beta #reddit-logo path[fill="#FFF"],
+  .theme-light #reddit-logo path[fill="#FFF"],
+  .theme-dark #reddit-logo path[fill="#FFF"] {
+    fill: var(--smoothie-bg-deepest) !important;
+  }
+  :root shreddit-gallery-carousel .text-primary-onBackground,
+  .theme-rpl shreddit-gallery-carousel .text-primary-onBackground,
+  .theme-beta shreddit-gallery-carousel .text-primary-onBackground,
+  .theme-light shreddit-gallery-carousel .text-primary-onBackground,
+  .theme-dark shreddit-gallery-carousel .text-primary-onBackground {
+    color: var(--smoothie-fg) !important;
+  }
+  :root shreddit-gallery-carousel .text-coolgray-350,
+  .theme-rpl shreddit-gallery-carousel .text-coolgray-350,
+  .theme-beta shreddit-gallery-carousel .text-coolgray-350,
+  .theme-light shreddit-gallery-carousel .text-coolgray-350,
+  .theme-dark shreddit-gallery-carousel .text-coolgray-350 {
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root #pdp-credit-bar,
+  .theme-rpl #pdp-credit-bar,
+  .theme-beta #pdp-credit-bar,
+  .theme-light #pdp-credit-bar,
+  .theme-dark #pdp-credit-bar {
+    --color-neutral-background: var(--smoothie-bg) !important;
+    --color-neutral-content: var(--smoothie-fg) !important;
+    --color-neutral-content-weak: var(--smoothie-fg-3) !important;
+    --color-primary-hover: color-mix(in srgb, var(--smoothie-accent) 80%, white) !important;
+  }
+  :root reddit-header-large reddit-search-large::before,
+  .theme-rpl reddit-header-large reddit-search-large::before,
+  .theme-beta reddit-header-large reddit-search-large::before,
+  .theme-light reddit-header-large reddit-search-large::before,
+  .theme-dark reddit-header-large reddit-search-large::before,
+  :root reddit-header-large reddit-search-large::after,
+  .theme-rpl reddit-header-large reddit-search-large::after,
+  .theme-beta reddit-header-large reddit-search-large::after,
+  .theme-light reddit-header-large reddit-search-large::after,
+  .theme-dark reddit-header-large reddit-search-large::after {
+    background: linear-gradient(var(--smoothie-bg), var(--smoothie-bg)) padding-box, linear-gradient(90deg, var(--smoothie-accent), var(--smoothie-accent)) border-box !important;
+  }
+}

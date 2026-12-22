@@ -1,0 +1,16 @@
+name = "ASUS TUF Gaming A15 FA506NCG backlight"
+why = """
+The FA506NCG's panel hangs off the AMD graphics, but its firmware says the NVIDIA embedded
+controller drives the backlight, so the kernel registers only nvidia_wmi_ec_backlight and the
+brightness keys and slider change nothing. acpi_backlight=native makes the kernel use the AMD
+driver's own backlight. Other TUF models, the FA507XV among them, do work through the embedded
+controller and must not get this.
+"""
+links = ["https://wiki.archlinux.org/title/Backlight#Kernel_command-line_options",
+         "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/acpi/video_detect.c"]
+
+[[when]]
+dmi = { sys_vendor = ["ASUSTeK COMPUTER INC."], board_name = ["FA506NCG"] }
+
+[[when]]
+dmi = { sys_vendor = ["ASUSTeK COMPUTER INC."], product_name = ["*FA506NCG*"] }

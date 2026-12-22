@@ -1,0 +1,18 @@
+[Unit]
+Description=Night light: fades the screen warmer on a schedule (src/smoothie-nightlight)
+# graphical-session.target, not -pre: only then has uwsm exported WAYLAND_DISPLAY and
+# HYPRLAND_INSTANCE_SIGNATURE
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+Slice=app-smoothie\x2dnightlight.slice
+Type=simple
+ExecStart=@SMOOTHIE_PREFIX@/bin/smoothie-nightlight --daemon
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

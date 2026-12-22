@@ -1,0 +1,23 @@
+[Unit]
+Description=smoothie-link: the short-lived Wi-Fi network that installs the app on %i's new phone or tablet
+Documentation=file:///usr/lib/smoothie/root/hotspot
+After=network.target iwd.service nftables.service
+# one access point slot on the card: setup takes it from the direct group (smoothie-link brings the
+# group back once setup ends) and from the hotspot, and starts once they have cleaned up ap0
+Conflicts=smoothie-link-group@%i.service smoothie-hotspot@%i.service
+After=smoothie-link-group@%i.service smoothie-hotspot@%i.service
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/smoothie/root/hotspot setup %i
+ExecStopPost=/usr/lib/smoothie/root/hotspot clean setup %i
+# 3: turned away (no Wi-Fi adapter, ap0 in use), the reason left in its state.json
+SuccessExitStatus=3
+KillMode=mixed
+TimeoutStopSec=10
+# the helper stops itself after 630 s; this is for a helper that hangs
+RuntimeMaxSec=11min
+ProtectSystem=strict
+ReadWritePaths=/run
+ProtectHome=read-only
+PrivateTmp=yes

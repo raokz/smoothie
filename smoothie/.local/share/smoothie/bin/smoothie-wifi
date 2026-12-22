@@ -1,0 +1,4 @@
+#!/bin/sh
+# Wi-Fi panel (the bar's Wi-Fi click), in smoothie-shell
+#   smoothie-wifi [other|saved|details|hotspot]   toggle it, opening on that page
+exec "$(dirname "$(readlink -f "$0")")/smoothie-shell" toggle wifi "$@"

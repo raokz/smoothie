@@ -1,0 +1,14 @@
+[Unit]
+Description=Smoothie VM test: say on the serial line whether the installer came up
+ConditionPathExists=!/etc/initrd-release
+After=multi-user.target
+
+[Service]
+Type=exec
+ImportCredential=smoothie-vmtest.*
+ExecStart=/usr/bin/bash -c 'if bash "$$1" gui; then echo "smoothie-vmtest: front end up"; else echo "smoothie-vmtest: front end down"; fi' front-end %d/smoothie-vmtest.front-end
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/ttyS0
+TTYReset=no
+TTYVHangup=no

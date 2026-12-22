@@ -1,0 +1,21 @@
+[Unit]
+Description=smoothie secureboot: Secure Boot's state for anyone, turning it on as polkit allows
+Documentation=file:///usr/lib/smoothie/root/secureboot
+
+[Socket]
+ListenStream=/run/smoothie/secureboot.sock
+# anyone reads the state; /usr/lib/smoothie/root/secureboot asks polkit about the caller of each enroll
+SocketMode=0666
+DirectoryMode=0755
+Accept=yes
+# Twenty requests in any 10 s: the Welcome and Settings read the state when they start
+# following it and after turning it on, so a person never meets it, while a runaway client
+# can't keep root busy. Four at once, as smoothie-firewall.socket has, so reads still answer while
+# an enroll waits on a password. smoothie-core's secureboot module waits a read out past this
+# interval (READ_WITHIN in util/root_socket.rs, the same as smoothie-firewall.socket's).
+PollLimitIntervalSec=10s
+PollLimitBurst=20
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

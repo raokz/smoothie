@@ -1,0 +1,11 @@
+Smoothie
+Copyright (C) 2026 raokz
+
+Smoothie is free software under the GNU General Public License, version 3 (see LICENSE).
+
+It is a modified version of Mars 1.0 Beta (https://github.com/marsian83/mars), by marsian83 and
+its contributors, published under the same license. The parts that come from Mars remain
+copyright of their authors. Changed since 2026-12-22: the name, the identifiers and the
+addresses were moved to Smoothie; later changes are in this repository's history.
+
+Third-party parts keep their own licenses, beside their files.

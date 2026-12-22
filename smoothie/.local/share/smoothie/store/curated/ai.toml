@@ -1,0 +1,576 @@
+[[app]]
+app = "herdr-app"
+package = "herdr-app-bin"
+name = "Herdr"
+summary = "Desktop workspace for terminals and coding agents"
+description = [
+    "Herdr is a desktop app for terminals and coding agents. You keep work in spaces, one per repository, and a tab for each task. Each agent reports whether it is working, done or waiting on you, so you can see which one needs you without checking them all.",
+    "Your terminals run in a small background server, herdr-core, not in the window. Close the app, update it or let it crash, and everything is still running when you open it again.",
+    "• Add other machines over SSH and see their agents in the same sidebar\n• Works with Claude Code, Codex, Cursor and other terminal agents\n• Agents can start and steer other agents from the command line\n• Change the layout and features by asking an agent, or install shared layouts and mods",
+    "Needs a working Vulkan driver.",
+]
+developer = "Herdr"
+licence = "Apache-2.0"
+homepage = "https://herdr.dev"
+categories = ["Development", "TerminalEmulator"]
+keywords = ["agents", "terminal", "ai", "coding", "claude", "codex", "ssh"]
+icon = "https://raw.githubusercontent.com/herdrdev/herdr-app/master/assets/icons/herdr-ui-icon-clean.png"
+
+[[app]]
+app = "stably-orca"
+package = "stably-orca-bin"
+name = "Orca"
+summary = "Agent IDE for running many coding agents in parallel"
+description = [
+    "Orca is an IDE built around running coding agents side by side. Each task gets its own worktree, so several agents can work on one repository without touching each other's files, and you review what they changed before it lands.",
+    "It runs the agents you already use, such as Claude Code or Codex, with your own subscription. Any agent that runs in a terminal works in Orca.",
+    "• Run an agent as a chat or as the plain command-line tool, and move between the two\n• Split agents, terminals, browsers and diffs into panes\n• Review diffs and leave notes on exact lines, then send them back to the agent\n• Draft commit messages and pull requests from the diff\n• See GitHub and Linear tasks and start a workspace for each\n• Work on remote machines over SSH",
+]
+developer = "Stably AI"
+licence = "MIT"
+homepage = "https://onorca.dev"
+categories = ["Development", "IDE"]
+keywords = ["agents", "ide", "ai", "coding", "worktree", "claude", "codex", "git"]
+icon = "https://raw.githubusercontent.com/stablyai/orca/main/resources/build/icon.png"
+screenshots = [
+    "https://raw.githubusercontent.com/stablyai/orca/main/docs/assets/readme-hero.jpg",
+    "https://raw.githubusercontent.com/stablyai/orca/main/docs/assets/readme-features/parallel-worktrees.poster.jpg",
+    "https://raw.githubusercontent.com/stablyai/orca/main/docs/assets/readme-features/git-integration.poster.jpg",
+]
+
+[[app]]
+app = "t3code"
+package = "t3code-bin"
+name = "T3 Code"
+summary = "One interface for the coding agents on your computer"
+description = [
+    "T3 Code runs the coding agents on your machine and gives them one interface. It works with Claude Code, Codex, OpenCode and any agent that speaks the Agent Client Protocol: if an agent is set up on your computer, T3 Code can control it.",
+    "It does not resell tokens. It drives the agents you are already signed in to.",
+    "• Switch models in the middle of a thread\n• Give each thread its own git worktree, review the diff, then commit, push and open a pull request\n• Run agents on another machine over your network or Tailscale\n• Use the same threads from the web or the phone app",
+]
+developer = "T3 Tools"
+licence = "MIT"
+homepage = "https://t3.codes"
+categories = ["Development"]
+keywords = ["agents", "ai", "coding", "claude", "codex", "opencode", "git"]
+icon = "https://raw.githubusercontent.com/pingdotgg/t3code/main/assets/prod/t3-black-web-icon-512x512.png"
+
+[[app]]
+app = "devin-desktop"
+package = "devin-desktop"
+name = "Devin Desktop"
+summary = "Command centre for coding agents, local or in the cloud"
+description = [
+    "Devin Desktop is a code editor and agent manager from Cognition. You decide what to build, then agents write the code, handle edge cases and test it, while you follow the sessions from one place.",
+    "• Run many agent sessions at once, local or in the cloud, and see which are working, waiting on CI or ready to review\n• Pick from several AI models, or bring other agents through the Agent Client Protocol\n• Review and ship the changes from the same window",
+    "A Devin account is needed for the agents.",
+]
+developer = "Cognition"
+licence = "LicenseRef-proprietary"
+homepage = "https://devin.ai/desktop"
+categories = ["Development", "IDE", "TextEditor"]
+keywords = ["agents", "ai", "coding", "ide", "editor", "devin", "windsurf"]
+icon = "https://avatars.githubusercontent.com/u/163493330?s=512&v=4"
+
+[[app]]
+app = "github-copilot-app"
+package = "github-copilot-app-bin"
+name = "GitHub Copilot"
+summary = "Desktop app for running Copilot agents on your repositories"
+description = [
+    "The GitHub Copilot app is a desktop app for finding, starting, steering and landing software work across your GitHub repositories. Instead of switching between terminals, editors and browser tabs, you follow the agents from one place.",
+    "• Each local session runs in its own git worktree, so agents don't collide\n• Cloud sessions keep working in GitHub-hosted environments\n• My Work gathers your sessions, issues and pull requests\n• Automations run repeatable prompts on a schedule or in the background\n• Agent Merge carries a pull request through review, checks and merge",
+    "Needs a GitHub Copilot plan (the free plan works), or your own model provider key.",
+]
+developer = "GitHub"
+licence = "LicenseRef-proprietary"
+homepage = "https://github.com/github/app"
+categories = ["Development"]
+keywords = ["agents", "ai", "coding", "github", "copilot", "git", "pull request"]
+icon = "https://avatars.githubusercontent.com/u/9919?s=512&v=4"
+screenshots = [
+    "https://raw.githubusercontent.com/github/app/main/docs/readme-github-app.png",
+]
+
+[[app]]
+app = "goose-desktop"
+package = "goose-desktop-bin"
+name = "Goose"
+summary = "Open source AI agent for coding, research and automation"
+description = [
+    "Goose is a general-purpose AI agent for coding, research, writing, automation and data analysis. The desktop app gives it a window: describe a task, and it plans the steps, runs tools and edits files while you watch.",
+    "• Connect to over 85 model providers, or run supported local models without a separate server\n• Add tools and data through the Model Context Protocol\n• Also ships the command-line version as goose",
+    "Goose is part of the Agentic AI Foundation at the Linux Foundation.",
+]
+developer = "Agentic AI Foundation"
+licence = "Apache-2.0"
+homepage = "https://goose-docs.ai"
+categories = ["Development", "Utility"]
+keywords = ["agent", "ai", "mcp", "llm", "coding", "automation"]
+icon = "https://raw.githubusercontent.com/aaif-goose/goose/main/ui/desktop/src/images/icon-512.png"
+
+[[app]]
+app = "antigravity-ide"
+package = "antigravity-ide"
+name = "Antigravity IDE"
+summary = "Google's code editor with agents built in"
+description = [
+    "Antigravity IDE is Google's standalone desktop code editor for working with AI agents. You describe the task, agents write and change code across your project, and you review what they did in the editor.",
+    "• Agent panels beside your files\n• Several agents working in parallel\n• Review what the agents changed before you accept it",
+]
+developer = "Google"
+licence = "LicenseRef-proprietary"
+homepage = "https://antigravity.google"
+categories = ["Development", "IDE", "TextEditor"]
+keywords = ["code", "editor", "ai", "agent", "ide", "google"]
+icon = "https://antigravity.google/assets/image/antigravity-logo.png"
+
+[[app]]
+app = "antigravity"
+package = "antigravity"
+name = "Antigravity"
+summary = "Google's app for running AI agents in parallel"
+description = [
+    "The Antigravity App is Google's desktop app for working with AI agents. Instead of editing code in a window, you launch agents, watch their progress and steer them from one place.",
+    "• Several agents working in parallel across separate projects\n• Subagents created as a task needs them\n• Scheduled tasks that run on a cron schedule\n• Projects that group conversations across folders\n• Skills, MCP servers and hooks to customise agent behaviour\n• Voice input for prompts",
+    "For a code editor with agent panels, install Antigravity IDE instead.",
+]
+developer = "Google"
+licence = "LicenseRef-proprietary"
+homepage = "https://antigravity.google/product/antigravity-2"
+categories = ["Development", "Utility"]
+keywords = ["ai", "agent", "agents", "gemini", "google", "orchestration"]
+icon = "https://antigravity.google/apple-touch-icon.png"
+
+[[app]]
+app = "kiro"
+package = "kiro-ide"
+name = "Kiro"
+summary = "Code editor where agents work from specs"
+description = [
+    "Kiro is a code editor from AWS built around AI agents. You describe what you want, Kiro turns it into a spec of requirements and tasks, and agents carry the tasks out while you review the changes and edit the code yourself.",
+    "• Feature and bugfix specs\n• Steering files that give agents standing instructions\n• Hooks and MCP servers to extend what agents can do",
+]
+developer = "Amazon Web Services"
+licence = "LicenseRef-proprietary"
+homepage = "https://kiro.dev"
+categories = ["Development", "IDE", "TextEditor"]
+keywords = ["code", "editor", "ai", "agent", "ide", "spec", "aws"]
+icon = "https://kiro.dev/apple-icon.png"
+
+[[app]]
+app = "com.anthropic.Claude"
+package = "claude-desktop"
+name = "Claude"
+summary = "Anthropic's Claude as a desktop app"
+description = [
+    "Claude is Anthropic's AI assistant as a desktop app. You chat with it, hand it longer tasks in Cowork, and run Claude Code sessions on your projects, all in one window.",
+    "The Linux version is in beta. Computer Use and dictation are not available in it yet. Chat works on every plan, including Free. Claude Code and Cowork need a paid plan.",
+]
+developer = "Anthropic"
+licence = "LicenseRef-proprietary"
+homepage = "https://claude.com/download"
+categories = ["Network", "Chat", "Development"]
+keywords = ["ai", "assistant", "chat", "claude", "anthropic", "code"]
+icon = "https://claude.ai/images/claude_app_icon.png"
+
+[[app]]
+app = "com.openai.chatgpt"
+package = "chatgpt-desktop"
+name = "ChatGPT"
+summary = "OpenAI's ChatGPT as a desktop app"
+description = [
+    "ChatGPT for desktop is OpenAI's AI assistant in its own window. It can use context from your files and screenshots, and it opens Codex for coding work.",
+    "You sign in with your OpenAI account.",
+]
+developer = "OpenAI"
+licence = "LicenseRef-proprietary"
+homepage = "https://chatgpt.com/download"
+categories = ["Network", "Chat", "Development"]
+keywords = ["ai", "assistant", "chat", "chatgpt", "openai", "codex"]
+icon = "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/ChatGPT-Logo.svg/500px-ChatGPT-Logo.svg.png"
+
+[[app]]
+app = "ai.mistral.lechat.desktop"
+package = "mistral-vibe-desktop-bin"
+name = "Mistral Vibe"
+summary = "Mistral's chat assistant and coding agent"
+description = [
+    "Vibe is Mistral's AI assistant for work and code in one app. Chat about your work, or start a session and let the coding agent work on a project over a longer task.",
+    "You sign in with a Mistral account. The free plan has conservative usage limits.",
+]
+developer = "Mistral AI"
+licence = "LicenseRef-proprietary"
+homepage = "https://mistral.ai/products/vibe/"
+categories = ["Network", "Chat", "Development"]
+keywords = ["ai", "assistant", "chat", "mistral", "vibe", "agent", "code"]
+icon = "https://avatars.githubusercontent.com/u/132372032?s=512&v=4"
+
+[[app]]
+app = "dev.warp.Warp"
+package = "warp-terminal-bin"
+name = "Warp"
+summary = "Terminal with a built-in coding agent"
+description = [
+    "Warp is a terminal that doubles as an agentic development environment. Use its own coding agent, or run a command-line agent such as Claude Code, Codex or Gemini CLI inside it.",
+    "You sign in with a Warp account to use the agent features.",
+]
+developer = "Warp"
+licence = "LicenseRef-proprietary"
+homepage = "https://www.warp.dev"
+categories = ["System", "TerminalEmulator"]
+keywords = ["terminal", "shell", "ai", "agent", "command line"]
+icon = "https://www.warp.dev/android-chrome-512x512.png"
+screenshots = [
+    "https://github.com/user-attachments/assets/9976b2da-2edd-4604-a36c-8fd53719c6d4",
+]
+
+[[app]]
+app = "waveterm"
+package = "waveterm-bin"
+name = "Wave Terminal"
+summary = "Terminal with editor, previews and AI in one window"
+description = [
+    "Wave is an open-source terminal that arranges terminals, editors, web views and file previews as blocks you drag and split in one window. No account is needed.",
+    "• Remote SSH sessions that reconnect after network changes\n• Edit remote files in a built-in editor\n• Preview markdown, images, video, PDFs and CSVs inline\n• AI assistant using your own keys for OpenAI, Claude or Gemini, or local models through Ollama",
+]
+developer = "Command Line Inc"
+licence = "Apache-2.0"
+homepage = "https://www.waveterm.dev"
+categories = ["System", "TerminalEmulator"]
+keywords = ["terminal", "ssh", "shell", "ai", "workspace"]
+icon = "https://raw.githubusercontent.com/wavetermdev/waveterm/main/assets/waveterm-logo-with-bg.png"
+
+[[app]]
+app = "com.pais.handy"
+package = "handy-bin"
+name = "Handy"
+summary = "Speech-to-text that runs on your computer"
+description = [
+    "Handy turns what you say into text in any text field. Press a shortcut, speak, and the words are typed where your cursor is. You can hold the shortcut while talking or tap it to start and stop.",
+    "Speech is processed on your own computer with Whisper or Parakeet models, and no audio is sent to a service.",
+    "On Wayland, Handy types with wtype or dotool. Without one of them it falls back to a method with limited compatibility.",
+]
+developer = "CJ Pais"
+licence = "MIT"
+homepage = "https://handy.computer"
+categories = ["Utility", "Accessibility", "AudioVideo"]
+keywords = ["dictation", "speech", "voice", "whisper", "transcription", "speech-to-text"]
+icon = "https://raw.githubusercontent.com/cjpais/Handy/main/src-tauri/icons/icon.png"
+
+[[app]]
+app = "com.gizmolabs.openwhispr"
+package = "openwhispr-bin"
+name = "OpenWhispr"
+summary = "Voice dictation with local or cloud models"
+description = [
+    "OpenWhispr turns your voice into text from a global shortcut. Press the shortcut, speak, and the words appear at your cursor.",
+    "Transcription can run on your computer with Whisper or Parakeet models, so audio never leaves it, or in the cloud for speed. It also offers a voice assistant, meeting transcription and notes, which use the models and accounts you set up.",
+    "On Wayland, automatic pasting needs ydotool, or wtype on wlroots desktops such as Hyprland, plus wl-clipboard.",
+]
+developer = "OpenWhispr"
+licence = "MIT"
+homepage = "https://openwhispr.com"
+categories = ["Utility", "AudioVideo"]
+keywords = ["dictation", "speech", "voice", "whisper", "transcription", "meetings", "notes"]
+icon = "https://raw.githubusercontent.com/OpenWhispr/openwhispr/main/src/assets/icon.png"
+
+[[app]]
+app = "claude-code"
+package = "claude-code"
+name = "Claude Code"
+summary = "Anthropic's coding agent for the terminal"
+description = [
+    "Claude Code is a coding agent that runs in your terminal. It reads your project, edits files, runs commands and works with git, and asks before it does anything that changes your machine.",
+    "• Describe a task in plain words and review what it changed\n• Explain unfamiliar code, fix bugs and write tests\n• Handle git work such as commits and pull requests\n• Extend it with MCP servers, hooks and your own commands",
+    "Run claude in a terminal inside your project folder. It needs a Claude subscription, a Claude Console account or an API key.",
+]
+developer = "Anthropic"
+licence = "LicenseRef-proprietary"
+homepage = "https://claude.com/product/claude-code"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "claude", "anthropic", "coding", "command"]
+icon = "https://avatars.githubusercontent.com/u/76263028?s=512&v=4"
+
+[[app]]
+app = "openai-codex"
+package = "openai-codex"
+name = "Codex CLI"
+summary = "OpenAI's coding agent for the terminal"
+description = [
+    "Codex CLI is a coding agent from OpenAI that runs in your terminal. It reads the code in the folder you start it in, makes changes and runs commands, and shows you what it did.",
+    "• Describe a change and review the diff\n• Choose how much it may do without asking\n• Connect MCP servers for extra tools",
+    "Run codex in a terminal inside your project folder. Sign in with a ChatGPT account or use an OpenAI API key.",
+]
+developer = "OpenAI"
+licence = "Apache-2.0"
+homepage = "https://github.com/openai/codex"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "codex", "openai", "chatgpt", "coding", "command"]
+icon = "https://avatars.githubusercontent.com/u/14957082?s=512&v=4"
+screenshots = [
+    "https://raw.githubusercontent.com/openai/codex/main/.github/codex-cli-splash.png",
+]
+
+[[app]]
+app = "gemini-cli"
+package = "gemini-cli"
+name = "Gemini CLI"
+summary = "Google's AI agent for the terminal"
+description = [
+    "Gemini CLI brings Gemini into your terminal. Ask it about a code base, have it edit files and run commands, or use it for other tasks you would do from a shell.",
+    "• Read and change the files in your project\n• Run shell commands and search the web as part of a task\n• Extend it with MCP servers\n• Keep project instructions in a GEMINI.md file",
+    "Run gemini in a terminal inside your project folder. Sign in with a Google account, or use a Gemini API key.",
+]
+developer = "Google"
+licence = "Apache-2.0"
+homepage = "https://github.com/google-gemini/gemini-cli"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "gemini", "google", "coding", "command"]
+icon = "https://avatars.githubusercontent.com/u/161781182?s=512&v=4"
+
+[[app]]
+app = "opencode-cli"
+package = "opencode"
+name = "OpenCode"
+summary = "Open source coding agent for the terminal"
+description = [
+    "OpenCode is an open source coding agent that runs in your terminal. It is not tied to one company: you can use models from many providers, or ones running on your own machine.",
+    "• A terminal interface for working through a task with the agent\n• Models from many providers, including local ones\n• Language server support, so the agent sees your code's errors\n• Share a session by link",
+    "Run opencode in a terminal inside your project folder. It needs an account or API key with a model provider, or a local model.",
+]
+developer = "Anomaly"
+licence = "MIT"
+homepage = "https://opencode.ai"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "opencode", "coding", "open source", "command"]
+icon = "https://avatars.githubusercontent.com/u/66570915?s=512&v=4"
+
+[[app]]
+app = "qwen-code"
+package = "qwen-code"
+name = "Qwen Code"
+summary = "Alibaba's coding agent for the terminal"
+description = [
+    "Qwen Code is an open source coding agent for the terminal, made by the Qwen team at Alibaba Cloud. It is built for the Qwen models and works with other providers that offer an OpenAI-compatible API.",
+    "• Explain, edit and test the code in your project\n• Run shell commands as part of a task\n• Extend it with MCP servers",
+    "Run qwen in a terminal inside your project folder. On first start it asks you to sign in or to enter an API key.",
+]
+developer = "Alibaba Cloud (Qwen)"
+licence = "Apache-2.0"
+homepage = "https://github.com/QwenLM/qwen-code"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "qwen", "alibaba", "coding", "command"]
+icon = "https://avatars.githubusercontent.com/u/141221163?s=512&v=4"
+
+[[app]]
+app = "github-copilot-cli"
+package = "github-copilot-cli-bin"
+name = "GitHub Copilot CLI"
+summary = "GitHub's Copilot agent for the terminal"
+description = [
+    "GitHub Copilot CLI brings the Copilot coding agent to your terminal. It can read your project, edit files and run commands, and it works with your GitHub repositories, issues and pull requests.",
+    "• Describe a task and approve each step\n• Choose from several AI models\n• Extend it with MCP servers",
+    "Run copilot in a terminal inside your project folder. It needs a GitHub account with a Copilot plan.",
+]
+developer = "GitHub"
+licence = "LicenseRef-proprietary"
+homepage = "https://github.com/features/copilot/cli"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "copilot", "github", "coding", "command"]
+icon = "https://avatars.githubusercontent.com/u/9919?s=512&v=4"
+
+[[app]]
+app = "cursor-cli"
+package = "cursor-cli"
+name = "Cursor CLI"
+summary = "Cursor's coding agent for the terminal"
+description = [
+    "Cursor CLI is the Cursor agent without the editor. It works in your terminal: it reads your project, edits files and runs commands, so you can use it over SSH or next to the editor you already have.",
+    "Run cursor-agent in a terminal inside your project folder. It needs a Cursor account.",
+]
+developer = "Anysphere"
+licence = "LicenseRef-proprietary"
+homepage = "https://cursor.com/cli"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "cursor", "coding", "command", "cursor-agent"]
+icon = "https://cursor.com/marketing-static/icon-512x512.png"
+
+[[app]]
+app = "antigravity-cli"
+package = "antigravity-cli"
+name = "Antigravity CLI"
+summary = "Google's Antigravity agent for the terminal"
+description = [
+    "Antigravity CLI is the command-line companion to Google Antigravity. It gives you the agent in a terminal, so you can hand it a task without opening the desktop app.",
+    "Run agy in a terminal inside your project folder. It needs a Google account; it can share its sign-in with the Antigravity desktop app if that is installed.",
+]
+developer = "Google"
+licence = "LicenseRef-proprietary"
+homepage = "https://antigravity.google/product/antigravity-cli"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "antigravity", "google", "agy", "coding", "command"]
+icon = "https://antigravity.google/apple-touch-icon.png"
+
+[[app]]
+app = "kiro-cli"
+package = "kiro-cli"
+name = "Kiro CLI"
+summary = "Kiro's coding agent for the terminal"
+description = [
+    "Kiro CLI brings the Kiro agent to your terminal. Ask a question or describe a task, add files as context, and connect outside tools through MCP.",
+    "Run kiro-cli in a terminal inside your project folder. It needs a Kiro account, or a sign-in with Google, GitHub, AWS Builder ID or AWS IAM Identity Center.",
+]
+developer = "Amazon Web Services"
+licence = "LicenseRef-proprietary"
+homepage = "https://kiro.dev/cli/"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "kiro", "aws", "amazon", "coding", "command"]
+icon = "https://kiro.dev/apple-icon.png?4cefa8c54a20b098"
+
+[[app]]
+app = "pi-coding-agent"
+package = "pi-coding-agent-bin"
+name = "Pi"
+summary = "Minimal, extensible coding agent for the terminal"
+description = [
+    "Pi is a minimal agent harness that you shape to your own workflow. It ships with sensible defaults and leaves out features such as sub-agents and plan mode: you ask Pi to build what you want, or install a package that does it your way.",
+    "• Extensions, skills, prompt templates and themes to adapt it\n• Interactive use, print and JSON modes for scripts, and an RPC mode\n• Connects to a subscription or an API key from the built-in providers",
+    "Run pi in a terminal inside your project folder, then type /login to connect a subscription or an API key.",
+]
+developer = "Earendil Works"
+licence = "MIT"
+homepage = "https://pi.dev"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "coding", "pi", "llm", "extensions"]
+icon = "https://avatars.githubusercontent.com/u/207902832?s=512&v=4"
+
+[[app]]
+app = "crush"
+package = "crush-bin"
+name = "Crush"
+summary = "Terminal coding assistant that works with the model of your choice"
+description = [
+    "Crush is a coding assistant for the terminal from Charm. It works with a wide range of language models, including ones you add through OpenAI-compatible or Anthropic-compatible APIs, and you can switch models in the middle of a session without losing context.",
+    "• Separate sessions and context for each project\n• Uses language servers for extra context about your code\n• Add tools through MCP servers",
+    "Run crush in a terminal inside your project folder. On first start you pick a model and sign in, or give it an API key for your own provider.",
+]
+developer = "Charm"
+licence = "FSL-1.1-MIT"
+homepage = "https://charm.sh/crush"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "coding", "crush", "charm", "mcp", "lsp"]
+icon = "https://avatars.githubusercontent.com/u/57376114?s=512&v=4"
+
+[[app]]
+app = "amp"
+package = "ampcode"
+name = "Amp"
+summary = "Sourcegraph's coding agent for the terminal"
+description = [
+    "Amp is a coding agent from Sourcegraph that runs in your terminal. It reads and edits the code in your project and runs commands on your behalf.",
+    "Amp is proprietary software. It needs an Amp account, and your requests are handled by Amp's service.",
+    "Run amp in a terminal inside your project folder and sign in when asked.",
+]
+developer = "Sourcegraph"
+licence = "LicenseRef-proprietary"
+homepage = "https://ampcode.com"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "coding", "amp", "ampcode", "sourcegraph"]
+icon = "https://avatars.githubusercontent.com/u/3979584?s=512&v=4"
+
+[[app]]
+app = "grok-build"
+package = "grok-build-bin"
+name = "Grok Build"
+summary = "xAI's coding agent for the terminal"
+description = [
+    "Grok Build is a coding agent with a full-screen terminal interface. It understands your codebase, edits files, runs shell commands, searches the web and manages long-running tasks.",
+    "• Interactive use, or headless for scripts and CI\n• Works inside editors that speak the Agent Client Protocol",
+    "Run grok in a terminal inside your project folder and sign in when asked.",
+]
+developer = "SpaceXAI"
+licence = "Apache-2.0"
+homepage = "https://x.ai/build"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "coding", "grok", "xai", "tui"]
+icon = "https://avatars.githubusercontent.com/u/130314967?s=512&v=4"
+
+[[app]]
+app = "aider"
+package = "aider-chat-venv"
+name = "Aider"
+summary = "Pair programming with a language model in your terminal"
+description = [
+    "Aider lets you edit code in a local git repository by talking to a language model. You name the files, describe the change, and Aider edits them and commits the result with a message.",
+    "It works with models from most providers, and you supply your own API key. This package installs Aider with its own Python and libraries, so installing takes a little while and needs a network connection.",
+    "Run aider in a terminal inside your project's git repository, with your provider's API key set in the environment.",
+]
+developer = "Aider"
+licence = "Apache-2.0"
+homepage = "https://aider.chat"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "coding", "aider", "git", "pair programming", "llm"]
+icon = "https://raw.githubusercontent.com/Aider-AI/aider/main/aider/website/assets/aider-square.jpg"
+
+[[app]]
+app = "auggie"
+package = "auggie"
+name = "Auggie"
+summary = "Augment Code's coding agent for the terminal"
+description = [
+    "Auggie is the command-line agent from Augment Code. It analyses your codebase for context and can edit code and automate tasks from the terminal.",
+    "Auggie is proprietary software. It needs an Augment account.",
+    "Run auggie in a terminal inside your project folder and sign in when asked.",
+]
+developer = "Augment Code"
+licence = "LicenseRef-proprietary"
+homepage = "https://www.augmentcode.com"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "coding", "auggie", "augment"]
+icon = "https://avatars.githubusercontent.com/u/108155640?s=512&v=4"
+
+[[app]]
+app = "kilo-cli"
+package = "kilo-bin"
+name = "Kilo Code CLI"
+summary = "Open-source coding agent for the terminal"
+description = [
+    "Kilo Code is an open-source coding agent that also runs in VS Code and JetBrains. This package is its command-line version. It ships specialised agents you switch between depending on the task, and you can build your own.",
+    "You pick from a large choice of models, either through a Kilo account or with your own provider keys.",
+    "Run kilo in a terminal inside your project folder.",
+]
+developer = "Kilo Code"
+licence = "MIT"
+homepage = "https://kilo.ai/cli"
+categories = ["Development", "ConsoleOnly"]
+keywords = ["cli", "terminal", "agent", "ai", "coding", "kilo", "kilocode"]
+icon = "https://avatars.githubusercontent.com/u/201822503?s=512&v=4"
+
+[[list]]
+title = "Work with AI"
+apps = ["com.anthropic.Claude", "claude-code", "com.openai.chatgpt", "openai-codex", "cursor", "antigravity", "t3code", "herdr-app", "ai.lmstudio.lm-studio", "com.pais.handy"]
+
+[[link]]
+app = "ai.opencode.opencode"
+package = "opencode-desktop"
+
+[[link]]
+app = "ai.jan.Jan"
+package = "jan-bin"
+
+[[link]]
+app = "ai.lmstudio.lm-studio"
+package = "lmstudio-bin"
+
+[[link]]
+app = "com.cherry_ai.CherryStudio"
+package = "cherry-studio-bin"
+
+[[link]]
+app = "com.jeffser.Alpaca"
+package = "alpaca-ai"
+
+[[link]]
+app = "io.github.qwersyk.Newelle"
+package = "newelle"

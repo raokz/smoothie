@@ -1,0 +1,230 @@
+use std::sync::Arc;
+
+use crate::module::Module;
+use smoothie_core_about::modules::about;
+use smoothie_core_activity::modules::activity;
+use smoothie_core_apps::modules::apps;
+use smoothie_core_arrangement::modules::arrangement;
+use smoothie_core_arrangement::modules::link;
+use smoothie_core_audio::modules::audio;
+use smoothie_core_bar::modules::bar;
+use smoothie_core_bluetooth::modules::bluetooth;
+use smoothie_core_calendar::modules::calendar;
+use smoothie_core_camera::modules::camera;
+use smoothie_core_capture::modules::capture;
+use smoothie_core_clicks::modules::clicks;
+use smoothie_core_clipboard::modules::clipboard;
+use smoothie_core_core::modules::core;
+use smoothie_core_corners::modules::corners;
+use smoothie_core_depth::modules::depth;
+use smoothie_core_dictate::modules::dictate;
+use smoothie_core_display::modules::display;
+use smoothie_core_dock::modules::dock;
+use smoothie_core_drivers::modules::drivers;
+use smoothie_core_emoji::modules::emoji;
+use smoothie_core_explorer::modules::explorer;
+use smoothie_core_ext::modules::ext;
+use smoothie_core_files::modules::{drives, fileops, files, props, trash};
+use smoothie_core_fingerprint::modules::fingerprint;
+use smoothie_core_firewall::modules::firewall;
+use smoothie_core_focus::modules::focus;
+use smoothie_core_fonts::modules::fonts;
+use smoothie_core_gamemode::modules::gamemode;
+use smoothie_core_github::modules::github;
+use smoothie_core_handlers::modules::handlers;
+use smoothie_core_handlers::modules::spawn;
+use smoothie_core_history::modules::history;
+use smoothie_core_hypr::modules::hypr;
+pub(super) use smoothie_core_idle::modules::idle;
+use smoothie_core_inbox::modules::inbox;
+use smoothie_core_input::modules::input;
+use smoothie_core_keyring::modules::keyring;
+use smoothie_core_launch::modules::launch;
+pub(super) use smoothie_core_launcher::modules::launcher;
+use smoothie_core_lens::modules::lens;
+use smoothie_core_lock::modules::lock;
+use smoothie_core_media::modules::media;
+use smoothie_core_notify::modules::notify;
+use smoothie_core_osd::modules::osd;
+use smoothie_core_pinentry::modules::pinentry;
+use smoothie_core_pointer::modules::pointer;
+use smoothie_core_polkit::modules::polkit;
+use smoothie_core_portal::modules::portal;
+use smoothie_core_power::modules::power;
+use smoothie_core_record::modules::record;
+use smoothie_core_region::modules::region;
+use smoothie_core_secureboot::modules::secureboot;
+use smoothie_core_session::modules::session;
+use smoothie_core_settings::modules::settings;
+use smoothie_core_setup::modules::setup;
+use smoothie_core_share::modules::share;
+use smoothie_core_sounds::modules::sounds;
+use smoothie_core_startup::modules::startup;
+use smoothie_core_store::modules::store;
+use smoothie_core_terminal::modules::terminal;
+use smoothie_core_test::modules::test;
+pub(super) use smoothie_core_theme::modules::theme;
+use smoothie_core_tripwire::modules::tripwire;
+use smoothie_core_undone::modules::undone;
+use smoothie_core_users::modules::users;
+use smoothie_core_viewer::modules::viewer;
+use smoothie_core_vpn::modules::vpn;
+pub(super) use smoothie_core_wallpaper::modules::wallpaper;
+use smoothie_core_welcome::modules::welcome;
+use smoothie_core_wifi::modules::wifi;
+use smoothie_core_windows::modules::windows;
+
+use crate::hooks::Hooks;
+use crate::options::{Options, Profile};
+use crate::util::arrivals::ArrivalBoard;
+use crate::util::trash_news::TrashNews;
+use files::archive::unlocked::Unlocked;
+use files::renaming::ShownPlans;
+
+pub(super) fn mark_modules_of_off_features(opts: &Options) {
+    if opts.wants("activity") && opts.may_act("activity") {
+        activity::mark_modules_of_off_features();
+    }
+}
+
+pub(super) async fn put_back_before_exit(opts: &Options) {
+    if opts.wants("focus") && opts.may_act("focus") {
+        focus::put_back_before_exit().await;
+    }
+}
+
+fn every_module(hooks: &Hooks) -> Vec<Arc<dyn Module>> {
+    let mut modules: Vec<Arc<dyn Module>> = vec![
+        Arc::new(theme::Theme),
+        Arc::new(portal::Portal),
+        Arc::new(wallpaper::Wallpaper),
+        Arc::new(depth::Depth),
+        Arc::new(settings::Settings),
+        Arc::new(store::Store),
+        Arc::new(hypr::Hypr),
+        Arc::new(notify::Notify(hooks.clone())),
+        Arc::new(undone::UndoneNotice),
+        Arc::new(launcher::Launcher),
+        Arc::new(lens::Lens),
+        Arc::new(media::Media),
+        Arc::new(power::Power::default()),
+        Arc::new(record::Record),
+        Arc::new(capture::Capture),
+        Arc::new(setup::Setup),
+        Arc::new(dictate::Dictate),
+        Arc::new(github::GitHub),
+        Arc::new(wifi::Wifi),
+        Arc::new(bluetooth::Bluetooth),
+        Arc::new(audio::Audio),
+        Arc::new(display::Display),
+        Arc::new(arrangement::Arrangement),
+        Arc::new(osd::Osd),
+        Arc::new(emoji::Emoji),
+        Arc::new(clipboard::Clipboard),
+        Arc::new(calendar::Calendar),
+        Arc::new(vpn::Vpn),
+        Arc::new(inbox::Inbox),
+        Arc::new(gamemode::GameMode),
+        Arc::new(focus::Focus),
+        Arc::new(clicks::Clicks),
+        Arc::new(sounds::Sounds),
+        Arc::new(fonts::Fonts),
+        Arc::new(pointer::Pointer),
+        Arc::new(camera::Camera),
+        Arc::new(link::Link),
+        Arc::new(apps::Apps),
+        Arc::new(terminal::Terminal),
+        Arc::new(corners::Corners),
+        Arc::new(activity::Activity),
+        Arc::new(windows::Windows),
+        Arc::new(input::Input),
+        Arc::new(idle::Idle),
+        Arc::new(session::Session),
+        Arc::new(lock::Lock),
+        Arc::new(fingerprint::Fingerprint),
+        Arc::new(launch::Launch),
+        Arc::new(spawn::Spawn),
+        Arc::new(welcome::Welcome),
+    ];
+    modules.extend(prompt_modules());
+    modules.extend(surface_modules(hooks));
+    modules.extend(machine_modules());
+    modules.extend(file_modules());
+    modules
+}
+
+fn prompt_modules() -> Vec<Arc<dyn Module>> {
+    vec![
+        Arc::new(polkit::Polkit),
+        Arc::new(keyring::Keyring),
+        Arc::new(pinentry::Pinentry),
+        Arc::new(share::Share),
+    ]
+}
+
+fn surface_modules(hooks: &Hooks) -> Vec<Arc<dyn Module>> {
+    let extensions = ext::Extensions::installed(hooks.clone());
+    let bar = bar::Bar {
+        extension_items: extensions.bar_items(),
+    };
+    vec![Arc::new(extensions), Arc::new(bar), Arc::new(dock::Dock)]
+}
+
+fn machine_modules() -> Vec<Arc<dyn Module>> {
+    vec![
+        Arc::new(tripwire::Tripwire),
+        Arc::new(users::Users),
+        Arc::new(region::Region),
+        Arc::new(firewall::Firewall),
+        Arc::new(secureboot::SecureBoot),
+        Arc::new(history::History),
+        Arc::new(about::About),
+        Arc::new(startup::Startup),
+        Arc::new(drivers::Drivers),
+    ]
+}
+
+fn file_modules() -> Vec<Arc<dyn Module>> {
+    let arrivals = ArrivalBoard::default();
+    let unlocked = Unlocked::default();
+    let trash_news = TrashNews::default();
+    let shown_plans = ShownPlans::default();
+    vec![
+        Arc::new(files::Files {
+            arrivals: arrivals.clone(),
+            unlocked: unlocked.clone(),
+            shown_plans: shown_plans.clone(),
+        }),
+        Arc::new(trash::Trash(trash_news.clone())),
+        Arc::new(fileops::FileOps {
+            arrivals,
+            unlocked,
+            trash_news,
+            shown_plans,
+        }),
+        Arc::new(handlers::Handlers),
+        Arc::new(drives::Drives),
+        Arc::new(explorer::Explorer),
+        Arc::new(viewer::Viewer),
+        Arc::new(props::Props),
+    ]
+}
+
+pub(super) fn for_profile(opts: &Options) -> anyhow::Result<Vec<Arc<dyn Module>>> {
+    let hooks = Hooks::default();
+    let mut all = every_module(&hooks);
+    if opts.profile == Profile::Test {
+        all.push(Arc::new(test::Test::new("test", hooks.clone())));
+        all.push(Arc::new(test::Test::new("test2", hooks)));
+    }
+    if let Some(wanted) = &opts.modules {
+        for id in wanted {
+            if !all.iter().any(|module| module.id() == id) {
+                anyhow::bail!("no module {id} in the {} profile", opts.profile.name());
+            }
+        }
+    }
+    all.retain(|module| opts.wants(module.id()));
+    all.insert(0, Arc::new(core::Core));
+    Ok(all)
+}

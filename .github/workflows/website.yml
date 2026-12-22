@@ -1,0 +1,62 @@
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "www/packages/**"
+      - ".github/workflows/website.yml"
+  pull_request:
+    paths:
+      - "www/packages/**"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: www/packages
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: www/packages/package.json
+
+      - run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bunx biome ci web/src web/worker web/index.html
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Fetch the demo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download web-demo --repo "$GITHUB_REPOSITORY" --pattern try.tar.zst --dir "$RUNNER_TEMP"
+          mkdir -p web/public/try
+          zstd -dc "$RUNNER_TEMP/try.tar.zst" | tar -C web/public/try -xf -
+
+      - name: Build
+        run: bun run web:build
+
+      - name: Deploy
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        working-directory: www/packages/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx wrangler@4.173.1 deploy

@@ -1,0 +1,66 @@
+[[job]]
+name = "thumbnails"
+folder = "thumbnails"
+max_megabytes = 300
+
+[[job]]
+name = "pdf-pages"
+folder = "smoothie/files/pages"
+max_age_days = 30
+max_megabytes = 256
+
+[[job]]
+name = "sound-previews"
+folder = "smoothie/sounds/preview"
+max_age_days = 1
+max_megabytes = 10
+
+[[job]]
+name = "clipboard-thumbnails"
+folder = "smoothie/clipthumbs"
+max_files = 200
+
+[[job]]
+name = "link-pictures"
+folder = "smoothie/link-send"
+max_age_days = 1
+
+[[job]]
+name = "inbox-named"
+folder = "smoothie/inbox/named"
+max_age_days = 1
+
+[[job]]
+name = "wallpaper-thumbnails"
+folder = "smoothie/wallpapers/thumbs"
+max_age_days = 7
+max_megabytes = 10
+
+[[job]]
+name = "now-playing-covers"
+folder = "smoothie-media/covers"
+max_files = 40
+
+[[job]]
+name = "clipboard-screenshots"
+folder = "smoothie/screenshots"
+max_age_days = 1
+max_megabytes = 100
+
+[[job]]
+name = "store-images"
+folder = "smoothie/store/images"
+max_megabytes = 250
+
+[[job]]
+name = "pointers"
+folder = "smoothie/pointers"
+max_age_days = 7
+
+[[unused_file]]
+name = "depth-model"
+folder = "smoothie/models"
+file = "depth-anything-v2-small-fp32.onnx"
+marker = "depth-anything-v2-small-fp32.unused-since"
+lock = "depth-anything-v2-small-fp32.lock"
+max_age_days = 1

@@ -1,0 +1,155 @@
+[[link]]
+app = "org.mozilla.vpn"
+package = "mozillavpn"
+
+[[link]]
+app = "com.surfshark.Surfshark"
+package = "surfshark-client"
+
+[[app]]
+app = "nordvpn-gui"
+package = "nordvpn-gui-bin"
+name = "NordVPN"
+summary = "Desktop app for the NordVPN service"
+description = [
+    "NordVPN's own desktop app for Linux. It connects the computer to NordVPN's servers and lets you pick a country or server, and it can turn on options such as a kill switch.",
+    "It needs a NordVPN account with an active subscription.",
+]
+developer = "Nord Security"
+licence = "LicenseRef-proprietary"
+homepage = "https://nordvpn.com"
+categories = ["Network", "Security"]
+keywords = ["vpn", "privacy", "security", "nord", "tunnel"]
+
+[[app]]
+app = "com.cloudflare.WarpTaskbar"
+package = "cloudflare-warp-bin"
+name = "Cloudflare WARP"
+summary = "Cloudflare's 1.1.1.1 app for a private connection"
+description = [
+    "Cloudflare WARP is the Cloudflare One client, also known as the 1.1.1.1 app. It sends the computer's traffic through Cloudflare's network and can use Cloudflare's DNS resolver.",
+    "On Linux it runs a background service and a tray icon, and has a command line tool, warp-cli. The free tier needs no subscription; Cloudflare Zero Trust organisations can also enrol the device.",
+]
+developer = "Cloudflare"
+licence = "LicenseRef-proprietary"
+homepage = "https://1.1.1.1"
+categories = ["Network", "Security"]
+keywords = ["vpn", "warp", "cloudflare", "1.1.1.1", "dns"]
+
+[[app]]
+app = "piavpn"
+package = "piavpn-bin"
+name = "Private Internet Access"
+summary = "Desktop app for the Private Internet Access VPN"
+description = [
+    "Private Internet Access is a VPN service, and this is its desktop app for Linux, whose source is public. It connects to the service's servers by OpenVPN or WireGuard, with a choice of region and a kill switch.",
+    "It needs a Private Internet Access account with an active subscription.",
+]
+developer = "Private Internet Access"
+licence = "GPL-3.0-only"
+homepage = "https://www.privateinternetaccess.com"
+categories = ["Network", "Security"]
+keywords = ["vpn", "privacy", "pia", "wireguard", "openvpn"]
+
+[[app]]
+app = "windscribe"
+package = "windscribe-v2-bin"
+name = "Windscribe"
+summary = "Desktop app for the Windscribe VPN"
+description = [
+    "Windscribe is a VPN service, and this is its desktop app for Linux, whose source is public. It connects to the service's servers and can block ads and trackers or use a firewall to stop traffic outside the tunnel.",
+    "It can be used without paying, with a monthly data limit. A paid plan removes the limit and adds more locations.",
+]
+developer = "Windscribe"
+licence = "GPL-2.0-only"
+homepage = "https://windscribe.com/guides/linux"
+categories = ["Network", "Security"]
+keywords = ["vpn", "privacy", "firewall", "adblock", "tunnel"]
+icon = "https://raw.githubusercontent.com/Windscribe/Desktop-App/master/src/installer/gui/linux/png_icons/256x256/windscribe.png"
+
+[[app]]
+app = "IVPN"
+package = "ivpn-ui"
+name = "IVPN"
+summary = "Open-source desktop app for the IVPN service"
+description = [
+    "IVPN is a VPN service, and this is its desktop app for Linux, whose source is public. It connects by WireGuard or OpenVPN, and has a firewall that blocks traffic outside the tunnel.",
+    "It needs an IVPN account with an active subscription.",
+]
+developer = "IVPN"
+licence = "GPL-3.0-only"
+homepage = "https://www.ivpn.net"
+categories = ["Network", "Security"]
+keywords = ["vpn", "privacy", "wireguard", "openvpn", "firewall"]
+icon = "https://raw.githubusercontent.com/ivpn/desktop-app/master/ui/buildResources/appicons/icons/256x256.png"
+screenshots = [
+    "https://raw.githubusercontent.com/ivpn/desktop-app/master/.github/readme_images/ivpn_app.png",
+    "https://raw.githubusercontent.com/ivpn/desktop-app/master/.github/readme_images/ivpn_app_dark.png",
+]
+
+[[app]]
+app = "expressvpn"
+package = "expressvpn"
+name = "ExpressVPN"
+summary = "Desktop app for the ExpressVPN service"
+description = [
+    "ExpressVPN's own app for Linux. It connects the computer to ExpressVPN's servers and lets you choose a location.",
+    "It needs an ExpressVPN account with an active subscription, and runs a background service that the app talks to.",
+]
+developer = "ExpressVPN"
+licence = "LicenseRef-proprietary"
+homepage = "https://expressvpn.com"
+categories = ["Network", "Security"]
+keywords = ["vpn", "privacy", "security", "tunnel"]
+icon = "https://www.expressvpn.com/wp-ws-cache/themes/expressvpn/assets/images/favicon/touch-icon-ipad-retina.png"
+
+[[service]]
+package = "mullvad-vpn"
+start = ["mullvad-daemon.service"]
+interface = ["wg0-mullvad"]
+
+[[service]]
+package = "nordvpn-gui-bin"
+start = ["nordvpnd.socket", "nordvpnd.service"]
+join = ["nordvpn"]
+interface = ["nordlynx", "nordtun"]
+
+[[service]]
+package = "cloudflare-warp-bin"
+start = ["warp-svc.service"]
+interface = ["CloudflareWARP"]
+
+[[service]]
+package = "piavpn-bin"
+start = ["piavpn.service"]
+interface = ["wgpia0"]
+
+[[service]]
+package = "mozillavpn"
+start = ["mozillavpn.service"]
+interface = ["moz0"]
+
+[[service]]
+package = "expressvpn"
+start = ["expressvpn-service.service"]
+interface = []
+
+[[service]]
+package = "ivpn-ui"
+interface = ["wgivpn"]
+
+[[service]]
+package = "windscribe-v2-bin"
+interface = ["utun420", "tun420"]
+
+[[service]]
+package = "proton-vpn-gtk-app"
+interface = ["proton0"]
+
+[[service]]
+package = "surfshark-client"
+interface = []
+
+[[list]]
+title = "Stay private online"
+apps = ["org.mozilla.vpn", "com.surfshark.Surfshark", "nordvpn-gui", "com.cloudflare.WarpTaskbar", "piavpn", "windscribe", "IVPN", "expressvpn", "mullvad-vpn"]

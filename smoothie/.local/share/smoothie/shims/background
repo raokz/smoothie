@@ -1,0 +1,106 @@
+#!/bin/bash
+# Builds not started from a terminal take turns, two at a time: a third waits for one to end,
+# up to 10 minutes, then runs anyway. A build typed at a terminal, one inside another build
+# (setup.sh's are) and makepkg (it only wraps other builds) neither wait nor count. cargo test
+# and bench hold a turn only while they compile (a --no-run pass first), not while tests run.
+tool=${0##*/}
+here=$(cd "${0%/*}" && pwd -P)
+IFS=: read -ra dirs <<<"$PATH"
+PATH=
+for dir in "${dirs[@]}"; do
+  [[ -n $dir && $(cd "$dir" 2>/dev/null && pwd -P) == "$here" ]] && continue
+  PATH+=${PATH:+:}$dir
+done
+export PATH
+runtime=${XDG_RUNTIME_DIR:-/run/user/$UID}
+[[ $(</proc/self/cgroup) != *background.slice* && -S $runtime/bus ]] || exec "$tool" "$@"
+
+builds() {
+  case $tool in
+    cargo)
+      local word skip=
+      for word; do
+        if [[ $skip ]]; then
+          skip=
+          continue
+        fi
+        case $word in
+          build | b | test | t | clippy | bench | doc | install | rustc) return 0 ;;
+          -C | -Z | --config | --color) skip=1 ;;
+          +* | -*) ;;
+          *) return 1 ;;
+        esac
+      done
+      return 1
+      ;;
+    cmake) [[ " $* " == *" --build "* ]] ;;
+    ninja) [[ " $* " != *" -t "* ]] ;;
+    makepkg) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+compiles_then_runs() {
+  [[ $tool == cargo ]] || return
+  local word runs=
+  for word; do
+    case $word in
+      test | t | bench) runs=1 ;;
+      --no-run) return 1 ;;
+      --) break ;;
+    esac
+  done
+  [[ $runs ]]
+}
+
+compile_only() {
+  local before=() after=() word split=
+  for word; do
+    [[ $word == -- ]] && split=1
+    if [[ $split ]]; then after+=("$word"); else before+=("$word"); fi
+  done
+  take_turn
+  exec systemd-run --user --scope --quiet --collect --slice=background.slice -- \
+    "$tool" "${before[@]}" --no-run "${after[@]}" </dev/null &>/dev/null
+}
+
+# The turn is a lock held by a detached tail that ends with the process that took it, so the
+# tool keeps that pid and nothing it starts (an sccache server) can keep the lock.
+hold_until_exit() {
+  local fd
+  for fd in /proc/$BASHPID/fd/*; do
+    fd=${fd##*/}
+    ((fd > 2 && fd != held)) && eval "exec $fd>&-"
+  done
+  exec setsid tail --pid=$owner -s 0.5 -f /dev/null </dev/null &>/dev/null
+}
+
+take_turn() {
+  local turns=$runtime/smoothie-builds give_up=$((SECONDS + 600)) told= turn
+  owner=$BASHPID
+  mkdir -p "$turns" 2>/dev/null || return
+  while ((SECONDS < give_up)); do
+    for turn in 1 2; do
+      exec {held}>"$turns/$turn" || return
+      if flock -n "$held"; then
+        (hold_until_exit &)
+        exec {held}>&-
+        return
+      fi
+      exec {held}>&-
+    done
+    [[ $told ]] || echo "$tool: two builds are running, waiting for one to end" >&2
+    told=1
+    sleep 1
+  done
+  echo "$tool: waited 10 minutes, building anyway" >&2
+}
+
+if [[ ! -t 0 ]] && builds "$@"; then
+  if compiles_then_runs "$@"; then
+    (compile_only "$@")
+  else
+    take_turn
+  fi
+fi
+exec systemd-run --user --scope --quiet --collect --slice=background.slice -- "$tool" "$@"

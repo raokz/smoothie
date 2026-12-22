@@ -1,0 +1,60 @@
+#!/bin/bash
+# smoothie-clicks in a private Hyprland: what a listener hears of scripted keys and clicks.
+set -u
+HERE=$(cd "$(dirname "$0")" && pwd)
+RIG=$HERE/../../shared/rig/rig
+export RIG_RT=${RIG_RT:-/tmp/smoothie-clicks-rig-$(id -u)} RIG_WALLPAPER=/nonexistent
+fails=0 listener=
+
+finish() {
+    [ -n "$listener" ] && kill "$listener" 2>/dev/null
+    "$RIG" stop
+}
+trap finish EXIT
+
+key() { "$RIG" h eval "hl.plugin.smoothie_copilot_rig.key($1, $2, 0)" >/dev/null; }
+tap() { key "$1" true; key "$1" false; }
+listen() {
+    python3 -I "$HERE/listen.py" "$socket" "$RIG_RT/heard" & listener=$!
+    for _ in $(seq 50); do grep -q connected "$RIG_RT/heard" 2>/dev/null && break; sleep 0.1; done
+}
+expect() {
+    local got
+    sleep 0.3
+    got=$(tail -n +2 "$RIG_RT/heard" | tr '\n' ';')
+    if [ "$got" = "$2" ]; then echo "ok    $1"; else echo "FAIL  $1: heard '$got', expected '$2'"; fails=$((fails + 1)); fi
+}
+
+"$RIG" start "$HERE/../smoothie-clicks.so" "$HERE/../../smoothie-copilot/rig/fake-keyboard.so" || exit 1
+socket=$(echo "$RIG_RT"/hypr/*/.clicks.sock)
+[ -S "$socket" ] || { echo "FAIL  no socket"; exit 1; }
+
+tap 30
+listen
+tap 30; tap 57; tap 28; tap 14
+expect "keys say only their kind" "key down 1;key up 1;space down 2;space up 2;enter down 3;enter up 3;backspace down 4;backspace up 4;"
+kill "$listener"; wait "$listener" 2>/dev/null
+
+listen
+tap 115; tap 225; key 30 true; key 31 true; key 30 false; key 31 false
+expect "no volume or brightness keys; a release names its own press" "key down 5;key down 6;key up 5;key up 6;"
+kill "$listener"; wait "$listener" 2>/dev/null
+
+listen
+printf 'a 500 500\nd\ns 50\nu\n' | "$RIG" pointer >/dev/null
+expect "a click" "button down 7;button up 7;"
+
+if command -v wtype >/dev/null; then
+    env -i HOME="$HOME" PATH=/usr/bin XDG_RUNTIME_DIR="$RIG_RT" WAYLAND_DISPLAY=wayland-1 wtype ab
+    expect "nothing from a virtual keyboard" "button down 7;button up 7;"
+else
+    echo "skip  no wtype: typing from a virtual keyboard not tried"
+fi
+
+"$RIG" h plugin unload "$(realpath "$HERE/../smoothie-clicks.so")" >/dev/null
+sleep 0.3
+grep -q gone "$RIG_RT/heard" && [ ! -e "$socket" ] && echo "ok    unloading hangs up and takes the socket away" ||
+    { echo "FAIL  unload"; fails=$((fails + 1)); }
+listener=
+"$RIG" h version >/dev/null && echo "ok    Hyprland still runs" || { echo "FAIL  Hyprland is gone"; fails=$((fails + 1)); }
+exit $((fails > 0))

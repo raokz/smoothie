@@ -1,0 +1,18 @@
+name = "Bluetooth that drops while idle"
+why = """
+On these Bluetooth chips (Intel AX200, AX201, AX210 and AX211, MediaTek MT7921, Realtek
+RTL8761B) the kernel lets the USB link sleep in the short pauses of an audio stream, and the
+chip doesn't always wake in time: headphones and speakers drop a few seconds after they
+connect, and an adapter can fail to come up at all. Keeping btusb from suspending the adapter
+stops it, at the cost of a fraction of a watt.
+"""
+links = ["https://wiki.archlinux.org/title/Bluetooth#Troubleshooting"]
+
+[[when]]
+usb = [
+  "8087:0026", "8087:0029", "8087:0032", "8087:0033",
+  "0489:e0c8", "0489:e0cd", "0489:e0e0", "0489:e0f2", "04ca:3802", "0e8d:0608", "13d3:3563",
+  "13d3:3564", "13d3:3567", "13d3:3576", "13d3:3578", "13d3:3583", "13d3:3606",
+  "0bda:8771", "2550:8761", "2357:0604", "0b05:190e", "6655:8771", "7392:c611", "2b89:8761",
+  "2b89:6275",
+]

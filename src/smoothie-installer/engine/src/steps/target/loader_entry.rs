@@ -1,0 +1,112 @@
+use super::boot_files;
+use super::failures;
+use super::layout::EspPlace;
+use super::target_files::TargetFiles;
+use crate::steps::StepError;
+
+const ENTRY_SUFFIX: &str = ".conf";
+const COUNTER_MARK: char = '+';
+const TRIES_DONE_MARK: char = '-';
+const UNDO_ENTRY_PREFIX: &str = "smoothie-undo-";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SmoothieEntry {
+    Main,
+    Undo,
+}
+
+#[must_use]
+pub fn entry_id(file_name: &str) -> String {
+    let counted = file_name
+        .strip_suffix(ENTRY_SUFFIX)
+        .and_then(|stem| stem.rsplit_once(COUNTER_MARK))
+        .filter(|(_, counter)| is_boot_counter(counter));
+    match counted {
+        Some((id_stem, _)) => format!("{id_stem}{ENTRY_SUFFIX}"),
+        None => file_name.to_owned(),
+    }
+}
+
+#[must_use]
+pub fn smoothie_entry(file_name: &str) -> Option<SmoothieEntry> {
+    let id = entry_id(file_name);
+    if id == boot_files::MAIN_ENTRY_ID {
+        return Some(SmoothieEntry::Main);
+    }
+    id.strip_prefix(UNDO_ENTRY_PREFIX)
+        .and_then(|rest| rest.strip_suffix(ENTRY_SUFFIX))
+        .filter(|snapshot| is_number(snapshot))
+        .map(|_| SmoothieEntry::Undo)
+}
+
+pub(crate) async fn main_entry_file(
+    files: &TargetFiles<'_>,
+    esp: &EspPlace,
+) -> Result<String, StepError> {
+    let folder = boot_files::entries_folder(esp);
+    let names = files.names_in(&folder).await?;
+    let mains: Vec<&String> = names
+        .iter()
+        .filter(|name| smoothie_entry(name) == Some(SmoothieEntry::Main))
+        .collect();
+    match mains.as_slice() {
+        [] => Ok(boot_files::main_entry_path(esp)),
+        [name] => Ok(format!("{folder}/{name}")),
+        several => Err(failures::not_as_planned(
+            "find the main boot entry",
+            &format!("{several:?} are all the main entry"),
+            files.effect,
+        )),
+    }
+}
+
+fn is_boot_counter(counter: &str) -> bool {
+    let (left, done) = counter
+        .split_once(TRIES_DONE_MARK)
+        .unwrap_or((counter, "0"));
+    is_number(left) && is_number(done)
+}
+
+fn is_number(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_counted_entry_has_the_id_of_the_uncounted_one() {
+        assert_eq!(entry_id("smoothie.conf"), "smoothie.conf");
+        assert_eq!(entry_id("smoothie+3.conf"), "smoothie.conf");
+        assert_eq!(entry_id("smoothie+0-3.conf"), "smoothie.conf");
+        assert_eq!(
+            entry_id("smoothie-undo-12+2-1.conf"),
+            "smoothie-undo-12.conf"
+        );
+        assert_eq!(entry_id("smoothie+x.conf"), "smoothie+x.conf");
+        assert_eq!(entry_id("smoothie+3-.conf"), "smoothie+3-.conf");
+        assert_eq!(entry_id("smoothie+3"), "smoothie+3");
+    }
+
+    #[test]
+    fn the_main_entry_counted_or_not_and_undo_entries_are_ours() {
+        assert_eq!(smoothie_entry("smoothie.conf"), Some(SmoothieEntry::Main));
+        assert_eq!(
+            smoothie_entry("smoothie+2-1.conf"),
+            Some(SmoothieEntry::Main)
+        );
+        assert_eq!(
+            smoothie_entry("smoothie-undo-7.conf"),
+            Some(SmoothieEntry::Undo)
+        );
+        assert_eq!(
+            smoothie_entry("smoothie-undo-7+1.conf"),
+            Some(SmoothieEntry::Undo)
+        );
+        assert_eq!(smoothie_entry("smoothie-undo-.conf"), None);
+        assert_eq!(smoothie_entry("smoothie-undo-7a.conf"), None);
+        assert_eq!(smoothie_entry("other.conf"), None);
+        assert_eq!(smoothie_entry("smoothiex.conf"), None);
+    }
+}

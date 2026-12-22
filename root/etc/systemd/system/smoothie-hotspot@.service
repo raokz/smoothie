@@ -1,0 +1,27 @@
+[Unit]
+Description=smoothie-hotspot: Wi-Fi hotspot (settings from %i's ~/.config/smoothie/hotspot.json)
+Documentation=file:///usr/lib/smoothie/root/hotspot
+After=network.target iwd.service nftables.service docker.service
+# a run that keeps crashing stops trying instead of flapping the Wi-Fi card
+StartLimitIntervalSec=30
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/smoothie/root/hotspot run %i
+# whatever a crash left: ap0, the NAT table, Docker's hole, ip_forward
+ExecStopPost=/usr/lib/smoothie/root/hotspot clean run %i
+# 3: turned away (no Wi-Fi adapter, ap0 in use), the reason left in its state.json
+SuccessExitStatus=3
+# a crash starts the run again; one that couldn't set up (4) stays down
+Restart=on-failure
+RestartSec=2
+RestartPreventExitStatus=4
+KillMode=mixed
+TimeoutStopSec=10
+ProtectSystem=strict
+ReadWritePaths=/run
+# guest passes' bindings (/var/lib/smoothie-hotspot), kept across runs
+StateDirectory=smoothie-hotspot
+ProtectHome=read-only
+PrivateTmp=yes

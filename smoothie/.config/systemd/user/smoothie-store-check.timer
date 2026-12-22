@@ -1,0 +1,10 @@
+[Unit]
+Description=Store check, a few minutes after login and every twelve hours
+
+[Timer]
+OnStartupSec=5min
+OnCalendar=*-*-* 00/12:00:00
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

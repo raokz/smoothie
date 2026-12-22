@@ -1,0 +1,10 @@
+// smoothie-firmware: every fwupd action asks an admin's password each time, nothing kept. Only
+// three reads are left to fwupd's own answers: the sources it downloads from, refreshing their
+// signed lists, and checking a device's firmware against its checksum.
+polkit.addRule(function (action, subject) {
+    if (action.id.indexOf("org.freedesktop.fwupd.") !== 0) return polkit.Result.NOT_HANDLED;
+    var reads = ["org.freedesktop.fwupd.get-remotes", "org.freedesktop.fwupd.refresh-remote",
+                 "org.freedesktop.fwupd.verify"];
+    if (reads.indexOf(action.id) !== -1) return polkit.Result.NOT_HANDLED;
+    return polkit.Result.AUTH_ADMIN;
+});

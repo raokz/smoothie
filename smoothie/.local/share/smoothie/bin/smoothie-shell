@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# smoothie-shell: the bar and every panel (src/smoothie-shell): smoothie-core, the system half, and
+# smoothie-ui, what you see, both systemd user services (smoothie-core.service, smoothie-ui.service).
+# learn: Shell: Open a panel or tell one what to do, from a script or a terminal
+#   smoothie-shell toggle|open|close PANEL   a panel: launcher, session, power, clipboard, emoji,
+#                                        media, wifi, bluetooth, sound, vpn, notifications,
+#                                        calendar, dictation, inbox, messages, lens,
+#                                        overview, welcome, an extension's ext.ID.PART
+#   smoothie-shell open settings [PAGE]      Settings, on a page: activity, game, theme, fonts,
+#                                        sounds, windows, apps, arrangement, camera, phones,
+#                                        shortcuts, commands
+#   smoothie-shell open explorer [FOLDER|URI]... [--select PATH...]
+#                                        the file explorer, a new window per folder (none:
+#                                        the last folder used)
+#   smoothie-shell open viewer PATH...       pictures and PDFs, a window each
+#   smoothie-shell send PANEL ARGS...        a panel's command (osd, notifications, bluetooth,
+#                                        bar toggle)
+#   smoothie-shell screenshot [region|window|screen] [--clipboard]
+#                                        a screenshot, as the PRINT keys take it
+#   smoothie-shell record [--clipboard]      start or stop a screen recording (SHIFT+PRINT)
+#   smoothie-shell pick-color                pick a color off the screen, or stop picking
+# Also:
+#   smoothie-shell --daemon                  start it with nothing open
+# Keys and scripts reach it through smoothie-shell-send in about a millisecond
+# ($XDG_RUNTIME_DIR/smoothie-shell.sock). With nothing listening (a restart, a crash), this
+# starts the shell and hands it the message once it's up.
+here=$(dirname "$(readlink -f "$0")")
+send=${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-shell-send
+words=("$@")
+if [ $# -eq 0 ] || [ "$1" = --daemon ]; then words=(ping); fi
+"$send" "${words[@]}" 2>/dev/null && exit 0
+systemctl --user start smoothie-core.service smoothie-ui.service || exit 1
+for _ in $(seq 50); do
+  "$send" "${words[@]}" 2>/dev/null && exit 0
+  sleep 0.1
+done
+echo "smoothie-shell: smoothie-core isn't listening (journalctl --user -u smoothie-core)" >&2
+exit 1

@@ -1,0 +1,12 @@
+# A hardware fix about to be removed (src/smoothie-hw): the units its preset enabled disabled while
+# their files are still there, so no enable link is left pointing at nothing.
+[Trigger]
+Type = Path
+Operation = Remove
+Target = usr/lib/smoothie/hw/fixes/*
+
+[Action]
+Description = Turning off the hardware fixes being removed...
+When = PreTransaction
+NeedsTargets
+Exec = /usr/lib/smoothie/root/hw removing

@@ -1,0 +1,14 @@
+[Unit]
+Description=Smoothie VM test: the text installer's screen lines on the serial line as they change
+ConditionPathExists=!/etc/initrd-release
+After=multi-user.target
+
+[Service]
+Type=exec
+ImportCredential=smoothie-vmtest.*
+ExecStart=/usr/bin/python3 -I %d/smoothie-vmtest.screen
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/ttyS0
+TTYReset=no
+TTYVHangup=no

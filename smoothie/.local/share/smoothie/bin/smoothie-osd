@@ -1,0 +1,21 @@
+#!/bin/sh
+# The volume / brightness pop-up: smoothie-shell's OSD (smoothie-core's osd module acts, smoothie-ui
+# shows the pop-up).
+#   smoothie-osd volume up|down|+N|-N|mute      speaker volume (up/down: 5%)
+#   smoothie-osd mic mute                       turn the microphone off/on
+#   smoothie-osd brightness up|down|+N|-N       screen brightness (up/down: 5%)
+#   smoothie-osd kbd up|down|cycle              keyboard backlight, a step (cycle: up, and off
+#                                           after the brightest)
+#   smoothie-osd player next|previous|play-pause
+#   smoothie-osd show ICON TEXT                 a theme icon and a line of text
+#   smoothie-osd switch ICON on|off TEXT        something turned on/off: the icon, slashed when off
+#   smoothie-osd level ICON N MAX               a level in steps (keyboard backlight)
+#   smoothie-osd nightlight on|off              the night light's switch, and until when
+# With no shell listening, smoothie-shell starts the chosen one and hands it the words.
+[ "${1:-}" = --daemon ] && exit 0  # (was the pop-up itself; smoothie-shell is autostarted now)
+if [ $# -eq 0 ]; then
+  sed -n '4,13s/^# //p' "$0" >&2
+  exit 2
+fi
+"${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-shell-send" send osd "$@" 2>/dev/null && exit 0
+exec "$(dirname "$(readlink -f "$0")")/smoothie-shell" send osd "$@"

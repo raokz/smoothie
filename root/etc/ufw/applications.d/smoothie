@@ -1,0 +1,18 @@
+# Smoothie's firewall allowances: /usr/lib/smoothie/root/firewall keeps the rules that name them (from where,
+# on which interface) and updates them (`ufw app update all`) when this file changes.
+# Smoothie Link's ports are smoothie-link's (beacons over UDP, the link over TCP); the hotspot's are
+# its dnsmasq's (/usr/lib/smoothie/root/hotspot): DNS, then DHCP.
+[Smoothie Link]
+title=Smoothie Link
+description=Phones and tablets you paired find and reach this computer
+ports=41000:41255/tcp|41000:41255/udp
+
+[Smoothie Hotspot]
+title=Hotspot
+description=Devices on this computer's hotspot get an address and look up names
+ports=53|67/udp
+
+[LocalSend]
+title=LocalSend
+description=Nearby devices send files to this computer
+ports=53317/tcp|53317/udp

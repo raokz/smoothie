@@ -1,0 +1,31 @@
+# smoothie-desktop's install script: turns on, for every account, the user units its preset names
+# (docs/INSTALL-LAYOUT.md). A unit is preset once, new ones on an upgrade too, so a later
+# `systemctl --global disable` stays. --global only edits /etc/systemd/user, so this works in
+# pacstrap's chroot as well.
+
+_smoothie_state=/var/lib/smoothie
+_smoothie_preset=/usr/lib/systemd/user-preset/90-smoothie.preset
+_smoothie_preset_done=$_smoothie_state/user-preset-done
+
+_smoothie_user_presets() {
+  local unit
+  mkdir -p "$_smoothie_state"
+  touch "$_smoothie_preset_done"
+  for unit in $(sed -n 's/^enable[[:space:]]\+\([^[:space:]]\+\).*/\1/p' "$_smoothie_preset"); do
+    grep -qxF "$unit" "$_smoothie_preset_done" && continue
+    [ -e "/usr/lib/systemd/user/$unit" ] || [ -e "/etc/systemd/user/$unit" ] || continue
+    systemctl --global preset -q "$unit" && echo "$unit" >>"$_smoothie_preset_done"
+  done
+}
+
+post_install() {
+  _smoothie_user_presets
+}
+
+post_upgrade() {
+  _smoothie_user_presets
+}
+
+post_remove() {
+  rm -f "$_smoothie_preset_done"
+}

@@ -1,0 +1,34 @@
+#!/bin/sh
+# snd_hda_intel's power saving off on the charger, back on battery (as root, no arguments).
+# The HD Audio chip powering down after a silence and up at the next sound pops or hisses in
+# headphones on many laptops. udev runs this when a card appears and at every power_supply change
+# (70-smoothie-hw-hda-power-save.rules); the install runs it once. It reads only sysfs: on battery is
+# a battery discharging, or chargers there and none plugged in. The timeout it turned off is
+# kept in $saved (in /run, which only root writes) and written back on battery.
+PATH=/usr/bin
+param=/sys/module/snd_hda_intel/parameters/power_save
+saved=/run/smoothie-hw-hda-power-save
+[ -w "$param" ] || exit 0
+
+on_battery() {
+  mains=0 online=0
+  for supply in /sys/class/power_supply/*; do
+    case $(cat "$supply/type" 2>/dev/null) in
+      Battery) [ "$(cat "$supply/status" 2>/dev/null)" = Discharging ] && return 0 ;;
+      Mains)
+        mains=1
+        [ "$(cat "$supply/online" 2>/dev/null)" = 1 ] && online=1 ;;
+    esac
+  done
+  [ $mains = 1 ] && [ $online = 0 ]
+}
+
+now=$(cat "$param")
+if on_battery; then
+  [ -f "$saved" ] || exit 0
+  timeout=$(cat "$saved")
+  case $timeout in '' | *[!0-9]*) timeout=10 ;; esac
+  echo "$timeout" >"$param" && rm -f "$saved"
+elif [ "$now" != 0 ]; then
+  echo "$now" >"$saved" && echo 0 >"$param"
+fi

@@ -1,0 +1,18 @@
+#!/bin/sh
+# learn: System: Turn NVIDIA's driver off or on from a terminal, when the screen stays dark
+#   smoothie-drivers status  whether a driver is on trial or turned off, and why
+#   smoothie-drivers off     the built-in driver drives the card from the next start
+#   smoothie-drivers on      NVIDIA's driver again from the next start
+# From a text console (Ctrl+Alt+F2) when NVIDIA's driver leaves the screen dark. Off and on
+# ask for an admin's password; Settings > Drivers removes the driver for good.
+case ${1:-status} in
+  status) exec /usr/lib/smoothie/root/drivers status ;;
+  off | on)
+    [ "$(id -u)" = 0 ] && exec /usr/lib/smoothie/root/drivers "$1"
+    exec pkexec /usr/lib/smoothie/root/drivers "$1"
+    ;;
+  *)
+    echo "usage: smoothie-drivers status|off|on" >&2
+    exit 2
+    ;;
+esac

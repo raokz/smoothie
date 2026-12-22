@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en" style="background: #0b0909">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="robots" content="noindex, nofollow" />
+		<meta name="referrer" content="no-referrer" />
+		<meta name="theme-color" content="#0b0909" />
+		<meta name="color-scheme" content="dark" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<title>Install report · Smoothie</title>
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				min-height: 100svh;
+				padding: 1.5rem 1.25rem 3rem;
+				color: #f3e7df;
+				font: 1rem/1.6 system-ui, sans-serif;
+			}
+			main {
+				max-width: 44rem;
+				margin: 0 auto;
+				display: grid;
+				grid-template-columns: minmax(0, 1fr);
+				gap: 1.25rem;
+			}
+			section {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr);
+				gap: 1.25rem;
+			}
+			[hidden] {
+				display: none !important;
+			}
+			h1 {
+				margin: 0;
+				font-size: clamp(2rem, 7vw, 3rem);
+				line-height: 1.05;
+				letter-spacing: -0.035em;
+				font-weight: 640;
+			}
+			p {
+				margin: 0;
+				color: #cbbfb8;
+			}
+			a {
+				color: #f47a4d;
+				text-underline-offset: 4px;
+			}
+			dl {
+				margin: 0;
+				display: grid;
+				gap: 0.5rem;
+			}
+			dl div {
+				display: grid;
+				gap: 0.1rem;
+			}
+			dt {
+				font-size: 0.8125rem;
+				color: #9d908a;
+			}
+			dd {
+				margin: 0;
+				overflow-wrap: anywhere;
+			}
+			pre {
+				margin: 0;
+				padding: 1rem;
+				overflow-x: auto;
+				border: 1px solid #2b2321;
+				border-radius: 0.75rem;
+				background: #141010;
+				color: #f3e7df;
+				font:
+					0.8125rem/1.55 ui-monospace,
+					SFMono-Regular,
+					Menlo,
+					Consolas,
+					monospace;
+				white-space: pre-wrap;
+				overflow-wrap: anywhere;
+				-webkit-overflow-scrolling: touch;
+			}
+			.actions {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.625rem;
+			}
+			.button {
+				appearance: none;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 2.75rem;
+				padding: 0 1.1rem;
+				border: 1px solid #3a302d;
+				border-radius: 999px;
+				background: transparent;
+				color: #f3e7df;
+				font: inherit;
+				font-weight: 560;
+				text-decoration: none;
+				cursor: pointer;
+			}
+			.button.primary {
+				border-color: #f47a4d;
+				background: #f47a4d;
+				color: #0b0909;
+			}
+			.button:focus-visible {
+				outline: 2px solid #f47a4d;
+				outline-offset: 3px;
+			}
+			.note {
+				font-size: 0.875rem;
+				color: #9d908a;
+			}
+			noscript p {
+				color: #f3e7df;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<noscript><p>This page needs JavaScript to open the report.</p></noscript>
+
+			<section data-view="empty" hidden>
+				<h1>Install report</h1>
+				<p>
+					This page opens from the code on the installer's screen. Scan that
+					code with your phone's camera and the report will show up here.
+				</p>
+			</section>
+
+			<section data-view="raw-view" hidden>
+				<h1>Install report</h1>
+				<p id="raw-why"></p>
+				<pre id="raw"></pre>
+				<div class="actions">
+					<button class="button primary" id="copy-raw" type="button">
+						Copy
+					</button>
+				</div>
+			</section>
+
+			<section data-view="report-view" hidden>
+				<h1>Install report</h1>
+				<dl>
+					<div id="row-version"><dt>Version</dt><dd></dd></div>
+					<div id="row-machine"><dt>Machine</dt><dd></dd></div>
+					<div id="row-failed"><dt>Failed</dt><dd></dd></div>
+				</dl>
+				<pre id="report"></pre>
+				<div class="actions">
+					<button class="button primary" id="copy" type="button">Copy</button>
+					<button class="button" id="share" type="button" hidden>Share</button>
+					<a
+						class="button"
+						id="issue"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Report the problem</a
+					>
+				</div>
+				<p class="note">
+					Opening this page sent nothing anywhere: the report was read from the
+					link in your browser. Sharing it is up to you.
+				</p>
+			</section>
+		</main>
+		<script type="module" src="/r.js"></script>
+	</body>
+</html>

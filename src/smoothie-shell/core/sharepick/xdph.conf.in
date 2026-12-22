@@ -1,0 +1,3 @@
+screencopy {
+    custom_picker_binary = @SMOOTHIE_PREFIX@/lib/smoothie/libexec/smoothie-share-picker
+}

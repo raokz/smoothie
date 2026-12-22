@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -u
+cd "$(dirname "$0")/.."
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/smoothie/core-target}"
+failed=()
+
+step() {
+  local name=$1
+  shift
+  echo "== $name"
+  "$@" || failed+=("$name")
+}
+
+step "context file sizes" tools/contextsize.sh
+step "no comments" python3 -I tools/nocomments.py
+step "settings index" python3 -I tools/settingsindex.py
+step "vpn helper" python3 -I tools/vpnhelpercheck.py
+step "dev only" python3 -I tools/devonlycheck.py
+step "extension ui" bash -c 'python3 -I -m unittest discover -q -s tools -p extensioncheck_test.py && python3 -I tools/extensioncheck.py'
+step "rust format" bash -c 'cd core && cargo fmt --check -q'
+step "rust lints" bash -c 'cd core && cargo clippy --locked --workspace --all-targets -q -- -D warnings'
+step "rust tests" bash -c 'cd core && cargo test --locked --no-fail-fast -q'
+for program in ../extensions/*/Cargo.toml; do
+  [ -f "$program" ] || continue
+  folder=${program%/Cargo.toml}
+  step "extension ${folder##*/}" bash -c "cd $folder && cargo fmt --check -q && cargo clippy --locked --all-targets -q -- -D warnings && cargo test --locked --no-fail-fast -q"
+done
+step "qml lint" bash -c 'out="${SMOOTHIE_UI_BUILD_DIR:-$HOME/.cache/smoothie/ui-build}" && cmake -S ui -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build "$out" --target all_qmllint'
+step "qml calls pass every argument" bash -c 'out="${SMOOTHIE_UI_BUILD_DIR:-$HOME/.cache/smoothie/ui-build}" && cd ui && ! /usr/lib/qt6/bin/qmllint @"$out/.rcc/qmllint/smoothie-ui.rsp" --compiler warning 2>&1 | grep "arguments, but"'
+step "calculator engine" bash -c 'out="${SMOOTHIE_UI_BUILD_DIR:-$HOME/.cache/smoothie/ui-build}" && cmake -S ui -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build "$out" --target smoothie-calculator-check smoothie-calculator-tex-check smoothie-calculator-window-check && "$out/calculator/smoothie-calculator-check" -silent && "$out/calculator/smoothie-calculator-tex-check" -silent && "$out/calculator/smoothie-calculator-window-check" -silent'
+step "calculator update rule" bash -c 'out="${SMOOTHIE_UI_BUILD_DIR:-$HOME/.cache/smoothie/ui-build}" && cmake -S ui -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build "$out" --target smoothie-calculator-update-check && "$out/smoothie-calculator-update-check" -silent'
+step "saved look" bash -c 'out="${SMOOTHIE_UI_BUILD_DIR:-$HOME/.cache/smoothie/ui-build}/saved-look-check" && cmake -S ui/tests/savedlook -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build "$out" && "$out/smoothie-saved-look-check" -silent'
+if command -v clang-format >/dev/null; then
+  step "c++ format" bash -c 'clang-format --dry-run -Werror ui/src/*/*.cpp ui/src/*/*.h ui/src/*.cpp ui/calculator/*.cpp ui/calculator/*.h'
+else
+  echo "== c++ format: skipped, clang-format is not installed"
+fi
+
+if ((${#failed[@]})); then
+  echo "FAILED: ${failed[*]}"
+  exit 1
+fi
+echo "all checks passed"

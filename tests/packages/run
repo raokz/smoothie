@@ -1,0 +1,305 @@
+#!/usr/bin/env bash
+# Smoothie installed from its packages on a fresh Arch, the way the installer will:
+#   tests/packages/run PVE_HOST:VMID REPO_DIR     in a VM of a Proxmox host
+#   tests/packages/run local:IMAGE REPO_DIR       in a QEMU VM here, from Arch's cloud image
+#   ... --update                                  from the published packages to REPO_DIR's
+# REPO_DIR is a pacman repository of built Smoothie packages (NAME.db and the packages, from
+# repo-add). The VM is rolled back to snapshot $SNAPSHOT (default "pkgs": a plain Arch with
+# the package cache filled, an admin account $ADMIN, default smoothie, with key login and
+# passwordless sudo) and started. REPO_DIR is copied to /srv/smoothie-test-repo and listed above
+# [core] as file://; unsigned unless $REPO_KEY names the armored public key it is signed with
+# (then SigLevel Required, the key locally signed). Then `pacman -S smoothie` with Arch, and the
+# account the installer makes: $NEW_USER (default alice), zsh, in wheel and network,
+# password $PASSWORD (default: the one in ~/.config/smoothie/fresh-install.conf), its session
+# started at boot by smoothie-session@$NEW_USER. Reboot, and the checks (tests/packages/check):
+# the session up at the lock screen, the preset's units active, nothing failed, plugins
+# from /usr, the password unlocks it, Settings opens, pacman -Qkk clean, and nothing of
+# Smoothie's in the account's home but first login's stubs and state.
+# With --update the VM first gets what machines run today, Smoothie from the published [smoothie]
+# (SMOOTHIE_KEYRING names the folder with smoothie.gpg and smoothie-trusted), then REPO_DIR through the
+# Store's own update (store-helper update), as an existing machine would; REPO_DIR is then a
+# signed repository named smoothie, with REPO_KEY. The same checks follow.
+# A local VM is 4 cores, 4 GB, UEFI, its disk a throwaway overlay on IMAGE (needs /dev/kvm,
+# qemu-system-x86, edk2-ovmf and libisoburn).
+# Prints PASS/FAIL lines; everything lands in ~/.cache/smoothie/packages/<time>/. Exit 1 on any FAIL.
+set -uo pipefail
+usage='usage: run PVE_HOST:VMID|local:IMAGE REPO_DIR [--update]'
+target=${1:?$usage}
+repo_dir=$(readlink -f "${2:?$usage}")
+update=
+case ${3:-} in
+  '') ;;
+  --update) update=1 ;;
+  *) echo "$usage" >&2; exit 2 ;;
+esac
+host=${target%:*} vmid=${target##*:}
+[ "$host" != "$target" ] || { echo "run: give PVE_HOST:VMID or local:IMAGE" >&2; exit 2; }
+image=
+if [ "$host" = local ]; then
+  image=$(readlink -f "$vmid")
+  [ -f "$image" ] || { echo "run: no image $vmid" >&2; exit 2; }
+fi
+snapshot=${SNAPSHOT:-pkgs}
+admin=${ADMIN:-smoothie}
+new_user=${NEW_USER:-alice}
+here=$(dirname "$(readlink -f "$0")")
+db=$(find "$repo_dir" -maxdepth 1 -name '*.db' | head -1)
+[ -n "$db" ] || { echo "run: no NAME.db in $repo_dir" >&2; exit 2; }
+repo_name=$(basename "$db" .db)
+if [ -z "${PASSWORD:-}" ]; then
+  conf=${XDG_CONFIG_HOME:-$HOME/.config}/smoothie/fresh-install.conf
+  # shellcheck source=/dev/null
+  PASSWORD=$( [ -f "$conf" ] && . "$conf" && echo "${password:-}")
+fi
+[ -n "$PASSWORD" ] || { echo "run: set PASSWORD (the new account's)" >&2; exit 2; }
+case $PASSWORD in *"'"* | *$'\n'* | *' '*) echo "run: keep the test password to one plain word" >&2; exit 2 ;; esac
+key_fpr=
+if [ -n "${REPO_KEY:-}" ]; then
+  key_fpr=$(gpg --with-colons --show-keys "$REPO_KEY" 2>/dev/null | awk -F: '/^fpr/ {print $10; exit}')
+  [ -n "$key_fpr" ] || { echo "run: no key in $REPO_KEY" >&2; exit 2; }
+fi
+if [ -n "$update" ]; then
+  [ "$repo_name" = smoothie ] && [ -n "$key_fpr" ] ||
+    { echo "run: --update needs a repository named smoothie, signed with REPO_KEY" >&2; exit 2; }
+  [ -f "${SMOOTHIE_KEYRING:-}/smoothie.gpg" ] && [ -f "$SMOOTHIE_KEYRING/smoothie-trusted" ] ||
+    { echo "run: --update needs SMOOTHIE_KEYRING, the folder with smoothie.gpg and smoothie-trusted" >&2; exit 2; }
+fi
+
+out=${XDG_CACHE_HOME:-$HOME/.cache}/smoothie/packages/$(date +%m%d-%H%M)
+mkdir -p "$out"
+exec > >(trap '' INT TERM; exec tee "$out/run.log") 2>&1
+log=$!
+say() { printf '%s  %s\n' "$(date +%H:%M:%S)" "$*"; }
+verdict=0
+known=$out/known_hosts
+retry_ssh() {
+  local status
+  for _ in $(seq 12); do
+    status=0
+    "$@" || status=$?
+    [ "$status" = 255 ] || return "$status"
+    sleep 5
+  done
+  return 255
+}
+pve() { retry_ssh ssh -n -o BatchMode=yes -o ConnectTimeout=10 "root@$host" "$@"; }
+address() {
+  if [ -n "$image" ]; then echo 127.0.0.1; return; fi
+  pve "qm guest cmd $vmid network-get-interfaces" 2>/dev/null | python3 -I -c '
+import json, sys
+print([a["ip-address"] for i in json.load(sys.stdin) if i["name"] != "lo"
+       for a in i.get("ip-addresses", []) if a["ip-address-type"] == "ipv4"][0])' 2>/dev/null
+}
+ssh_opts=(-o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=4
+  -o UserKnownHostsFile="$known" -o StrictHostKeyChecking=accept-new)
+# A VM here: an overlay on the image, reached over a forwarded port, with a key of its own
+scratch= qemu=
+start_local() {
+  local port firmware=/usr/share/edk2/x64
+  scratch=$(mktemp -d "${TMPDIR:-/var/tmp}/smoothie-packages-vm.XXXXXX") || return 1
+  ssh-keygen -q -t ed25519 -N '' -f "$scratch/key" || return 1
+  port=$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+  ssh_opts+=(-o IdentityFile="$scratch/key" -o IdentitiesOnly=yes -o Port="$port")
+  mkdir "$scratch/seed"
+  printf 'instance-id: smoothie-test\nlocal-hostname: smoothie-test\n' >"$scratch/seed/meta-data"
+  printf '#cloud-config\nusers:\n  - name: %s\n    sudo: "ALL=(ALL) NOPASSWD:ALL"\n    shell: /bin/bash\n    ssh_authorized_keys: ["%s"]\n' \
+    "$admin" "$(cat "$scratch/key.pub")" >"$scratch/seed/user-data"
+  xorriso -as mkisofs -quiet -V CIDATA -J -r -o "$scratch/seed.iso" "$scratch/seed" 2>/dev/null || return 1
+  qemu-img create -q -f qcow2 -F qcow2 -b "$image" "$scratch/disk.qcow2" 32G || return 1
+  cp "$firmware/OVMF_VARS.4m.fd" "$scratch/vars.fd" || return 1
+  qemu-system-x86_64 -nodefaults -no-user-config -machine q35,accel=kvm -cpu host -smp 4 -m 4096 \
+    -drive if=pflash,format=raw,unit=0,readonly=on,file="$firmware/OVMF_CODE.4m.fd" \
+    -drive if=pflash,format=raw,unit=1,file="$scratch/vars.fd" \
+    -drive if=virtio,file="$scratch/disk.qcow2",format=qcow2,discard=unmap,cache=unsafe \
+    -drive if=virtio,file="$scratch/seed.iso",format=raw,readonly=on \
+    -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
+    -device virtio-vga -display none -device virtio-rng-pci -device qemu-xhci -device usb-kbd \
+    -serial file:"$out/serial.log" </dev/null >"$out/qemu.log" 2>&1 &
+  qemu=$!
+}
+ip=
+on() { retry_ssh ssh -n "${ssh_opts[@]}" "$admin@$ip" "$@"; }
+result() { # NAME COMMAND...: PASS/FAIL by its exit status
+  local name=$1
+  shift
+  if "$@"; then echo "PASS  $name"; else echo "FAIL  $name"; verdict=1; fi
+}
+logged() { # LOG NAME COMMAND...: the command's output into LOG, PASS/FAIL by its exit status
+  local log=$1
+  shift
+  result "$1" "${@:2}" >"$log" 2>&1
+  tail -1 "$log"
+}
+check() { # as the new account (its user manager's bus), PHASE; stdin goes to the check
+  local status=0
+  retry_ssh ssh "${ssh_opts[@]}" "$admin@$ip" "cd / && uid=\$(id -u $new_user) && sudo -n -u $new_user \
+    env HOME=/home/$new_user USER=$new_user XDG_RUNTIME_DIR=/run/user/\$uid \
+    DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/\$uid/bus /usr/local/lib/smoothie-test/check $*" |
+    tee -a "$out/checks.txt" || status=$?
+  [ $status = 0 ] || verdict=1
+}
+check_root() {
+  local status=0
+  retry_ssh ssh -n "${ssh_opts[@]}" "$admin@$ip" "cd / && sudo -n /usr/local/lib/smoothie-test/check $*" |
+    tee -a "$out/checks.txt" || status=$?
+  [ $status = 0 ] || verdict=1
+}
+wait_vm() { # [OLD_BOOT_ID]
+  local id
+  for _ in $(seq 120); do
+    ip=$(address) || ip=
+    if [ -n "$ip" ]; then
+      id=$(ssh -n "${ssh_opts[@]}" "$admin@$ip" 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null) || id=
+      [ -n "$id" ] && [ "$id" != "${1:-}" ] && return 0
+    fi
+    sleep 5
+  done
+  echo "FAIL  the VM came back on SSH"
+  verdict=1
+  exit 1
+}
+reached=
+finish() {
+  set +e
+  if [ -n "$reached" ] && [ -n "$ip" ]; then
+    on "sudo -n journalctl -b --no-pager -o short-monotonic" >"$out/journal-system.txt"
+    on "sudo -n journalctl -b _UID=\$(id -u $new_user) --no-pager -o short-monotonic" >"$out/journal-user.txt" 2>/dev/null
+    on "sudo -n cat /var/log/pacman.log" >"$out/pacman.log"
+    on "sudo -n cat /usr/local/lib/smoothie-test/home.after" >"$out/home-files.txt" 2>/dev/null
+    scp -q "${ssh_opts[@]}" "$admin@$ip:/tmp/smoothie-test-settings.png" "$out/" 2>/dev/null
+  fi
+  [ -z "$qemu" ] || { kill "$qemu"; wait "$qemu"; } 2>/dev/null
+  [ -z "$scratch" ] || rm -rf "$scratch"
+  say "$([ $verdict = 0 ] && echo PASSED || echo FAILED): $out"
+  exec >&- 2>&-
+  wait $log
+}
+trap finish EXIT
+
+say "repository [$repo_name] from $repo_dir: $(find "$repo_dir" -maxdepth 1 -name '*.pkg.tar.*' ! -name '*.sig' | wc -l) packages"
+if [ -n "$image" ]; then
+  say "starting a VM here from $image"
+  start_local || { echo "FAIL  the VM started"; verdict=1; exit 1; }
+else
+  say "rolling $vmid on $host back to $snapshot"
+  pve "qm listsnapshot $vmid | grep -q ' $snapshot ' && qm rollback $vmid $snapshot && { qm status $vmid | grep -q running || qm start $vmid; }" ||
+    { echo "FAIL  rollback to $snapshot"; verdict=1; exit 1; }
+fi
+wait_vm
+reached=1
+say "VM at $ip"
+[ -z "$image" ] || on "sudo -n cloud-init status --wait >/dev/null; sudo -n pacman-key --list-keys >/dev/null 2>&1 || sudo -n sh -c 'pacman-key --init && pacman-key --populate' >/dev/null 2>&1"
+
+say "serving the repository from /srv/smoothie-test-repo"
+on "sudo -n rm -rf /srv/smoothie-test-repo && sudo -n install -d /srv/smoothie-test-repo /usr/local/lib/smoothie-test"
+tar -C "$repo_dir" -chf - . | retry_ssh ssh "${ssh_opts[@]}" "$admin@$ip" "sudo -n tar -C /srv/smoothie-test-repo -xf -" ||
+  { echo "FAIL  repository copied"; verdict=1; exit 1; }
+scp -q "${ssh_opts[@]}" "$here/check" "$admin@$ip:/tmp/smoothie-test-check"
+on "sudo -n install -m 0755 /tmp/smoothie-test-check /usr/local/lib/smoothie-test/check"
+day_of() { # VERSION of smoothie-snapshot: YYYYMMDD-REL as YYYY/MM/DD
+  sed -n 's/^\([0-9]\{4\}\)\([0-9]\{2\}\)\([0-9]\{2\}\)-.*/\1\/\2\/\3/p' <<<"$1"
+}
+list_repo() { # NAME SIGLEVEL SERVER: the repository above [core]
+  on "sudo -n sed -i '/^\[$1\]/,/^\$/d' /etc/pacman.conf &&
+    sudo -n sed -i '0,/^\[core\]/s||[$1]\nSigLevel = $2\nServer = $3\n\n[core]|' /etc/pacman.conf"
+}
+siglevel='Optional TrustAll'
+if [ -n "$key_fpr" ]; then
+  scp -q "${ssh_opts[@]}" "$REPO_KEY" "$admin@$ip:/tmp/smoothie-test-key.asc"
+  result "the repository's key trusted ($key_fpr)" on "sudo -n pacman-key --add /tmp/smoothie-test-key.asc >/dev/null 2>&1 &&
+    sudo -n pacman-key --lsign-key $key_fpr >/dev/null 2>&1"
+  siglevel=Required
+fi
+if [ -n "$update" ]; then
+  published_fpr=$(cut -d: -f1 "$SMOOTHIE_KEYRING/smoothie-trusted" | head -1)
+  scp -q "${ssh_opts[@]}" "$SMOOTHIE_KEYRING/smoothie.gpg" "$admin@$ip:/tmp/smoothie-published.gpg"
+  result "the published key trusted ($published_fpr)" on "sudo -n pacman-key --add /tmp/smoothie-published.gpg >/dev/null 2>&1 &&
+    sudo -n pacman-key --lsign-key $published_fpr >/dev/null 2>&1"
+  list_repo smoothie Required "${SMOOTHIE_PUBLISHED:-https://github.com/raokz/smoothie-packages/releases/download/smoothie}"
+else
+  list_repo "$repo_name" "$siglevel" file:///srv/smoothie-test-repo
+fi
+on "grep -A3 '^\[$repo_name\]' /etc/pacman.conf"
+
+say "installing smoothie$([ -z "$update" ] || echo ' as published today')"
+# Arch as it was on the day smoothie-snapshot names, the day Smoothie's packages pin their Arch versions
+# to: the installer reads Arch from that day too. The keyring first (an older snapshot's may not
+# know that day's packagers), then Arch (-uu: the VM's own day may be later), then Smoothie.
+if [ -n "$update" ]; then
+  on "sudo -n pacman -Syy >/dev/null"
+  day=$(day_of "$(on "pacman -Sp --print-format '%v' smoothie/smoothie-snapshot" | tail -1)")
+else
+  day=$(day_of "$(find "$repo_dir" -maxdepth 1 -name 'smoothie-snapshot-*.pkg.tar.zst' -printf '%f\n' |
+    sed 's/^smoothie-snapshot-//' | sort | tail -1)")
+fi
+[ -n "$day" ] || { echo "FAIL  the day smoothie-snapshot names"; verdict=1; exit 1; }
+# The archive is slow and stalls. The day's package lists come from it, the packages from a mirror
+# where that still has the same file (Arch's signatures are checked either way), and a failed
+# download is tried again with what arrived kept. The installs themselves run once: one that works
+# only the second time is a failure.
+on "printf '%s\n' 'CacheServer = https://cloudflaremirrors.com/archlinux/\$repo/os/\$arch' \
+  'Server = https://archive.archlinux.org/repos/$day/\$repo/os/\$arch' | sudo -n tee /etc/pacman.d/mirrorlist >/dev/null"
+download() { logged "$@"; [[ $(tail -1 "$1") == PASS* ]] || exit 1; }
+tries() { echo "for wait in 10 20 30 60 60 0; do $1 && exit 0; sleep \$wait; done; exit 1"; }
+download "$out/download-arch.log" "Arch of $day downloaded" on "$(tries "sudo -n pacman -Syy --needed --noconfirm archlinux-keyring &&
+  sudo -n pacman -Suuw --noconfirm")"
+logged "$out/pacman-syu.log" "pacman -Syu (Arch of $day)" on "sudo -n pacman -Suu --noconfirm"
+download "$out/download-smoothie.log" "smoothie downloaded" on "$(tries "sudo -n pacman -Sw --needed --noconfirm smoothie")"
+logged "$out/pacman-smoothie.log" "pacman -S smoothie" on "sudo -n pacman -S --needed --noconfirm smoothie"
+grep -E '^(error|warning):|^:: ' "$out/pacman-smoothie.log" | head -20
+on "pacman -Q | grep -E '^smoothie(-| )'" | tee "$out/installed.txt"
+
+say "making $new_user as the installer will"
+groups=wheel
+for group in network; do
+  if on "getent group $group >/dev/null"; then groups+=,$group
+  else echo "FAIL  group $group exists after the install"; verdict=1; fi
+done
+result "zsh installed" on "test -x /usr/bin/zsh"
+result "useradd $new_user ($groups, zsh)" on "sudo -n useradd -m -G $groups -s /usr/bin/zsh $new_user &&
+  printf '%s:%s\n' $new_user '$PASSWORD' | sudo -n chpasswd"
+on "sudo -n sh -c 'cd /home/$new_user && find . -mindepth 1 \( -type f -o -type l \) | sort >/usr/local/lib/smoothie-test/home.before'"
+result "smoothie-session@.service installed" on "systemctl cat smoothie-session@.service >/dev/null 2>&1"
+result "smoothie-session@$new_user enabled (the session at boot)" on "sudo -n systemctl enable -q smoothie-session@$new_user.service"
+
+reboot_vm() {
+  local before up=
+  say "rebooting"
+  before=$(on 'cat /proc/sys/kernel/random/boot_id')
+  on "sudo -n systemctl reboot" 2>/dev/null || true
+  wait_vm "$before"
+  # nobody at the VM: no idle sleep while the test runs
+  on "sudo -n setsid -f systemd-inhibit --what=idle:sleep --who=packages-test --why='the test is running' sleep 4h >/dev/null 2>&1"
+  for _ in $(seq 60); do
+    on "uid=\$(id -u $new_user); sudo -n -u $new_user env XDG_RUNTIME_DIR=/run/user/\$uid \
+      DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/\$uid/bus systemctl --user is-active -q smoothie-ui.service" 2>/dev/null && { up=1; break; }
+    sleep 5
+  done
+  [ -n "$up" ] || say "smoothie-ui still not running 5 min after the boot"
+}
+reboot_vm
+if [ -n "$update" ]; then
+  say "updating to $repo_dir as the Store does"
+  on "sudo -n cp -p /etc/pacman.d/smoothie-mirrorlist /usr/local/lib/smoothie-test/mirrorlist &&
+    echo 'Server = file:///srv/smoothie-test-repo' | sudo -n tee /etc/pacman.d/smoothie-mirrorlist >/dev/null"
+  # The Store downloads and installs in one go, from the archive when the day of Arch moves, so a
+  # stall there is waited out
+  on "printf '[options]\nDisableDownloadTimeout\n' | sudo -n tee -a /etc/pacman.d/local.conf >/dev/null"
+  logged "$out/update.log" "the Store's update" on "sudo -n timeout 90m /usr/lib/smoothie/root/store-helper update"
+  on "sudo -n cp -p /usr/local/lib/smoothie-test/mirrorlist /etc/pacman.d/smoothie-mirrorlist"
+  wanted=$(find "$repo_dir" -maxdepth 1 -name 'smoothie-[0-9]*.pkg.tar.zst' -printf '%f\n' |
+    sed -E 's/^smoothie-(.*)-[^-]+\.pkg\.tar\.zst$/\1/' | sort -V | tail -1)
+  found=$(on "pacman -Q smoothie" | cut -d' ' -f2)
+  if [ "$found" = "$wanted" ]; then echo "PASS  updated to smoothie $found"
+  else echo "FAIL  updated to smoothie $wanted: it has $found"; verdict=1; fi
+  on "pacman -Q | grep -E '^smoothie(-| )'" >"$out/updated.txt"
+  reboot_vm
+fi
+say "at the lock screen"
+check boot </dev/null
+say "unlocking, Settings"
+check unlock <<<"$PASSWORD"
+check settings </dev/null
+say "files"
+check_root files "$new_user"
+exit $verdict

@@ -1,0 +1,28 @@
+[package]
+name = "smoothie-core-vpn"
+description = "smoothie-core's vpn module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+anyhow.workspace = true
+fastrand.workspace = true
+jiff.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+smoothie-fetch.workspace = true
+smoothie-prefix.workspace = true
+regex.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml_edit.workspace = true
+x25519-dalek.workspace = true
+zeroize.workspace = true
+
+[lints]
+workspace = true

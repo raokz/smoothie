@@ -1,0 +1,12 @@
+# A hardware fix just installed (src/smoothie-hw): its units enabled as its preset says, then its
+# after_install. Each smoothie-hw-ID package has the marker usr/lib/smoothie/hw/fixes/ID.
+[Trigger]
+Type = Path
+Operation = Install
+Target = usr/lib/smoothie/hw/fixes/*
+
+[Action]
+Description = Setting up the hardware fixes just installed...
+When = PostTransaction
+NeedsTargets
+Exec = /usr/lib/smoothie/root/hw installed

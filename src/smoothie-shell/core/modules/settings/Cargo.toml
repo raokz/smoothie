@@ -1,0 +1,21 @@
+[package]
+name = "smoothie-core-settings"
+description = "smoothie-core's settings module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-prefix.workspace = true
+smoothie-core-kit.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+smoothie-textmatch.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

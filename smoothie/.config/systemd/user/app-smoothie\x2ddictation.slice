@@ -1,0 +1,5 @@
+[Unit]
+Description=Smoothie feature: dictation
+
+[Slice]
+CPUWeight=1000

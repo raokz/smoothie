@@ -1,0 +1,41 @@
+#!/bin/bash
+# Opens through smoothie-core (spawn.open), so the app starts in its own scope with a launch
+# placeholder. The xdg-open past this folder on PATH runs instead when the arguments aren't one
+# link or path, or when the core isn't running. What the core refuses is never handed on: that
+# xdg-open picks an app by a file's content, which the core never does. smoothie-core skips this
+# file too, and both name what they hand on in SMOOTHIE_XDG_OPEN_GUARD: a shim asked to open those
+# same arguments again (an older copy further on PATH, or one smoothie-core missed) passes straight
+# on, so neither ever calls back into the other, while an app started on the way still opens
+# other links through smoothie-core.
+here=$(cd "${0%/*}" && pwd -P)
+IFS=: read -ra dirs <<<"$PATH"
+PATH=
+for dir in "${dirs[@]}"; do
+  [[ -n $dir && $(cd "$dir" 2>/dev/null && pwd -P) == "$here" ]] && continue
+  PATH+=${PATH:+:}$dir
+done
+export PATH
+
+[[ ${SMOOTHIE_XDG_OPEN_GUARD-} == "$*" && -n $* ]] && exec xdg-open "$@"
+export SMOOTHIE_XDG_OPEN_GUARD="$*"
+
+[[ $# -eq 1 && -n $1 && $1 != -* ]] || exec xdg-open "$@"
+
+uri=$1
+if [[ $uri != /* ]] && { [[ -e $uri ]] || [[ ! $uri =~ ^[[:alpha:]][[:alnum:]+.-]*: ]]; }; then
+  uri=$PWD/$uri
+fi
+
+request=$(jq -cn --arg uri "$uri" --arg token "${XDG_ACTIVATION_TOKEN:-}" \
+  '{uri: $uri} + (if $token == "" then {} else {token: $token} end)' 2>/dev/null) ||
+  exec xdg-open "$@"
+refusal=$(smoothie-core-ctl call spawn.open "$request" 2>&1 >/dev/null)
+case $? in
+  0) exit 0 ;;
+  1)
+    echo "xdg-open: ${refusal#smoothie-core-ctl: spawn.open: }" >&2
+    [[ $refusal == *"spawn.open: not_found"* ]] && exit 2
+    exit 4
+    ;;
+  *) exec xdg-open "$@" ;;
+esac

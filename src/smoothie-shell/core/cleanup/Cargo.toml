@@ -1,0 +1,14 @@
+[package]
+name = "smoothie-cleanup"
+description = "Keeps cache folders within their budgets and deletes files left unused, run once a day by a timer"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-prefix.workspace = true
+thiserror.workspace = true
+toml_edit.workspace = true
+
+[lints]
+workspace = true

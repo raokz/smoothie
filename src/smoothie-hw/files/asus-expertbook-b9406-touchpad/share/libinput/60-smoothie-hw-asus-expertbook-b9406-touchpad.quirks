@@ -1,0 +1,9 @@
+# The touchpad reports pressure as 0 or 1, which libinput reads as the finger
+# jumping, so it drops every movement. Without pressure it tracks normally.
+[ASUS ExpertBook B9406 touchpad]
+MatchBus=i2c
+MatchUdevType=touchpad
+MatchVendor=0x093A
+MatchProduct=0x4F05
+MatchDMIModalias=dmi:*svnASUSTeKCOMPUTERINC.:pn*B9406*
+AttrEventCode=-ABS_MT_PRESSURE;-ABS_PRESSURE;

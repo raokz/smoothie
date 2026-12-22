@@ -1,0 +1,448 @@
+#!/usr/bin/env bash
+# The install layout (docs/INSTALL-LAYOUT.md), laid out in a scratch folder: `make install` (a
+# package's tree), `make dev-install` (links into this checkout, run twice, then with a build
+# gone), `make dev-uninstall`, smoothie-first-login on an empty home and on homes set up before
+# the prefix, ~/.zshrc's loading, and tools/move-defaults on a home of stow's links. Builds nothing, needs no root, touches nothing outside the scratch folder.
+# Prints "ok" and "FAIL" lines; exits 1 on any FAIL.
+set -uo pipefail
+repo=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd -P)
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/smoothie-install-test.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME ZDOTDIR PREFIX DESTDIR SYSCONFDIR PROJECTS MAKEFLAGS SMOOTHIE_PREFIX
+failed=0
+ok() { printf 'ok    %s\n' "$1"; }
+fail() { printf 'FAIL  %s%s\n' "$1" "${2:+: $2}"; failed=1; }
+expect() { # NAME COMMAND...: ok when the command succeeds
+  local name=$1
+  shift
+  if "$@" >/dev/null 2>&1; then ok "$name"; else fail "$name"; fi
+}
+lines() { # NAME TEXT: ok when TEXT is empty, else FAIL with its lines
+  if [ -z "$2" ]; then ok "$1"; else fail "$1" "$(printf '\n%s' "$2" | head -20 | sed 's/^/      /')"; fi
+}
+missing() { # ROOT PATH...: the PATHs not under ROOT
+  local root=$1 f
+  shift
+  for f; do [ -e "$root/$f" ] || echo "$f"; done
+}
+run_make() { # LOG ARGS...: make in the checkout, its output in LOG
+  local log=$1
+  shift
+  make -s -C "$repo" "$@" >"$log" 2>&1
+}
+learn_scripts() {
+  grep -lE '^(#[[:space:]]*)?learn: ' "$repo"/smoothie/.local/share/smoothie/bin/* | sed 's|.*/||' | sort
+}
+templates() { (cd "$repo" && find smoothie uwsm ghostty -name '*.in' | sort); }
+dev_only_units='smoothie-hypr-plugins.path smoothie-hypr-plugins.service smoothie-calculator-rebuild.path smoothie-calculator-rebuild.service'
+
+# ── make install: a package's tree ──
+# mpv's entry is another package's: a stand-in, so the test needs no mpv
+mkdir -p "$tmp/mpv"
+printf '[Desktop Entry]\nName=mpv\nExec=mpv %%U\nMimeType=video/mp4;audio/flac;application/x-cue;\n' >"$tmp/mpv/mpv.desktop"
+export SMOOTHIE_MPV_ENTRY=$tmp/mpv/mpv.desktop
+dest=$tmp/dest
+u=$dest/usr
+if run_make "$tmp/install.log" install DESTDIR="$dest"; then ok "make install"; else fail "make install" "$(cat "$tmp/install.log")"; fi
+# smoothie-shell's data (feels.json, the settings index) is its own install's, which builds nothing for it
+if make -s -C "$repo/src/smoothie-shell" install-data DESTDIR="$dest" >"$tmp/shell-data.log" 2>&1; then
+  ok "smoothie-shell's install-data"
+else
+  fail "smoothie-shell's install-data" "$(cat "$tmp/shell-data.log")"
+fi
+lines "the desktop's install leaves smoothie-shell's data to it" "$(grep -n 'feels\.json\|settings/index\.json' "$repo/tools/install")"
+
+lines "packaged layout" "$(
+  missing "$u" share/smoothie/hypr/hyprland.lua share/smoothie/hypr/hypridle.conf \
+  share/smoothie/hypr/bindings/utilities.lua share/smoothie/theme/base.toml share/smoothie/theme/schemes \
+  share/smoothie/features.toml share/smoothie/cleanup.toml share/smoothie/feels.json share/smoothie/settings-index.json \
+  share/smoothie/data/emoji.tsv share/smoothie/brand/smoothie-mark.svg share/smoothie/browser/startup.sys.mjs \
+  share/smoothie/store/curated/browsers.toml share/smoothie/welcome/curiosity.webp \
+  share/smoothie/dbus/org.freedesktop.FileManager1.service share/smoothie/dbus/org.freedesktop.Notifications.service \
+  lib/smoothie/bin/smoothie-theme lib/smoothie/bin/smoothie-shell lib/smoothie/libexec/smoothie-first-login lib/smoothie/libexec/smoothie-refresh \
+  lib/smoothie/libexec/smoothie-desktop-recover lib/smoothie/libexec/smoothie-hyprland lib/smoothie/libexec/smoothie-powered-by \
+  lib/smoothie/shims/xdg-open \
+  lib/systemd/user/smoothie-core.service lib/systemd/user/smoothie-first-login.service \
+  'lib/systemd/user/app-smoothie\x2dclipboard.slice' lib/systemd/user/hypridle.service.d/settings.conf \
+  lib/systemd/user/xdg-desktop-portal.service.d/session.conf \
+  lib/systemd/user/xdg-desktop-portal-hyprland.service.d/picker.conf share/smoothie/xdph/hypr/xdph.conf \
+  lib/systemd/user/app-com.mitchellh.ghostty.service.d/override.conf \
+  lib/systemd/user-preset/90-smoothie.preset \
+  share/dbus-1/services/com.smoothielinux.calculator.service \
+  share/dbus-1/services/org.freedesktop.impl.portal.desktop.smoothie.service \
+  share/applications/com.smoothielinux.settings.desktop share/xdg-desktop-portal/portals/smoothie.portal \
+  share/pipewire/smoothie-microphone.conf share/pipewire/client.conf.d/smoothie-core.conf \
+  share/wireplumber/wireplumber.conf.d/50-smoothie-camera.conf \
+  share/wireplumber/scripts/smoothie/bt-switch-on-connect.lua share/uwsm/env-hyprland.d/50-smoothie \
+  share/smoothie/zsh/zshrc share/smoothie/zsh/setup.zsh share/smoothie/zsh/aliases.zsh share/smoothie/zsh/user-zshrc \
+  share/smoothie/ghostty/config share/smoothie/foot/foot.ini share/smoothie/btop/btop.conf \
+  share/smoothie/vscode/settings.json share/smoothie/vscode/code-flags.conf \
+  share/smoothie/electron/electron-flags.conf
+  missing "$dest" etc/xdg/xdg-desktop-portal/hyprland-portals.conf etc/xdg/gtk-3.0/settings.ini \
+    etc/xdg/gtk-4.0/settings.ini etc/makepkg.conf.d/smoothie.conf
+)"
+expect "scripts stay executable" test -x "$u/lib/smoothie/bin/smoothie-theme" -a -x "$u/lib/smoothie/libexec/smoothie-first-login"
+expect "data is not executable" test ! -x "$u/share/smoothie/features.toml"
+expect "xdph runs the share picker" grep -q 'custom_picker_binary = /usr/lib/smoothie/libexec/smoothie-share-picker$' "$u/share/smoothie/xdph/hypr/xdph.conf"
+
+dev_found=$(
+  for f in lib/smoothie/bin/smoothie-hypr-plugins \
+    lib/smoothie/libexec/smoothie-plugins-repair lib/smoothie/libexec/smoothie-calculator-rebuild; do
+    [ -e "$u/$f" ] && echo "$f"
+  done
+  for f in $dev_only_units; do
+    [ -e "$u/lib/systemd/user/$f" ] && echo "lib/systemd/user/$f"
+  done
+  (cd "$u/lib/smoothie/shims" && ls -A | grep -vx xdg-open)
+)
+lines "nothing dev-only in a package" "$dev_found"
+
+unrendered=$(templates | while read -r t; do
+  case $t in
+    smoothie/.config/systemd/user/*)
+      name=${t#smoothie/.config/systemd/user/}
+      name=${name%.in}
+      case " $dev_only_units " in *" $name "*) continue ;; esac
+      [ -f "$u/lib/systemd/user/$name" ] || echo "$t"
+      ;;
+    smoothie/.local/share/dbus-1/services/*)
+      name=${t##*/}
+      [ -f "$u/share/dbus-1/services/${name%.in}" ] || echo "$t"
+      ;;
+    uwsm/.config/uwsm/env.in) [ -f "$u/share/uwsm/env-hyprland.d/50-smoothie" ] || echo "$t" ;;
+    *) echo "$t (no place for it)" ;;
+  esac
+done)
+lines "every template rendered" "$unrendered"
+lines "no @SMOOTHIE_PREFIX@ left" "$(grep -rl '@SMOOTHIE_PREFIX@' "$dest")"
+lines "no .in file installed" "$(find "$dest" -name '*.in')"
+expect "units name /usr" grep -qx 'ExecStart=/usr/bin/smoothie-core --profile live' "$u/lib/systemd/user/smoothie-core.service"
+expect "hypridle reads share/smoothie/hypr" grep -q -- '--config /usr/share/smoothie/hypr/hypridle.conf' \
+  "$u/lib/systemd/user/hypridle.service.d/settings.conf"
+expect "the env file is valid sh" sh -n "$u/share/uwsm/env-hyprland.d/50-smoothie"
+expect "the env file names /usr" grep -qF 'SMOOTHIE_PREFIX=${SMOOTHIE_PREFIX:-/usr}' "$u/share/uwsm/env-hyprland.d/50-smoothie"
+lines "links resolve" "$(find "$dest" -xtype l)"
+
+bin_links=$(cd "$u/bin" && for f in *; do
+  [ "$(readlink "$f")" = "../lib/smoothie/bin/$f" ] && echo "$f"
+done | sort)
+lines "bin/ links exactly the learn: scripts and smoothie-app" \
+  "$(diff <({ learn_scripts; echo smoothie-app; } | sort -u) <(echo "$bin_links"))"
+
+preset_missing=$(awk '$1 == "enable" && $2 ~ /^smoothie-/ { print $2 }' "$u/lib/systemd/user-preset/90-smoothie.preset" |
+  while read -r unit; do [ -e "$u/lib/systemd/user/$unit" ] || echo "$unit"; done)
+lines "the preset names units that are there" "$preset_missing"
+
+# ── the default apps' list ──
+list=$u/share/applications/hyprland-mimeapps.list
+expect "the list names Files for folders" grep -qx 'inode/directory=com.smoothielinux.files.desktop;' "$list"
+expect "the list names the viewer for PDFs" grep -qx 'application/pdf=com.smoothielinux.viewer.desktop;' "$list"
+expect "the list names mpv for video" grep -qx 'video/mp4=mpv.desktop;' "$list"
+expect "the list names mpv for audio" grep -qx 'audio/flac=mpv.desktop;' "$list"
+expect "the list names Zen for web pages" grep -qx 'text/html=zen.desktop;' "$list"
+lines "mpv's other types are not claimed" "$(grep -x 'application/x-cue=.*' "$list")"
+expect "the list names micro for text" grep -qx 'text/plain=micro.desktop;' "$list"
+expect "the list names micro for JSON" grep -qx 'application/json=micro.desktop;' "$list"
+lines "the browser's and the viewer's types stay out of micro's lines" \
+  "$(grep -xE '(text/html|application/xhtml\+xml|image/svg\+xml)=micro\.desktop;' "$list")"
+lines "no type is named twice" "$(cut -d= -f1 "$list" | grep -v '^\[' | sort | uniq -d)"
+if SMOOTHIE_MPV_ENTRY=$tmp/none run_make "$tmp/nompv.log" install-desktop DESTDIR="$tmp/nompv"; then
+  fail "a package build without mpv's entry fails"
+else
+  expect "and says why" grep -q 'mpv' "$tmp/nompv.log"
+fi
+lines "the list generator runs without an mpv entry (a dev prefix)" \
+  "$(SMOOTHIE_MPV_ENTRY=$tmp/none "$repo/tools/mimeapps" 2>&1 >/dev/null)"
+lines "and then names no mpv" "$(SMOOTHIE_MPV_ENTRY=$tmp/none "$repo/tools/mimeapps" | grep 'mpv.desktop')"
+
+# ── another prefix ──
+if run_make "$tmp/opt.log" install-desktop PREFIX=/opt/smoothie DESTDIR="$tmp/opt"; then
+  expect "PREFIX=/opt/smoothie renders /opt/smoothie" grep -qx 'ExecStart=/opt/smoothie/bin/smoothie-core --profile live' \
+    "$tmp/opt/opt/smoothie/lib/systemd/user/smoothie-core.service"
+  expect "its /etc file under the prefix" test -f "$tmp/opt/opt/smoothie/etc/xdg/xdg-desktop-portal/hyprland-portals.conf"
+  expect "makepkg's too" test -f "$tmp/opt/opt/smoothie/etc/makepkg.conf.d/smoothie.conf"
+else
+  fail "make install-desktop PREFIX=/opt/smoothie" "$(cat "$tmp/opt.log")"
+fi
+
+# ── make dev-install ──
+home=$tmp/home dev=$tmp/dev
+units=$home/.config/systemd/user
+services=$home/.local/share/dbus-1/services
+mkdir -p "$units" "$services" "$dev/bin"
+# stow's link to a unit that is a template now: dangling, replaced by the rendered unit
+ln -s "$repo/smoothie/.config/systemd/user/smoothie-core.service" "$units/smoothie-core.service"
+# stow's link to a D-Bus file for a name other packages serve: becomes a link through the prefix
+ln -s "$repo/smoothie/.local/share/dbus-1/services/org.freedesktop.Notifications.service" \
+  "$services/org.freedesktop.Notifications.service"
+# the person's own file where dev-install would write: left alone
+echo mine >"$services/com.smoothielinux.calculator.service"
+# a program a build installed into the prefix (setup.sh's make install PREFIX=...)
+printf '#!/bin/sh\n' >"$dev/bin/smoothie-ui"
+dev_make() { run_make "$1" "${@:2}" PREFIX="$dev" HOME="$home"; }
+
+if dev_make "$tmp/dev1.log" dev-install; then ok "make dev-install"; else fail "make dev-install" "$(cat "$tmp/dev1.log")"; fi
+links_to() { [ -L "$1" ] && [ "$(readlink -f "$1")" = "$2" ]; }
+expect "share/smoothie/hypr links to the checkout" links_to "$dev/share/smoothie/hypr" "$repo/hypr/.config/hypr"
+expect "share/smoothie/theme links to the checkout" links_to "$dev/share/smoothie/theme" "$repo/theme"
+expect "lib/smoothie/bin links to the checkout" links_to "$dev/lib/smoothie/bin" "$repo/smoothie/.local/share/smoothie/bin"
+expect "the default apps' list is in the prefix" test -f "$dev/share/applications/hyprland-mimeapps.list"
+expect "and in the manifest" grep -qxF "F	$dev/share/applications/hyprland-mimeapps.list" "$dev/share/smoothie/dev-installed"
+expect "bin/smoothie-theme reaches the script" links_to "$dev/bin/smoothie-theme" "$repo/smoothie/.local/share/smoothie/bin/smoothie-theme"
+expect "share/smoothie/zsh/setup.zsh links to the checkout's zshrc" links_to "$dev/share/smoothie/zsh/setup.zsh" "$repo/zsh/.zshrc"
+expect "GTK's settings in the prefix's etc/xdg" links_to "$dev/etc/xdg/gtk-4.0/settings.ini" "$repo/gtk/.config/gtk-4.0/settings.ini"
+expect "lib/smoothie/dictate links to the checkout" links_to "$dev/lib/smoothie/dictate" "$repo/src/smoothie-dictate"
+# the checkout's cargo is itself a link (to background): compare the link, not where it ends
+expect "the build shims are there" test "$(readlink "$dev/lib/smoothie/shims/cargo")" = "$repo/smoothie/.local/share/smoothie/shims/cargo"
+expect "dev-only helpers are there" test -L "$dev/lib/smoothie/libexec/smoothie-plugins-repair"
+expect "a build in the prefix stays" test -f "$dev/bin/smoothie-ui" -a ! -L "$dev/bin/smoothie-ui"
+expect "the checkout is recorded" test "$(cat "$dev/share/smoothie/dev-checkout")" = "$repo"
+expect "the stale stow link became the rendered unit" test -f "$units/smoothie-core.service" -a ! -L "$units/smoothie-core.service"
+expect "home units name the dev prefix" grep -qx "ExecStart=$dev/bin/smoothie-core --profile live" "$units/smoothie-core.service"
+expect "home has the first-login unit" grep -qx "ExecStart=$dev/lib/smoothie/libexec/smoothie-first-login" "$units/smoothie-first-login.service"
+expect "home has the dev-only units" test -f "$units/smoothie-hypr-plugins.service"
+expect "hypridle's drop-in in home" grep -q -- "--config $dev/share/smoothie/hypr/hypridle.conf" "$units/hypridle.service.d/settings.conf"
+expect "the person's own file is untouched" test "$(cat "$services/com.smoothielinux.calculator.service")" = mine
+claimed=$(for f in org.freedesktop.Notifications.service org.gnome.keyring.SystemPrompter.service \
+  org.gnome.keyring.PrivatePrompter.service; do
+  [ "$(readlink "$services/$f")" = "$dev/share/smoothie/dbus/$f" ] || echo "$f"
+done)
+lines "home links each claimed D-Bus name through the prefix" "$claimed"
+expect "FileManager1's is left to smoothie-first-login" test ! -e "$services/org.freedesktop.FileManager1.service" \
+  -a ! -L "$services/org.freedesktop.FileManager1.service"
+expect "bin/smoothie-app is there" links_to "$dev/bin/smoothie-app" "$repo/smoothie/.local/share/smoothie/bin/smoothie-app"
+expect "environment.d names the prefix" grep -qx "SMOOTHIE_PREFIX=$dev" "$home/.config/environment.d/50-smoothie.conf"
+expect "and its etc/xdg first in XDG_CONFIG_DIRS" grep -qxF "XDG_CONFIG_DIRS=$dev/etc/xdg:\${XDG_CONFIG_DIRS:-/etc/xdg}" \
+  "$home/.config/environment.d/50-smoothie.conf"
+expect "the env file names the prefix" grep -qF "SMOOTHIE_PREFIX=\${SMOOTHIE_PREFIX:-$dev}" "$dev/share/uwsm/env-hyprland.d/50-smoothie"
+lines "no @SMOOTHIE_PREFIX@ left (dev)" "$(grep -rl '@SMOOTHIE_PREFIX@' "$dev" "$home")"
+lines "links resolve (dev)" "$(find "$dev" "$home" -xtype l)"
+
+snapshot() {
+  find "$dev" "$home" ! -type d ! -name dev-installed -printf '%p %y %l %T@\n' | sort
+  find "$dev" "$home" -type d -printf '%p\n' | sort
+}
+snapshot >"$tmp/before"
+if dev_make "$tmp/dev2.log" dev-install; then
+  lines "a second dev-install changes nothing" "$(diff "$tmp/before" <(snapshot))"
+else
+  fail "second make dev-install" "$(cat "$tmp/dev2.log")"
+fi
+
+# what an earlier run made that has no source any more
+mkdir "$dev/lib/smoothie/gone"
+ln -s "$repo/no-such-file" "$dev/lib/smoothie/gone/old"
+printf 'D\t%s\nL\t%s\n' "$dev/lib/smoothie/gone" "$dev/lib/smoothie/gone/old" >>"$dev/share/smoothie/dev-installed"
+if dev_make "$tmp/dev3.log" dev-install; then
+  expect "a link it made whose source went is removed" test ! -e "$dev/lib/smoothie/gone/old" -a ! -L "$dev/lib/smoothie/gone/old"
+  expect "and the folder it made for it" test ! -e "$dev/lib/smoothie/gone"
+else
+  fail "third make dev-install" "$(cat "$tmp/dev3.log")"
+fi
+
+# ── make dev-uninstall ──
+if dev_make "$tmp/undev.log" dev-uninstall; then ok "make dev-uninstall"; else fail "make dev-uninstall" "$(cat "$tmp/undev.log")"; fi
+left=$(find "$dev" "$home" ! -type d | sort)
+want=$(printf '%s\n' "$dev/bin/smoothie-ui" "$services/com.smoothielinux.calculator.service" | sort)
+lines "dev-uninstall leaves only what it didn't make" "$(diff <(echo "$want") <(echo "$left"))"
+lines "and none of its folders" "$(for d in "$dev/share" "$dev/lib" "$home/.config/environment.d" \
+  "$units/hypridle.service.d"; do [ -e "$d" ] && echo "$d"; done)"
+expect "dev-uninstall again does nothing" dev_make "$tmp/undev2.log" dev-uninstall
+
+# ── smoothie-first-login on an empty home ──
+fl=$tmp/first
+mkdir -p "$fl"
+first_login() { env -u XDG_DATA_HOME HOME="$fl" SMOOTHIE_PREFIX="$u" "$repo/smoothie/.local/share/smoothie/libexec/smoothie-first-login"; }
+expect "smoothie-first-login runs" first_login
+expect "hyprland.lua requires Smoothie's settings under SMOOTHIE_PREFIX" grep -qF '"/share/smoothie/hypr/hyprland")' "$fl/.config/hypr/hyprland.lua"
+expect "hyprland.lua reads SMOOTHIE_PREFIX at load" grep -qF 'os.getenv("SMOOTHIE_PREFIX")' "$fl/.config/hypr/hyprland.lua"
+lines "its files are made" "$(missing "$fl" .config/hypr/user.lua .config/hypr/monitors.lua \
+  .config/hypr/idle-steps.conf .local/state/smoothie/welcome.json)"
+expect "~/.zshrc loads Smoothie's" cmp -s "$fl/.zshrc" "$repo/zsh/user-zshrc"
+expect "foot's config includes Smoothie's" grep -qx "include=$u/share/smoothie/foot/foot.ini" "$fl/.config/foot/foot.ini"
+expect "Ghostty's names Smoothie's, then the person's" test "$(grep '^config-file' "$fl/.config/ghostty/config")" = \
+  "$(printf 'config-file = %s\nconfig-file = ?user' "$u/share/smoothie/ghostty/config")"
+copied=$(for pair in btop/btop.conf:.config/btop/btop.conf vscode/settings.json:.config/Code/User/settings.json \
+  vscode/code-flags.conf:.config/code-flags.conf electron/electron-flags.conf:.config/electron-flags.conf; do
+  cmp -s "$u/share/smoothie/${pair%%:*}" "$fl/${pair#*:}" && [ ! -L "$fl/${pair#*:}" ] || echo "${pair#*:}"
+done)
+lines "btop, VS Code and the flags get a copy of Smoothie's" "$copied"
+expect "herdr takes the terminal's colours" grep -qx 'name = "terminal"' "$fl/.config/herdr/config.toml"
+expect "no makepkg.conf over a package's /etc" test ! -e "$fl/.config/pacman/makepkg.conf"
+expect "dictation starts off" grep -qx 'off = \["dictation"\]' "$fl/.config/smoothie/settings.toml"
+fl_services=$fl/.local/share/dbus-1/services
+expect "it links the notification daemon's D-Bus name" test "$(readlink "$fl_services/org.freedesktop.Notifications.service")" = \
+  "$u/share/smoothie/dbus/org.freedesktop.Notifications.service"
+expect "and FileManager1's" test -L "$fl_services/org.freedesktop.FileManager1.service"
+echo '-- mine' >>"$fl/.config/hypr/user.lua"
+echo '# mine' >>"$fl/.zshrc"
+echo '# mine' >"$fl/.config/btop/btop.conf"
+echo '# mine' >"$fl/.config/herdr/config.toml"
+echo '-- mine' >"$fl/.config/hypr/hyprland.lua"
+cp "$fl/.config/smoothie/settings.toml" "$tmp/settings-before"
+ln -s "$u/share/smoothie/vscode/ethereum.png" "$fl/.config/Code/User/ethereum.png"
+first_login
+expect "the old VS Code picture's link, now to nothing, goes" test ! -L "$fl/.config/Code/User/ethereum.png"
+expect "a second run never writes over them" grep -qx -- '-- mine' "$fl/.config/hypr/user.lua"
+expect "nor over ~/.zshrc" grep -qx '# mine' "$fl/.zshrc"
+expect "nor over a copy the app rewrote" test "$(cat "$fl/.config/btop/btop.conf")" = '# mine'
+expect "nor over herdr's" test "$(cat "$fl/.config/herdr/config.toml")" = '# mine'
+expect "nor over a hyprland.lua of the person's" test "$(cat "$fl/.config/hypr/hyprland.lua")" = '-- mine'
+expect "nor adds to settings.toml" cmp -s "$tmp/settings-before" "$fl/.config/smoothie/settings.toml"
+printf '# AUTOGENERATED HYPRLAND CONFIG\n' >"$fl/.config/hypr/hyprland.lua"
+first_login
+expect "Hyprland's stock file is replaced" grep -qF 'os.getenv("SMOOTHIE_PREFIX")' "$fl/.config/hypr/hyprland.lua"
+echo mine >"$fl_services/org.gnome.keyring.SystemPrompter.service.tmp"
+rm "$fl_services/org.gnome.keyring.SystemPrompter.service"
+mv "$fl_services/org.gnome.keyring.SystemPrompter.service.tmp" "$fl_services/org.gnome.keyring.SystemPrompter.service"
+printf '\n[files]\nfile_manager = false\n' >>"$fl/.config/smoothie/settings.toml"
+first_login
+expect "a D-Bus file of the person's stays" test "$(cat "$fl_services/org.gnome.keyring.SystemPrompter.service")" = mine
+expect "FileManager1's link goes when Files isn't the file manager" test ! -e "$fl_services/org.freedesktop.FileManager1.service"
+expect "the others stay" test -L "$fl_services/org.freedesktop.Notifications.service"
+
+# ── smoothie-first-login on a home set up before the prefix ──
+old=$tmp/old
+runtime=$tmp/runtime
+mkdir -p "$old/.config/hypr" "$runtime"
+old_line='require(os.getenv("HOME") .. "/.local/share/smoothie/config/hypr/hyprland")'
+printf '%s\n' "-- Loads Smoothie's Hyprland settings. Your own lines go in user.lua next to this file." \
+  "$old_line" '-- a line of mine' >"$old/.config/hypr/hyprland.lua"
+printf 'monitor = eDP-1, 2880x1800@120, 0x0, 1.5, vrr, 1 # the panel\nmonitor=HDMI-A-1,disable\n' \
+  >"$old/.config/hypr/monitors.conf"
+old_login() {
+  env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_STATE_HOME HOME="$old" XDG_RUNTIME_DIR="$runtime" \
+    SMOOTHIE_PREFIX="$u" "$repo/smoothie/.local/share/smoothie/libexec/smoothie-first-login"
+}
+# a Hyprland of this account running: nothing of hyprland.lua changes (it would reload)
+cp "$(command -v sleep)" "$tmp/Hyprland"
+"$tmp/Hyprland" 60 &
+hypr=$!
+mkdir -p "$runtime/hypr/test"
+echo "$hypr" >"$runtime/hypr/test/hyprland.lock"
+old_login
+expect "the old require line stays while Hyprland runs" grep -qxF "$old_line" "$old/.config/hypr/hyprland.lua"
+kill "$hypr" 2>/dev/null
+wait "$hypr" 2>/dev/null
+old_login
+expect "the old require line is rewritten once no Hyprland runs" \
+  test "$(grep -cxF "$old_line" "$old/.config/hypr/hyprland.lua")" = 0
+expect "to the loader" grep -qF 'require(prefix .. "/share/smoothie/hypr/hyprland")' "$old/.config/hypr/hyprland.lua"
+expect "the rest of the file stays" grep -qx -- '-- a line of mine' "$old/.config/hypr/hyprland.lua"
+expect "monitors.conf's screens carried over" grep -qxF \
+  'hl.monitor({ output = "eDP-1", mode = "2880x1800@120", position = "0x0", scale = 1.5, vrr = 1 })' \
+  "$old/.config/hypr/monitors.lua"
+expect "a screen switched off stays off" grep -qxF 'hl.monitor({ output = "HDMI-A-1", disabled = true })' \
+  "$old/.config/hypr/monitors.lua"
+
+# ~/.config/hypr as stow made it: links into a checkout, the machine's own (untracked) files among them
+stowed=$tmp/stowed
+checkout=$tmp/checkout
+mkdir -p "$checkout/hypr/.config/hypr/bindings" "$stowed/.config/hypr/bindings"
+echo '-- Smoothie' >"$checkout/hypr/.config/hypr/hyprland.lua"
+echo '-- binds' >"$checkout/hypr/.config/hypr/bindings/keys.lua"
+git -C "$checkout" init -q && git -C "$checkout" add hypr &&
+  git -C "$checkout" -c user.name=Alice -c user.email=alice@example.com -c commit.gpgsign=false commit -qm init
+echo '-- my screens' >"$checkout/hypr/.config/hypr/monitors.lua"
+for f in hyprland.lua bindings/keys.lua monitors.lua; do
+  ln -s "$checkout/hypr/.config/hypr/$f" "$stowed/.config/hypr/$f"
+done
+env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_STATE_HOME HOME="$stowed" XDG_RUNTIME_DIR="$runtime" \
+  SMOOTHIE_PREFIX="$u" "$repo/smoothie/.local/share/smoothie/libexec/smoothie-first-login"
+expect "a stowed hyprland.lua becomes the loader" grep -qF 'os.getenv("SMOOTHIE_PREFIX")' "$stowed/.config/hypr/hyprland.lua"
+expect "and is a real file" test ! -L "$stowed/.config/hypr/hyprland.lua"
+expect "the machine's own file becomes real, with what it held" \
+  test ! -L "$stowed/.config/hypr/monitors.lua" -a "$(cat "$stowed/.config/hypr/monitors.lua")" = '-- my screens'
+expect "and leaves the checkout" test ! -e "$checkout/hypr/.config/hypr/monitors.lua"
+expect "links to Smoothie's own files go" test ! -e "$stowed/.config/hypr/bindings"
+expect "the checkout's own files stay" test -f "$checkout/hypr/.config/hypr/bindings/keys.lua"
+
+# the loader without SMOOTHIE_PREFIX: the dev prefix when it has Smoothie's settings, else /usr
+lua=$(command -v lua || command -v luajit || true)
+if [ -n "$lua" ]; then
+  loader_home=$tmp/loader
+  # Hyprland's require takes an absolute name as a path; plain Lua's turns its dots (.local, the
+  # scratch folder's name) into slashes
+  hypr_require='require = function(name) return assert(loadfile(name .. ".lua"))() end'
+  mkdir -p "$loader_home/.local/share/smoothie/dev/share/smoothie/hypr"
+  echo 'loaded = "dev"' >"$loader_home/.local/share/smoothie/dev/share/smoothie/hypr/hyprland.lua"
+  got=$(env -u SMOOTHIE_PREFIX HOME="$loader_home" "$lua" -e "$hypr_require" \
+    -e "dofile('$stowed/.config/hypr/hyprland.lua') print(loaded)" 2>&1)
+  expect "hyprland.lua falls back to the dev prefix" test "$got" = dev
+  rm "$loader_home/.local/share/smoothie/dev/share/smoothie/hypr/hyprland.lua"
+  got=$(env -u SMOOTHIE_PREFIX HOME="$loader_home" "$lua" -e "$hypr_require" \
+    -e "dofile('$stowed/.config/hypr/hyprland.lua')" 2>&1)
+  expect "then to /usr" grep -qF "/usr/share/smoothie/hypr/hyprland" <<<"$got"
+else
+  ok "hyprland.lua's fallback (no lua here to load it: skipped)"
+fi
+
+# a prefix whose etc isn't /etc (a dev prefix's): makepkg's settings loaded from home
+opt_home=$tmp/opt-home
+mkdir -p "$opt_home"
+env -u XDG_DATA_HOME HOME="$opt_home" SMOOTHIE_PREFIX="$tmp/opt/opt/smoothie" "$repo/smoothie/.local/share/smoothie/libexec/smoothie-first-login"
+expect "a prefix's own etc: makepkg.conf sources its file" \
+  grep -qx "source $tmp/opt/opt/smoothie/etc/makepkg.conf.d/smoothie.conf" "$opt_home/.config/pacman/makepkg.conf"
+
+# ── zsh: ~/.zshrc loads the prefix's zshrc, which loads the setup, then the aliases ──
+if command -v zsh >/dev/null; then
+  zp=$tmp/zsh-prefix/share/smoothie/zsh
+  mkdir -p "$zp" "$tmp/zsh-home"
+  cp "$repo/zsh/zshrc" "$zp/zshrc"
+  echo 'order=(setup)' >"$zp/setup.zsh"
+  echo 'order+=(aliases); alias hi=smoothie' >"$zp/aliases.zsh"
+  { cat "$repo/zsh/user-zshrc"; echo 'order+=(mine)'; } >"$tmp/zsh-home/.zshrc"
+  got=$(HOME=$tmp/zsh-home SMOOTHIE_PREFIX=$tmp/zsh-prefix zsh -f -c "source $tmp/zsh-home/.zshrc; print -r -- \$order; alias hi")
+  expect "~/.zshrc loads Smoothie's setup, then its aliases, then the person's lines" \
+    test "$got" = "$(printf 'setup aliases mine\nhi=smoothie')"
+  expect "Smoothie's zshrc parses" zsh -n "$repo/zsh/zshrc"
+  expect "and the ~/.zshrc it starts from" zsh -n "$repo/zsh/user-zshrc"
+else
+  ok "zsh's loading (no zsh here: skipped)"
+fi
+
+# ── tools/move-defaults: stow's links to Smoothie's defaults become the account's own files ──
+mv_repo=$tmp/mv-checkout mv_home=$tmp/mv-home
+mv_files=(zsh/.zshrc zsh/.oh-my-zsh/custom/aliases.zsh ghostty/.config/ghostty/config foot/.config/foot/foot.ini
+  btop/.config/btop/btop.conf vscode/.config/Code/User/settings.json
+  vscode/.config/code-flags.conf electron/.config/electron-flags.conf smoothie/.config/pacman/makepkg.conf)
+for f in "${mv_files[@]}"; do
+  mkdir -p "$mv_repo/${f%/*}"
+  cp "$repo/$f" "$mv_repo/$f"
+  mkdir -p "$(dirname "$mv_home/${f#*/}")"
+  ln -s "$mv_repo/$f" "$mv_home/${f#*/}"
+done
+git -C "$mv_repo" init -q && git -C "$mv_repo" add . &&
+  git -C "$mv_repo" -c user.name=Alice -c user.email=alice@example.com -c commit.gpgsign=false commit -qm init
+# written through the links: an installer's lines in .zshrc, an alias, btop's rewrite, foot's edited
+echo 'export PATH="$HOME/.bun/bin:$PATH"' >>"$mv_repo/zsh/.zshrc"
+echo "alias gs='git status'" >>"$mv_repo/zsh/.oh-my-zsh/custom/aliases.zsh"
+echo 'color_theme = "mine"' >"$mv_repo/btop/.config/btop/btop.conf"
+sed -i 's/^pad=.*/pad=2x2/' "$mv_repo/foot/.config/foot/foot.ini"
+move_defaults() { env -u XDG_STATE_HOME HOME="$mv_home" SMOOTHIE_PREFIX="$u" "$repo/tools/move-defaults" "$mv_repo"; }
+expect "tools/move-defaults runs" move_defaults
+lines "no link into the checkout is left" "$(find "$mv_home" -type l -lname "$mv_repo/*")"
+expect "~/.zshrc: the file that loads Smoothie's, then the installer's line, then the alias" test "$(cat "$mv_home/.zshrc")" = \
+  "$(cat "$repo/zsh/user-zshrc"; echo 'export PATH="$HOME/.bun/bin:$PATH"'; echo
+  echo '# Your aliases (from ~/.oh-my-zsh/custom/aliases.zsh)'; echo "alias gs='git status'")"
+expect "the aliases' link goes" test ! -e "$mv_home/.oh-my-zsh/custom/aliases.zsh"
+expect "btop keeps what it wrote" test "$(cat "$mv_home/.config/btop/btop.conf")" = 'color_theme = "mine"'
+expect "an edited foot.ini is kept whole" grep -qx 'pad=2x2' "$mv_home/.config/foot/foot.ini"
+expect "an unedited loader's link goes, for smoothie-first-login" test ! -e "$mv_home/.config/ghostty/config"
+expect "a copy of VS Code's settings" cmp -s "$mv_home/.config/Code/User/settings.json" "$repo/vscode/.config/Code/User/settings.json"
+expect "the checkout's copies are git's again" git -C "$mv_repo" diff --quiet HEAD
+expect "the edited ones are kept aside" test "$(ls "$mv_home/.local/state/smoothie/moved-defaults" | wc -l)" = 4
+find "$mv_home" "$mv_repo" -path "$mv_repo/.git" -prune -o -printf '%p %y %s\n' | sort >"$tmp/mv-before"
+move_defaults
+lines "run again, it changes nothing" "$(find "$mv_home" "$mv_repo" -path "$mv_repo/.git" -prune -o -printf '%p %y %s\n' | sort | diff "$tmp/mv-before" -)"
+
+# ── smoothie-refresh (SUPER+SHIFT+R) in a dev prefix: the checkout it names runs its setup.sh ──
+refresh=$tmp/refresh
+mkdir -p "$refresh/prefix/share/smoothie" "$refresh/checkout"
+echo "$refresh/checkout" >"$refresh/prefix/share/smoothie/dev-checkout"
+printf '#!/bin/sh\necho "$@" >"%s"\n' "$refresh/ran" >"$refresh/checkout/setup.sh"
+chmod +x "$refresh/checkout/setup.sh"
+SMOOTHIE_PREFIX=$refresh/prefix "$repo/smoothie/.local/share/smoothie/libexec/smoothie-refresh" given >/dev/null 2>&1
+expect "smoothie-refresh runs the dev checkout's setup.sh" test "$(cat "$refresh/ran" 2>/dev/null)" = given
+
+exit $failed

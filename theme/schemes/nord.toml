@@ -1,0 +1,39 @@
+name = "Nord"
+tags = ["nord", "cool", "muted"]
+wallpapers = ["theistic/nordic-wallpapers", "linuxdotexe/nordic-wallpapers"]
+default_wallpaper = "raokz/smoothie-wallpapers/defaults/nord.jpg"
+default_wallpaper_commit = "289cb3526d7c0c6b98d18c0f6c8f84e5e33c3b10"
+default_wallpaper_sha256 = "35dbf01b79f7fb5d85692a161bec82c3d74fe26ce3c51f0d685513671bb5b62f"
+default_wallpaper_depth_sha256 = "c75f94f7e23e9924d974ebdb9fc040a35bd1a30d2f867e11c8e41badd694a37d"
+
+[colors]
+bg         = "#2E3440"
+bg_alt     = "#3B4252"
+surface    = "#434C5E"
+overlay    = "#4C566A"
+fg         = "#D8DEE9"
+fg_alt     = "#E5E9F0"
+fg_bright  = "#ECEFF4"
+teal       = "#8FBCBB"
+accent     = "#88C0D0"
+accent_alt = "#81A1C1"
+accent_dim = "#5E81AC"
+comment    = "#7184AA"
+red        = "#BF616A"
+orange     = "#D08770"
+yellow     = "#EBCB8B"
+green      = "#A3BE8C"
+purple     = "#B48EAD"
+
+[terminal]
+cursor_text = "#282828"
+color8      = "#596377"
+
+[syntax]
+keyword   = "#81A1C1"
+function  = "#88C0D0"
+string    = "#A3BE8C"
+number    = "#B48EAD"
+type      = "#8FBCBB"
+operator  = "#81A1C1"
+parameter = "#D8DEE9"

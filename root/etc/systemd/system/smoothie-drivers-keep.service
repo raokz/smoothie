@@ -1,0 +1,9 @@
+# Keep in Settings > Drivers (smoothie-core's drivers.keep): the trial ends and the driver stays.
+# The person at the seat may start it without a password (polkit-1/rules.d/50-smoothie-drivers.rules).
+[Unit]
+Description=smoothie drivers: keep the driver on trial
+ConditionPathExists=/var/lib/smoothie-drivers/trial
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/smoothie/root/drivers keep

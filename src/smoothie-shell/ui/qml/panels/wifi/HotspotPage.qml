@@ -1,0 +1,255 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+
+ScrollBox {
+    id: page
+
+    required property var panel
+    required property var menu
+    readonly property var laptopWords: ["laptop", "book", "pc", "desktop", "mac", "thinkpad"]
+
+    maxHeight: Tokens.wifiPageMax
+
+    readonly property bool full: Core.catalog.indexOf("hotspot") >= 0
+    Topic { id: hsFull; name: page.full && page.panel.isOpen ? "hotspot" : "" }
+    Topic { id: hsRead; name: !page.full && page.panel.isOpen ? "wifi.hotspot" : "" }
+    readonly property var hs: full ? hsFull.data : hsRead.data
+    readonly property string st: hs.state ?? "off"
+    readonly property bool running: hs.running !== undefined ? !!hs.running : st !== "off"
+    readonly property bool isOn: running && st === "on"
+    readonly property bool busy: running && ["on", "waiting", "error"].indexOf(st) < 0
+    readonly property bool hasPassword: typeof hs.password === "string"
+    function listOf(value: var): var { return value && typeof value.length === "number" ? Array.from(value) : null }
+    readonly property var pending: isOn ? listOf(hs.pending) ?? [] : []
+    readonly property var clients: isOn && listOf(hs.clients) ? listOf(hs.clients).filter(c => !pending.some(w => w.mac === c.mac)) : []
+    readonly property var blocked: listOf(hs.blocked) ?? []
+    readonly property var passes: listOf(hs.passes)
+    property string asked: ""
+    property bool passwordShown: false
+    property bool qrShown: false
+    property var qrRows: []
+    property string qrFor: ""
+    property string error: ""
+    property string editMsg: ""
+    readonly property bool editing: nameEdit.editing || passEdit.editing
+
+    function sub(): string {
+        if (hs.subtitle)
+            return hs.subtitle
+        if (!running)
+            return "Off"
+        return st === "on" ? "On" : st === "waiting" ? "Waiting for Wi-Fi" : st === "error" ? "Not running"
+             : asked === "stop" ? "Stopping…" : "Starting…"
+    }
+    function deviceGlyph(name: string): string {
+        const n = (name || "").toLowerCase()
+        return laptopWords.some(w => n.indexOf(w) >= 0) ? Tokens.glyphLaptop : Tokens.glyphPhone
+    }
+    function joinUri(name: string, password: string): string {
+        const esc = t => t.replace(/([\\;,:"])/g, "\\$1")
+        return `WIFI:T:WPA;S:${esc(name)};P:${esc(password)};;`
+    }
+    function reply(what: string, then: var): var {
+        const log = Core.logged(`wifi: hotspot ${what}`)
+        return (ok, r) => {
+            log(ok, r)
+            if (!ok && r.code === "failed") {
+                page.error = r.msg
+                errorTimer.restart()
+            }
+            if (then)
+                then(ok, r)
+        }
+    }
+    function power(on: bool, then: var): void {
+        asked = on ? "start" : "stop"
+        error = ""
+        Core.call("hotspot.power", { on: on }, reply("power", (ok, r) => {
+            page.asked = ""
+            if (then)
+                then(ok, r)
+        }))
+    }
+    function set(change: var, edit: var, then: var): void {
+        Core.call("hotspot.set", change, (ok, r) => {
+            Core.logged("wifi: hotspot set")(ok, r)
+            if (edit)
+                edit.resolve(ok ? "" : (r.msg || r.code))
+            else
+                reply("set", null)(ok, r)
+            if (ok) {
+                page.editMsg = ""
+                if (page.qrShown)
+                    page.makeQr()
+            }
+            if (then)
+                then(ok, r)
+        })
+        return null
+    }
+    function makeQr(): void {
+        if (!hasPassword)
+            return
+        const text = joinUri(hs.name ?? "", hs.password)
+        if (text === qrFor && qrRows.length)
+            return
+        qrFor = text
+        Core.call("hotspot.qr", { text: text }, (ok, r) => {
+            if (ok && r.rows) {
+                page.qrRows = r.rows
+                return
+            }
+            Core.logged("wifi: hotspot.qr")(ok, r)
+            page.error = "Couldn't make the QR code"
+            errorTimer.restart()
+            page.qrShown = false
+        })
+    }
+    function toggleQr(): void {
+        qrShown = !qrShown
+        if (qrShown)
+            makeQr()
+    }
+    function enlarge(password: string, source: Item, note: string): void {
+        bigPassword = password
+        bigNote = note
+        Core.call("hotspot.qr", { text: joinUri(hs.name ?? "", password) }, (ok, r) => {
+            if (!ok || !r.rows) {
+                page.error = "Couldn't make the QR code"
+                errorTimer.restart()
+                return
+            }
+            page.bigRows = r.rows
+            lightbox.open(source)
+        })
+    }
+    property var bigRows: []
+    property string bigPassword: ""
+    property string bigNote: ""
+    function newPass(): void {
+        Core.call("hotspot.pass_new", {}, reply("pass_new", (ok, r) => {
+            if (ok && r.id)
+                page.showNew = r.id
+        }))
+    }
+    property string showNew: ""
+    onPassesChanged: if (showNew !== "" && passes) {
+        const g = passes.find(x => x.id === showNew)
+        if (g) {
+            showNew = ""
+            Qt.callLater(() => page.enlarge(g.password, page.passButton(g.id) ?? guests.group, "Guest pass · works on one device"))
+        }
+    }
+    function passButton(id: string): Item { return guests.rowFor(id) }
+    function cancelEdits(): void {
+        nameEdit.cancel()
+        passEdit.cancel()
+        editMsg = ""
+    }
+    function reset(): void {
+        cancelEdits()
+        passwordShown = false
+        qrShown = false
+        qrFor = ""
+        qrRows = []
+        error = ""
+        if (lightbox.isOpen)
+            lightbox.close()
+        toTop()
+    }
+    onRunningChanged: if (asked !== "" && running === (asked === "start")) asked = ""
+    Timer { id: errorTimer; interval: Tokens.hotspotErrorMs; onTriggered: page.error = "" }
+
+    HotspotSwitches { hotspot: page }
+    Footer {
+        visible: text !== ""
+        tone: "danger"
+        text: page.error !== "" ? page.error : (page.hs.error ?? "")
+    }
+
+    Grow {
+        width: parent.width
+        open: page.running
+        Column {
+            width: parent.width
+
+            HotspotWaiting { hotspot: page }
+            Header { text: "Network" }
+            Group {
+                width: parent.width
+                SettingsRow {
+                    id: nameRow
+                    objectName: "wifi.hotspot.name"
+                    title: "Name"
+                    value: page.hs.name ?? ""
+                    clickable: page.full
+                    onClicked: nameEdit.begin(page.hs.name ?? "")
+                }
+                PasswordRow {
+                    id: passRow
+                    objectName: "wifi.hotspot.password"
+                    visible: page.hasPassword
+                    password: page.hasPassword ? page.hs.password : ""
+                    shown: page.passwordShown
+                    clickable: true
+                    onClicked: passEdit.begin(page.hs.password)
+                    onEyeClicked: page.passwordShown = !page.passwordShown
+                    editTrail: Component {
+                        Button {
+                            kind: "plain"
+                            text: "Random"
+                            onClicked: Core.call("hotspot.random_password", {}, (ok, r) => {
+                                if (ok && r.password)
+                                    passEdit.setText(r.password)
+                            })
+                        }
+                    }
+                }
+                QrToggleRow {
+                    objectName: "wifi.hotspot.qr"
+                    visible: page.hasPassword
+                    qrShown: page.qrShown
+                    onClicked: page.toggleQr()
+                }
+            }
+            Footer { visible: page.editMsg !== ""; tone: "danger"; text: page.editMsg }
+
+            ScanToJoin {
+                width: parent.width
+                scroller: page
+                rows: page.qrRows
+                shown: page.qrShown
+                onTapped: tile => page.enlarge(page.hs.password, tile, "")
+            }
+
+            HotspotGuestPasses { id: guests; hotspot: page }
+            HotspotDevices { hotspot: page }
+        }
+    }
+
+    InlineEdit {
+        id: nameEdit
+        row: nameRow
+        maxLength: Tokens.hotspotNameMax
+        commit: t => page.set({ name: t.trim() }, nameEdit, null)
+        onFailed: why => page.editMsg = why
+        onEdited: page.editMsg = ""
+    }
+    InlineEdit {
+        id: passEdit
+        row: passRow
+        mono: true
+        maxLength: Tokens.hotspotPasswordMax
+        commit: t => page.set({ password: t }, passEdit, null)
+        onFailed: why => page.editMsg = why
+        onEdited: page.editMsg = ""
+    }
+
+    JoinLightbox {
+        id: lightbox
+        rows: page.bigRows
+        name: page.hs.name ?? ""
+        password: page.bigPassword
+        note: page.bigNote
+    }
+}

@@ -1,0 +1,58 @@
+# The desktop at boot, with no login prompt: the session of the account after the @, on tty1
+# (root/apply.sh enables it for the repo's owner). Nobody typed a password, so Hyprland starts
+# locked (--locked-cmd: locked before it reads a key, black until a locker draws) and the
+# shell's lock screen is the login: smoothie-ui takes a locked compositor over when it starts.
+# - The command makes sure smoothie-ui runs. At boot it joins the start the session has queued.
+#   After a Hyprland crash start-hyprland runs it again with these arguments, so locked, and
+#   a smoothie-ui that gave up restarting meanwhile would leave the screen black.
+# - It waits for the display's driver (udev/rules.d/74-smoothie-display.rules) and not for the
+#   rest of the boot: uwsm's wait for graphical.target (-g) is for a start from a shell, and
+#   this unit is part of that target.
+# - A machine with a display manager keeps it: while one is enabled this unit is skipped
+#   (systemd's name for one, or ly, whose unit can't take that name). root/apply.sh makes the
+#   same test before enabling this, so the conditions are for one installed afterwards.
+# - It ends the boot splash itself, as a display manager does: "resolve" lets the splash start
+#   fading, and the quit just before Hyprland takes the screen keeps its last frame up, so the
+#   lock screen fades in over black (src/smoothie-plymouth/CONTEXT.md). If the session fails,
+#   plymouth-quit takes the splash down so the login prompt shows.
+# - Logging out starts the session again, locked. A session that can't start is tried five
+#   times (RestartMode=direct keeps OnFailure= for the last), then tty1 gets its login prompt;
+#   during a driver trial smoothie-drivers-failed.service goes back to the built-in driver.
+# - A display Hyprland can't draw on (/usr/lib/smoothie/root/session-display check) fails the start, so it
+#   ends at that login prompt and not at a black screen; smoothie-session-failed.service puts the
+#   reason above the prompt. The check runs as root (+): with PAMName= a command run as the
+#   user would open a login session of its own.
+[Unit]
+Description=Smoothie desktop for %i
+ConditionPathExists=!/etc/systemd/system/display-manager.service
+ConditionPathExistsGlob=!/etc/systemd/system/*.wants/ly@*.service
+Wants=dev-smoothie-display.device
+After=dev-smoothie-display.device
+After=systemd-user-sessions.service systemd-logind.service plymouth-quit.service getty@tty1.service
+Conflicts=getty@tty1.service plymouth-quit.service
+OnFailure=plymouth-quit.service getty@tty1.service smoothie-session-failed.service smoothie-drivers-failed.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+User=%i
+PAMName=smoothie-session
+Environment=XDG_SESSION_TYPE=wayland
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+ExecStartPre=-+/usr/bin/plymouth update --status=resolve
+ExecStartPre=+/usr/lib/smoothie/root/session-display check
+ExecStartPre=-+/usr/bin/plymouth quit --retain-splash
+ExecStart=/usr/bin/uwsm start -g -1 -- hyprland.desktop -- --locked-cmd \
+    "systemctl --user reset-failed smoothie-ui.service; systemctl --user start smoothie-ui.service"
+Restart=always
+RestartMode=direct
+
+[Install]
+WantedBy=graphical.target

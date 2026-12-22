@@ -1,0 +1,4 @@
+# Wi-Fi power save on battery, off on the charger (/usr/lib/smoothie/root/wifi-power-save decides).
+# Installed to /etc/udev/rules.d by setup.sh.
+SUBSYSTEM=="power_supply", ACTION=="add|change", ATTR{type}=="Mains", RUN+="/usr/lib/smoothie/root/wifi-power-save"
+SUBSYSTEM=="net", ACTION=="add", ENV{DEVTYPE}=="wlan", RUN+="/usr/lib/smoothie/root/wifi-power-save"

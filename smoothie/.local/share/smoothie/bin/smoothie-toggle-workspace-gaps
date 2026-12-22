@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Toggle gaps, borders and rounded corners on the active workspace (SUPER+SHIFT+BACKSPACE).
+# Off: no gaps, no border, square corners. On: back to general.gaps_out / gaps_in /
+# border_size and decoration.rounding.
+#
+# Hyprland caches each window's border size and only re-reads it on focus, so a
+# workspace rule set at runtime relays windows out with the stale border and they
+# keep the old size until focus moves. Re-focusing every window on the workspace
+# (least recent first, current last, so focus history is unchanged) refreshes
+# them; cursor warps are off meanwhile so the pointer doesn't jump.
+
+# Is the active workspace's rule the gapless one? (Lua can't read workspace rules.)
+off=$(hyprctl -j --batch "activeworkspace; workspacerules" | jq -rs '
+  . as [$active, $rules]
+  | $rules | map(select(.workspaceString == ($active.id | tostring))) | first | .gapsOut[0]? == 0') || exit 1
+
+hyprctl -q eval "
+local ws = hl.get_active_workspace()
+if $off then
+    hl.workspace_rule({ workspace = tostring(ws.id), gaps_out = hl.get_config('general.gaps_out'),
+        float_gaps = hl.get_config('general.float_gaps'),
+        gaps_in = hl.get_config('general.gaps_in'), border_size = hl.get_config('general.border_size'),
+        no_rounding = false })
+else
+    hl.workspace_rule({ workspace = tostring(ws.id), gaps_out = 0, gaps_in = 0, float_gaps = 0, border_size = 0,
+        no_rounding = true })
+end
+local warps = hl.get_config('cursor.no_warps')
+hl.config({ cursor = { no_warps = true } })
+local windows = hl.get_workspace_windows(ws)
+table.sort(windows, function(a, b) return a.focus_history_id > b.focus_history_id end)
+for _, w in ipairs(windows) do
+    hl.dispatch(hl.dsp.focus({ window = 'address:' .. w.address }))
+end
+hl.config({ cursor = { no_warps = warps } })
+"

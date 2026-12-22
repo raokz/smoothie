@@ -1,0 +1,6 @@
+#!/bin/sh
+# Run by /etc/pacman.d/hooks/smoothie-calculator.hook after pacman installs or upgrades libqalculate
+# or jkqtplotter. Each user's smoothie-calculator-rebuild.path watches this file and rebuilds that
+# user's Calculator plugin. While the file is there, a Calculator whose plugin can't find one
+# of those libraries says it is being updated instead of that it couldn't start.
+mkdir -p /run/smoothie && date +%s >/run/smoothie/calculator-updated

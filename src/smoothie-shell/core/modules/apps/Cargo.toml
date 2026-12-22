@@ -1,0 +1,21 @@
+[package]
+name = "smoothie-core-apps"
+description = "smoothie-core's apps module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+smoothie-core-theme-settings.workspace = true
+smoothie-fetch.workspace = true
+jiff.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

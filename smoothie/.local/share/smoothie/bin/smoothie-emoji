@@ -1,0 +1,11 @@
+#!/bin/sh
+# Emoji picker (Super+.): a panel in smoothie-shell.
+#   smoothie-emoji                  toggle it
+#   smoothie-emoji --build-data F   rebuild the emoji data;   --update-kitchen   fetch the stickers list
+#                               (both smoothie-emoji-data's)
+here="$(dirname "$(readlink -f "$0")")"
+case ${1:-} in
+  "") exec "$here/smoothie-shell" toggle emoji ;;
+  --daemon) exit 0 ;;  # (it was its own daemon; smoothie-shell builds it at startup now)
+  *) exec "$here/smoothie-emoji-data" "$@" ;;
+esac

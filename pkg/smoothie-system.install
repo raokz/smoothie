@@ -1,0 +1,148 @@
+# smoothie-system's install script: what the package's files can't do by being there
+# (docs/INSTALL-LAYOUT.md, "The system side"). A checkout's root/apply.sh does the same on a
+# machine run from git. Each step is safe to run again; pacman runs these as root, in the
+# target's root (pacstrap's chroot too, where nothing is running: then only files change).
+
+_smoothie_root=/usr/lib/smoothie/root
+_smoothie_kept=/usr/share/smoothie/system
+_smoothie_state=/var/lib/smoothie
+# the units pkg/90-smoothie-system.preset turned on once: a later `systemctl disable` stays
+_smoothie_preset_done=$_smoothie_state/system-preset-done
+_smoothie_sockets="smoothie-energy.socket smoothie-power.socket smoothie-locale.socket smoothie-firewall.socket
+  smoothie-fingerprint.socket smoothie-secureboot.socket smoothie-wifi-network.socket smoothie-wifi-network-tidy.path
+  smoothie-tripwire.socket smoothie-tripwire-scan.path"
+
+_smoothie_booted() { [ -d /run/systemd/system ] && ! systemd-detect-virt -q --chroot; }
+
+# KEPT DEST: a file of share/smoothie/system put where it applies, when it differs
+_smoothie_place() {
+  cmp -s "$_smoothie_kept/$1" "$2" || install -Dm644 "$_smoothie_kept/$1" "$2"
+}
+
+# Each unit the preset names, preset once: new ones on an upgrade too, never one seen before
+_smoothie_presets() {
+  local unit
+  touch "$_smoothie_preset_done"
+  for unit in $(sed -n 's/^enable[[:space:]]\+\([^[:space:]]\+\).*/\1/p' \
+    /usr/lib/systemd/system-preset/90-smoothie.preset); do
+    grep -qxF "$unit" "$_smoothie_preset_done" && continue
+    [ -e "/usr/lib/systemd/system/$unit" ] || [ -e "/etc/systemd/system/$unit" ] || continue
+    systemctl preset -q "$unit" && echo "$unit" >>"$_smoothie_preset_done"
+  done
+}
+
+# /etc/fwupd/fwupd.conf sets nothing, or is still the version last decided on (root/apply.sh's
+# fwupd_conf_ours)
+_smoothie_fwupd_conf_ours() {
+  ! grep -qv '^[[:space:]]*\([#;[]\|$\)' /etc/fwupd/fwupd.conf ||
+    cmp -s /etc/fwupd/fwupd.conf "$_smoothie_state/fwupd/fwupd.conf"
+}
+
+# The files packages own or that hold the machine's state, done once or kept in step
+_smoothie_etc() {
+  local f
+  # util-linux's login and shadow's passwd with gnome-keyring's lines (the login keyring opens
+  # with the login password, and follows it); the file as it was stays beside it
+  for f in login passwd; do
+    if ! grep -q pam_gnome_keyring "/etc/pam.d/$f" 2>/dev/null; then
+      [ -e "/etc/pam.d/$f" ] && cp -p "/etc/pam.d/$f" "/etc/pam.d/$f.smoothie-old"
+      _smoothie_place "pam.d/$f" "/etc/pam.d/$f"
+    fi
+  done
+  # the system names itself Smoothie: /etc/os-release over filesystem's /usr/lib/os-release
+  _smoothie_place os-release /etc/os-release
+  # fwupd's settings are the admin's file (fwupd's package ships it setting nothing, and fwupd
+  # keeps it 0640): Smoothie's while it sets nothing or is still the version last decided on, which
+  # is recorded whether it was written or an admin's file left alone (root/apply.sh's record).
+  # Only where fwupd put it there: a file of no package's in its place stops pacman installing it
+  local fwupd_conf=/etc/fwupd/fwupd.conf fwupd_decided=$_smoothie_state/fwupd/fwupd.conf
+  if [ -e $fwupd_conf ] && ! cmp -s "$_smoothie_kept/fwupd/fwupd.conf" $fwupd_decided; then
+    { ! _smoothie_fwupd_conf_ours || install -m640 "$_smoothie_kept/fwupd/fwupd.conf" $fwupd_conf; } &&
+      install -Dm644 "$_smoothie_kept/fwupd/fwupd.conf" $fwupd_decided
+  fi
+  # sbctl's keys and settings on the installer's @boot-state subvolume, where there is one
+  "$_smoothie_root/sbctl-home" apply "$_smoothie_kept/sbctl/sbctl.conf" || true
+  # networkd's files only where networkd is on and no other .network file is there
+  if systemctl is-enabled -q systemd-networkd 2>/dev/null &&
+    ! compgen -G '/etc/systemd/network/*.network' >/dev/null; then
+    cp -r "$_smoothie_kept/systemd/network/." /etc/systemd/network/
+    echo "20-ethernet.network 20-wlan.network 20-wwan.network" | tr ' ' '\n' >"$_smoothie_state/networkd-ours"
+  fi
+  # zram off only where the swap file takes over
+  [ -e /swapfile ] && _smoothie_place systemd/zram-generator.conf /etc/systemd/zram-generator.conf
+  # resolved's stub, so a VPN's DNS takes every lookup
+  if systemctl is-enabled -q systemd-resolved 2>/dev/null &&
+    [ "$(readlink /etc/resolv.conf)" != /run/systemd/resolve/stub-resolv.conf ]; then
+    ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+  fi
+}
+
+# FILE CMD...: CMD when FILE changed since the last time (a copy kept in /var/lib/smoothie/system)
+_smoothie_on_change() {
+  local file=$1 record=$_smoothie_state/system/${1#/}
+  shift
+  [ -e "$file" ] || return 0
+  cmp -s "$file" "$record" && return 0
+  "$@" && install -Dm644 "$file" "$record"
+}
+
+_smoothie_apply() {
+  mkdir -p "$_smoothie_state"
+  systemd-sysusers
+  systemd-tmpfiles --create /usr/lib/tmpfiles.d/smoothie-*.conf || true
+  _smoothie_booted && systemctl daemon-reload
+  # the presets first: _smoothie_etc places networkd's and resolved's files where they are on
+  _smoothie_presets
+  _smoothie_etc
+  # the boot image and menu read files of this package
+  _smoothie_on_change /etc/mkinitcpio.conf.d/smoothie.conf mkinitcpio -P || true
+  if command -v grub-mkconfig >/dev/null && [ -f /boot/grub/grub.cfg ]; then
+    _smoothie_on_change /etc/default/grub.d/smoothie.cfg grub-mkconfig -o /boot/grub/grub.cfg || true
+  fi
+  "$_smoothie_root/wifi-network" apply >/dev/null || true
+  "$_smoothie_root/firewall" apply || true
+  "$_smoothie_root/fingerprint" apply || true
+  "$_smoothie_root/browser-hook" || true
+  "$_smoothie_root/vscode-patch" || true
+  "$_smoothie_root/vpn-helper" index || true
+  # people leave the input group, which Smoothie used to add them to, once
+  "$_smoothie_root/tripwire" retire input || true
+  # Smoothie's pacman.conf: [smoothie] and the Arch snapshot once their packages are in. Not in a package
+  # build's container (systemd-nspawn), whose pacman has no [smoothie] database. pacstrap's chroot counts
+  # as a container too (its own PID namespace), and there it must run
+  [ "$(systemd-detect-virt --container)" = systemd-nspawn ] || "$_smoothie_root/repos" || true
+  if _smoothie_booted; then
+    # shellcheck disable=SC2086
+    systemctl restart $_smoothie_sockets || true
+    systemctl restart smoothie-memory.service || true
+    # the tripwire's first look at the accounts' groups, and a change made while its path unit
+    # restarted
+    systemctl start smoothie-tripwire-scan.service || true
+    udevadm control --reload
+    udevadm trigger --action=add --subsystem-match=cpu --subsystem-match=power_supply
+    sysctl -q -p /usr/lib/sysctl.d/90-smoothie-memory.conf || true
+  fi
+}
+
+post_install() {
+  # saved Wi-Fi networks keep their hardware address before iwd reads main.conf's private one
+  [ -e "$_smoothie_state/wifi-address-kept" ] ||
+    { "$_smoothie_root/wifi-network" keep-saved && install -Dm644 /dev/null "$_smoothie_state/wifi-address-kept"; } || true
+  _smoothie_apply
+}
+
+post_upgrade() {
+  _smoothie_apply
+}
+
+pre_remove() {
+  if _smoothie_booted; then
+    # shellcheck disable=SC2086
+    systemctl disable --now $_smoothie_sockets 2>/dev/null || true
+  fi
+}
+
+post_remove() {
+  _smoothie_booted && systemctl daemon-reload
+  rm -f "$_smoothie_preset_done"
+}

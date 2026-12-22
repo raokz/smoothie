@@ -1,0 +1,267 @@
+#!/usr/bin/ash
+# Runs last of the boot image's hooks, in the same shell as archiso's, whose variables and
+# functions it changes (build-iso pins archiso's hook by its hash, as this relies on its insides).
+
+run_hook() {
+    # The live system's writes stay in memory, in archiso's copy-on-write store: half the memory
+    # unless the command line names a size (memory is used only as it is written). The image
+    # stays on the medium, which the installer reads (copytoram would unmount it). A store on a
+    # disk (cow_device, cow_label, cow_persistent) is archiso's saved live system, which the
+    # device in memory below has no way to keep
+    if [ -n "${cow_device}" ] || [ "${cow_persistent}" = "P" ]; then
+        smoothie_live_fail "Smoothie can't keep a live system on a disk (cow_device, cow_label, cow_persistent). Start it without those words."
+    fi
+    if [ -z "$(getarg cow_spacesize)" ]; then
+        cow_spacesize="$(($(awk '$1 == "MemTotal:" { print $2 }' /proc/meminfo) * 512))"
+    fi
+    copytoram="n"
+    if smoothie_live_ventoy_param; then
+        mount_handler="smoothie_live_ventoy_mount_handler"
+    fi
+}
+
+# Ventoy (a USB stick that keeps ISO files on a partition of its own) starts this ISO's loaders
+# from the file, but the medium is then no block device of its own, so archiso's search for the
+# ISO's UUID finds nothing. Ventoy says where the file is in the EFI variable VentoyOsParam, set
+# for this start only (www.ventoy.net/en/doc_compatible_format.html): 512 bytes holding Ventoy's
+# GUID, a checksum, its own id for the stick (bytes 384 to 399 of its first sector, with the MBR's
+# signature at 440 to 443), the partition's number and the file's path. These are read here and
+# the medium's mount is Ventoy's: the partition read-only at archiso's place for a disk holding an
+# ISO file (/run/archiso/img_dev), the file through a read-only loop device, mounted at archiso's
+# place for the medium once it carries this ISO's UUID. Everything read from it is checked as on
+# any medium: the two images through dm-verity, the package store by its signatures and the
+# installer's medium check (B1). Without the variable, or with one kept across starts (not
+# Ventoy's), this returns 1 and nothing changes
+smoothie_live_ventoy_variable="/sys/firmware/efi/efivars/VentoyOsParam-77772020-2e77-6576-6e74-6f792e6e6574"
+smoothie_live_ventoy_copy="/run/smoothie-live-ventoy"
+
+smoothie_live_ventoy_param() {
+    local efivars="${smoothie_live_ventoy_variable%/*}"
+    local fields mounted
+    [ -d "${efivars}" ] || return 1
+    if ! mountpoint -q "${efivars}"; then
+        mount -t efivarfs -o ro,nosuid,nodev,noexec efivarfs "${efivars}" || return 1
+        mounted="y"
+    fi
+    cat "${smoothie_live_ventoy_variable}" >"${smoothie_live_ventoy_copy}" 2>/dev/null
+    [ -n "${mounted}" ] && umount "${efivars}"
+    # The variable's 4 bytes of attributes come first (efivarfs puts them there), and must not say
+    # NON_VOLATILE (bit 0): Ventoy sets its variable for this start only (boot service and
+    # runtime access: 06), so a kept one was left by something else, and the start goes on as
+    # from any other medium
+    if [ ! -s "${smoothie_live_ventoy_copy}" ] ||
+        [ "$(($(hexdump -v -n 1 -e '1/1 "%u"' "${smoothie_live_ventoy_copy}") & 1))" -ne 0 ]; then
+        rm -f "${smoothie_live_ventoy_copy}"
+        return 1
+    fi
+    # Out: the stick's id (Ventoy's and the
+    # MBR's, in hex), the partition's number and the path's length; nothing if the GUID, the
+    # checksum, the partition or the path (from "/", printable, ended by a 0) is wrong
+    fields="$(hexdump -v -s 4 -n 512 -e '1/1 "%02x "' "${smoothie_live_ventoy_copy}" | awk '
+        function byte(at) {
+            return (index("0123456789abcdef", substr($at, 1, 1)) - 1) * 16 + index("0123456789abcdef", substr($at, 2, 1)) - 1
+        }
+        {
+            if (NF != 512) exit
+            for (at = 1; at <= 16; at++) guid = guid $at
+            if (guid != "20207777772e76656e746f792e6e6574") exit
+            for (at = 1; at <= NF; at++) sum += byte(at)
+            if (sum % 256 != 0) exit
+            for (at = 18; at <= 33; at++) disk = disk $at
+            for (at = 482; at <= 485; at++) disk = disk $at
+            partition = byte(42) + 256 * byte(43)
+            for (at = 46; at <= 429 && $at != "00"; at++) if (byte(at) < 32 || byte(at) == 127) exit
+            if (partition == 0 || $46 != "2f" || at > 429) exit
+            print disk, partition, at - 46
+        }')"
+    set -- ${fields}
+    if [ "$#" -ne 3 ]; then
+        smoothie_live_fail "Smoothie couldn't read where Ventoy keeps its ISO file. Update Ventoy on the stick."
+    fi
+    smoothie_live_ventoy_disk="$1"
+    smoothie_live_ventoy_partition="$2"
+    smoothie_live_ventoy_file="$(dd if="${smoothie_live_ventoy_copy}" bs=1 skip=49 count="$3" 2>/dev/null)"
+    rm -f "${smoothie_live_ventoy_copy}"
+    case "${smoothie_live_ventoy_file}/" in
+        */../*)
+            smoothie_live_fail "Smoothie couldn't read where Ventoy keeps its ISO file. Update Ventoy on the stick."
+            ;;
+    esac
+}
+
+# The stick's partition (smoothie_live_ventoy_device): on the one disk whose first sector carries the
+# stick's id. It waits for the stick as archiso waits for its medium (rootdelay, 30 seconds)
+smoothie_live_ventoy_find() {
+    local rootdelay waited block name id found part
+    rootdelay="$(getarg rootdelay 30)"
+    waited=0
+    while :; do
+        found=""
+        for block in /sys/block/*; do
+            name="${block##*/}"
+            case "${name}" in
+                loop* | ram* | zram* | dm-* | sr* | md* | nbd*) continue ;;
+            esac
+            id="$(hexdump -v -s 384 -n 16 -e '1/1 "%02x"' "/dev/${name}" 2>/dev/null)$(hexdump -v -s 440 -n 4 -e '1/1 "%02x"' "/dev/${name}" 2>/dev/null)"
+            [ "${id}" = "${smoothie_live_ventoy_disk}" ] && found="${found} ${name}"
+        done
+        set -- ${found}
+        if [ "$#" -gt 1 ]; then
+            smoothie_live_fail "Two Ventoy USB sticks look the same to Smoothie. Unplug the one Smoothie isn't on and start again."
+        fi
+        if [ "$#" -eq 1 ]; then
+            for part in "/sys/block/$1/$1"*; do
+                if [ "$(cat "${part}/partition" 2>/dev/null)" = "${smoothie_live_ventoy_partition}" ]; then
+                    smoothie_live_ventoy_device="/dev/${part##*/}"
+                    return 0
+                fi
+            done
+        fi
+        if [ "${waited}" -ge "${rootdelay}" ]; then
+            return 1
+        fi
+        sleep 1
+        waited="$((waited + 1))"
+    done
+}
+
+smoothie_live_ventoy_mount_handler() {
+    local newroot="${1}"
+    local img="/run/archiso/img_dev"
+    local iso_dev
+    smoothie_live_ventoy_find ||
+        smoothie_live_fail "Smoothie couldn't find the Ventoy USB stick it started from. Plug it in and start again."
+    mount --mkdir -o x-initrd.mount -r "${smoothie_live_ventoy_device}" "${img}" ||
+        smoothie_live_fail "Smoothie couldn't read the Ventoy USB stick it started from."
+    [ -f "${img}${smoothie_live_ventoy_file}" ] &&
+        iso_dev="$(losetup --find --show --read-only -- "${img}${smoothie_live_ventoy_file}")" ||
+        smoothie_live_fail "Smoothie couldn't open its ISO file on the Ventoy USB stick. Copy the Smoothie ISO file to the stick again."
+    if [ "$(blkid -p -s UUID -o value "${iso_dev}")" != "${archisosearchuuid}" ]; then
+        smoothie_live_fail "The ISO file Ventoy started isn't this Smoothie. Copy the Smoothie ISO file to the stick again."
+    fi
+    mount --mkdir -o x-initrd.mount -r -t iso9660 "${iso_dev}" /run/archiso/bootmnt ||
+        smoothie_live_fail "Smoothie couldn't open its ISO file on the Ventoy USB stick. Copy the Smoothie ISO file to the stick again."
+    archisodevice="${iso_dev}"
+    archisosearchfilename=""
+    archiso_mount_handler "${newroot}"
+}
+
+# mkinitcpio's and archiso's way out of every failure: a root shell on the console. Here a
+# failure says what went wrong (smoothie_live_fail's reason, or a general one for archiso's own
+# failures, whose details are on the console), waits for a key and turns the computer off; the
+# shell is there only with smoothie.debug=shell on the command line
+launch_interactive_shell() {
+    local reason
+    if [ "$(getarg smoothie.debug)" = shell ]; then
+        export PS1='[rootfs \W]\$ '
+        {
+            [ "$1" = "--exec" ] && exec sh -i
+            sh -i
+        } 0</dev/console 1>/dev/console 2>/dev/console
+        return
+    fi
+    reason="${smoothie_live_reason:-Smoothie couldn't start from this USB stick. Make the stick again.}"
+    if plymouth --ping 2>/dev/null; then
+        plymouth display-message --text="${reason} Press a key to turn the computer off."
+        plymouth watch-keystroke >/dev/null 2>&1
+    else
+        echo "${reason} Press Enter to turn the computer off." >/dev/console
+        read -r _ </dev/console
+    fi
+    poweroff -f
+}
+
+smoothie_live_fail() {
+    smoothie_live_reason="$1"
+    err "$1"
+    launch_interactive_shell
+}
+
+# archiso's: mounts the squashfs it found on the medium. Here it is opened through dm-verity
+# first, with the root hash from the command line the boot image carries, so every block read
+# from the medium is checked against the image this boot image was built with
+_mnt_fs() {
+    local sfs="${1}"
+    local mnt="${2}"
+    local hashes="${sfs%.sfs}.verity"
+    local roothash data_dev hash_dev
+    smoothie_live_images="${sfs%/*}"
+    roothash="$(getarg smoothie.verity)"
+    if [ -z "${roothash}" ] || [ ! -f "${hashes}" ]; then
+        smoothie_live_fail "This USB stick's Smoothie image can't be checked. Make the stick again."
+    fi
+    data_dev="$(losetup --find --show --read-only -- "${sfs}")" &&
+        hash_dev="$(losetup --find --show --read-only -- "${hashes}")" ||
+        smoothie_live_fail "Smoothie couldn't read its image on this USB stick. Make the stick again."
+    if ! veritysetup open "${data_dev}" smoothie-live-image "${hash_dev}" "${roothash}"; then
+        smoothie_live_fail "This USB stick's Smoothie image doesn't match its start-up files. Make the stick again."
+    fi
+    _mnt_dev "/dev/mapper/smoothie-live-image" "${mnt}" "-r" "defaults"
+}
+
+# archiso's: lays a dm-snapshot over the image file. The image is a Btrfs seed (build-image):
+# it mounts read-only, and a device in memory added to it takes every write, so the live root
+# is one Btrfs whose free space is the copy-on-write store's. That device is a sparse file on
+# the store (a tmpfs of cow_spacesize), given back as Btrfs discards what is deleted. @home is
+# mounted here too: after the switch nothing knows the file system's devices. Its mounts are
+# x-initrd.mount, as archiso's, so the shutdown leaves them to the end
+_mnt_dmsnapshot() {
+    local img="${1}"
+    local newroot="${2}"
+    local mnt="${3}"
+    local room="/run/archiso/cowspace/${cow_directory}/live-root.img"
+    local options="x-initrd.mount,noatime,commit=120,compress=zstd:1,discard=async"
+    local seed_dev room_dev
+    seed_dev="$(losetup --find --show --read-only -- "${img}")" ||
+        smoothie_live_fail "Smoothie couldn't open its image on this USB stick. Make the stick again."
+    truncate -s "${cow_spacesize}" "${room}" &&
+        room_dev="$(losetup --find --show -- "${room}")" ||
+        smoothie_live_fail "Smoothie couldn't set aside memory to run in (cow_spacesize=${cow_spacesize})."
+    rm -f "${room}"
+    mount -t btrfs -o x-initrd.mount,ro "${seed_dev}" "${newroot}${mnt}" ||
+        smoothie_live_fail "Smoothie couldn't read its image on this USB stick. Make the stick again."
+    btrfs device add -f "${room_dev}" "${newroot}${mnt}" ||
+        smoothie_live_fail "Smoothie couldn't add memory to run in to its image."
+    mount -o "remount,rw,${options}" "${newroot}${mnt}" ||
+        smoothie_live_fail "Smoothie couldn't make its image writable in memory."
+    mount -t btrfs -o "subvol=@home,${options}" "${room_dev}" "${newroot}${mnt%/}/home" ||
+        smoothie_live_fail "Smoothie couldn't mount its home folders."
+}
+
+# The live layer: its own image beside the system image on the medium (build-iso), opened through
+# dm-verity with the root hash this boot image carries, copied over the mounted system image and
+# closed again, so it is checked as it is read against the signed boot image. A boot image that
+# carries files of its own at /smoothie-iso/layer (the VM tests append theirs) has them copied after
+smoothie_live_layer() {
+    local sfs="${smoothie_live_images}/live-layer.sfs"
+    local hashes="${smoothie_live_images}/live-layer.verity"
+    local mnt="/smoothie-live-layer"
+    local roothash data_dev hash_dev
+    roothash="$(cat /smoothie-live-layer.roothash)"
+    if [ -z "${roothash}" ] || [ -z "${smoothie_live_images}" ] || [ ! -f "${sfs}" ] || [ ! -f "${hashes}" ]; then
+        smoothie_live_fail "This USB stick's Smoothie installer can't be checked. Make the stick again."
+    fi
+    data_dev="$(losetup --find --show --read-only -- "${sfs}")" &&
+        hash_dev="$(losetup --find --show --read-only -- "${hashes}")" ||
+        smoothie_live_fail "Smoothie couldn't read its installer on this USB stick. Make the stick again."
+    if ! veritysetup open "${data_dev}" smoothie-live-layer "${hash_dev}" "${roothash}"; then
+        smoothie_live_fail "This USB stick's Smoothie installer doesn't match its start-up files. Make the stick again."
+    fi
+    mkdir -p "${mnt}"
+    mount -t squashfs -o ro /dev/mapper/smoothie-live-layer "${mnt}" ||
+        smoothie_live_fail "Smoothie couldn't read its installer on this USB stick. Make the stick again."
+    cp -a "${mnt}/." /new_root/ ||
+        smoothie_live_fail "Smoothie couldn't load its installer from this USB stick. Make the stick again."
+    umount "${mnt}"
+    veritysetup close --deferred smoothie-live-layer
+    losetup -d "${data_dev}" "${hash_dev}"
+}
+
+run_latehook() {
+    smoothie_live_layer
+    if [ -d /smoothie-iso/layer ]; then
+        cp -a /smoothie-iso/layer/. /new_root/
+    fi
+    # The desktop starts when the live system asks for it (Try Smoothie), not with the boot
+    rm -f /new_root/etc/systemd/system/graphical.target.wants/smoothie-session@*.service
+}

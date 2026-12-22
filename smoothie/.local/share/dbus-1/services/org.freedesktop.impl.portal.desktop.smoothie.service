@@ -1,0 +1,6 @@
+# xdg-desktop-portal asks this name for settings (smoothie.portal); smoothie-core's portal module owns
+# it. If the portal asks before core is up, D-Bus starts core and waits for the name.
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.smoothie
+Exec=/usr/bin/systemctl --user start smoothie-core.service
+SystemdService=smoothie-core.service

@@ -1,0 +1,6 @@
+#!/bin/sh
+# The power key (bindings/media.lua): core's power module sleeps a machine with a battery of its
+# own and opens the power menu on one without (a desktop or a VM). With no core to tell, this
+# sleeps.
+"${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-shell-send" send power key 2>/dev/null && exit 0
+exec smoothie-sleep

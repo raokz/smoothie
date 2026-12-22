@@ -1,0 +1,14 @@
+[Unit]
+Description=smoothie tripwire: watch people's group memberships
+Documentation=file:///usr/lib/smoothie/root/tripwire
+
+[Path]
+# shadow's tools write each file whole (a temp file renamed over it), which systemd sees through
+# its watch on /etc; one change of both files may start the scan twice, which then finds nothing
+# new the second time
+PathChanged=/etc/group
+PathChanged=/etc/gshadow
+Unit=smoothie-tripwire-scan.service
+
+[Install]
+WantedBy=paths.target

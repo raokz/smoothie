@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# What a logout does to smoothie-core and the desktop portal (src/smoothie-shell/core/README.md): a start
+# asked for while the session goes down is refused, it doesn't cancel the logout, and the next
+# login starts both with its own environment, however many starts were refused.
+# Runs the repo's real units, their programs replaced by `sleep`, in a systemd user manager of
+# its own: it sees only the units in the scratch folder, never yours, and it can't reach your
+# D-Bus, where a second manager takes systemd's name and every app launch hangs. Takes about five seconds.
+# Prints "ok" and "FAIL" lines; exits 1 on any FAIL.
+set -uo pipefail
+self=$(readlink -f "$0")
+# its own cgroup, which the manager needs and which takes everything it started with it
+if [ "${1:-}" != --inside ]; then
+  exec systemd-run --user --quiet --collect --pipe --wait -p Delegate=yes -p RuntimeMaxSec=120 "$self" --inside
+fi
+
+repo=$(cd "$(dirname "$self")/../.." && pwd -P)
+units=$repo/smoothie/.config/systemd/user
+tmp=$(mktemp -d /tmp/smoothie-session-test.XXXXXX)
+manager=
+cleanup() {
+  [ -z "$manager" ] || { kill "$manager"; wait "$manager"; } 2>/dev/null
+  chmod -R u+rwX "$tmp" # systemd keeps mode-000 files in its runtime folder
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+failed=0
+ok() { printf 'ok    %s\n' "$1"; }
+fail() { printf 'FAIL  %s%s\n' "$1" "${2:+: $2}"; failed=1; }
+is() { # NAME WANTED GOT
+  if [ "$2" = "$3" ]; then ok "$1"; else fail "$1" "expected '$2', got '$3'"; fi
+}
+
+# ── the units: systemd's targets, Smoothie's units, and stand-ins for the session around them ──
+u=$tmp/units
+mkdir -p "$u" "$tmp/home"
+mkdir -m 700 "$tmp/runtime"
+cp /usr/lib/systemd/user/{basic,default,shutdown,exit,sockets,timers,paths,graphical-session,graphical-session-pre}.target \
+  /usr/lib/systemd/user/systemd-exit.service "$u"
+for unit in smoothie-core smoothie-first-login; do
+  sed 's|@SMOOTHIE_PREFIX@|/usr|g' "$units/$unit.service.in" >"$u/$unit.service"
+  mkdir "$u/$unit.service.d"
+done
+cp -r "$units/xdg-desktop-portal.service.d" "$u"
+printf '[Service]\nType=exec\nWatchdogSec=0\nExecStart=\nExecStart=/usr/bin/sleep infinity\n' >"$u/smoothie-core.service.d/test.conf"
+printf '[Service]\nExecStart=\nExecStart=/usr/bin/true\n' >"$u/smoothie-first-login.service.d/test.conf"
+cat >"$u/xdg-desktop-portal.service" <<'UNIT'
+[Unit]
+PartOf=graphical-session.target
+After=graphical-session.target
+[Service]
+ExecStart=/usr/bin/sleep infinity
+UNIT
+cat >"$u/compositor.service" <<'UNIT'
+[Unit]
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
+Before=graphical-session.target
+PropagatesStopTo=graphical-session.target
+[Service]
+ExecStart=/usr/bin/sleep infinity
+UNIT
+# an app slow to close, so there is time to ask for a start during the logout
+cat >"$u/app.service" <<'UNIT'
+[Unit]
+PartOf=graphical-session.target
+After=graphical-session.target
+[Service]
+ExecStart=/usr/bin/sleep infinity
+ExecStop=/usr/bin/sleep 2
+UNIT
+# systemd forgets an idle unit, and its start count, unless a running one names it
+cat >"$u/keep-loaded.service" <<'UNIT'
+[Unit]
+After=smoothie-core.service xdg-desktop-portal.service
+[Service]
+ExecStart=/usr/bin/sleep infinity
+UNIT
+mkdir "$u"/graphical-session{,-pre}.target.wants
+ln -s ../smoothie-core.service ../app.service "$u/graphical-session.target.wants"
+ln -s ../smoothie-first-login.service "$u/graphical-session-pre.target.wants"
+
+# ── the manager ──
+isolated=(env -i PATH=/usr/bin HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/runtime" SYSTEMD_UNIT_PATH="$u")
+ctl() { "${isolated[@]}" systemctl --user "$@"; }
+state() { ctl is-active "$1" 2>/dev/null; }
+session_of() { # UNIT: the TEST_SESSION its process runs with
+  local pid
+  pid=$(ctl show "$1" -p MainPID --value)
+  [ "${pid:-0}" != 0 ] || { echo none; return; }
+  tr '\0' '\n' <"/proc/$pid/environ" | sed -n 's/^TEST_SESSION=//p'
+}
+wait_for() { # UNIT STATE: up to 10 s
+  local i
+  for ((i = 0; i < 100; i++)); do
+    [ "$(state "$1")" = "$2" ] && return
+    sleep 0.1
+  done
+  return 1
+}
+login() { # NAME
+  ctl set-environment TEST_SESSION="$1"
+  ctl start compositor.service
+  wait_for graphical-session.target active
+  ctl start xdg-desktop-portal.service
+}
+both='smoothie-core.service xdg-desktop-portal.service'
+
+"${isolated[@]}" /usr/lib/systemd/systemd --user --log-target=console >"$tmp/log" 2>&1 &
+manager=$!
+if ! wait_for default.target active; then
+  fail "a systemd user manager of its own" "$(tail -5 "$tmp/log")"
+  exit 1
+fi
+ctl start keep-loaded.service
+
+login first
+for unit in $both; do is "$unit starts with the session" first "$(session_of "$unit")"; done
+
+ctl stop --no-block compositor.service
+wait_for app.service deactivating
+is "the logout is still going on when the starts are asked for" deactivating "$(state app.service)"
+for unit in $both; do ctl start --no-block "$unit"; done
+wait_for app.service inactive
+wait_for graphical-session.target inactive
+sleep 0.5
+for unit in graphical-session.target compositor.service; do
+  is "the logout goes through: $unit" inactive "$(state "$unit")"
+done
+for unit in $both; do is "$unit isn't started by the logout" none "$(session_of "$unit")"; done
+
+for unit in $both; do
+  for _ in 1 2 3 4 5 6; do ctl start "$unit" 2>/dev/null; done
+  is "$unit: refused starts reach the limit" start-limit-hit "$(ctl show "$unit" -p Result --value)"
+done
+
+login second
+for unit in $both; do is "$unit starts with the next session" second "$(session_of "$unit")"; done
+[ "$failed" = 0 ] || { echo "── the manager's log"; tail -60 "$tmp/log"; }
+exit "$failed"

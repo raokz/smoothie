@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=System Settings
+Comment=Change how this computer looks, sounds and behaves
+Exec=smoothie-shell open settings
+Icon=com.smoothielinux.settings
+Terminal=false
+Categories=Settings;
+Keywords=preferences;system;control;panel;configure;options;theme;wallpaper;fonts;displays;arrangement;
+StartupNotify=false

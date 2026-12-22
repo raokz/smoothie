@@ -1,0 +1,5 @@
+# Smoothie's idle settings, read from share/smoothie/hypr under the prefix, whatever the session's environment
+[Service]
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+ExecStart=
+ExecStart=/usr/bin/hypridle --config @SMOOTHIE_PREFIX@/share/smoothie/hypr/hypridle.conf

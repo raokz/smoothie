@@ -1,0 +1,135 @@
+[[app]]
+app = "dorion"
+package = "dorion-bin"
+name = "Dorion"
+summary = "Light alternative client for Discord"
+description = [
+    "Dorion is an alternative client for Discord, made for computers with little memory or storage. It loads Discord's own web app in a small window, so it starts quickly and uses less than the official app.",
+    "• Install themes and plugins\n• Smaller download and faster start than the official client\n• Runs on the system's CEF (Chromium Embedded Framework) package",
+    "You sign in with your Discord account.",
+]
+developer = "SpikeHD"
+licence = "GPL-3.0-only"
+homepage = "https://spikehd.dev/projects/dorion/"
+categories = ["Network", "Chat", "InstantMessaging"]
+keywords = ["discord", "chat", "voice", "themes", "plugins", "tauri"]
+icon = "https://raw.githubusercontent.com/SpikeHD/Dorion/main/src-tauri/icons/icon.png"
+
+[[app]]
+app = "beeper"
+package = "beeper-bin"
+name = "Beeper"
+summary = "One inbox for WhatsApp, Telegram, Signal and other chat apps"
+description = [
+    "Beeper brings chats from several messaging services into one inbox. Most networks connect from your own device, so messages go straight from your computer to the service.",
+    "• Read and reply to WhatsApp, Instagram, Telegram, Signal, Messenger, Slack and more in one place\n• Reminders and scheduled messages\n• Your messages sync across your devices\n• Free to use, with an optional paid plan for extra features",
+    "Beeper is a separate app and is not made or endorsed by the services it connects to.",
+]
+developer = "Beeper"
+licence = "LicenseRef-proprietary"
+homepage = "https://www.beeper.com"
+categories = ["Network", "Chat", "InstantMessaging"]
+keywords = ["whatsapp", "telegram", "signal", "instagram", "messenger", "slack", "inbox", "matrix"]
+icon = "https://www.beeper.com/wp-content/themes/beeper-site/assets/img/icon.png"
+screenshots = [
+    "https://i0.wp.com/www.beeper.com/wp-content/uploads/2026/10/beeper-app-screenshot-scaled.png",
+]
+
+[[app]]
+app = "webex"
+package = "webex-bin"
+name = "Webex"
+summary = "Cisco's app for video meetings, calls and messaging"
+description = [
+    "Webex is Cisco's app for video meetings, calls and team messaging. This is the desktop app for Linux, used to join and host meetings and to chat with a team.",
+]
+developer = "Cisco"
+licence = "LicenseRef-proprietary"
+homepage = "https://www.webex.com"
+categories = ["Network", "VideoConference", "Chat"]
+keywords = ["webex", "cisco", "meetings", "video", "calls", "conference"]
+icon = "https://avatars.githubusercontent.com/webex?s=512"
+
+[[list]]
+title = "Talk to people"
+apps = ["com.discordapp.Discord", "org.telegram.desktop", "org.signal.Signal", "com.rtosta.zapzap", "com.slack.Slack", "us.zoom.Zoom", "com.github.IsmaelMartinez.teams_for_linux", "im.riot.Riot", "dev.vencord.Vesktop", "beeper"]
+
+[[link]]
+app = "com.slack.Slack"
+package = "slack-desktop"
+
+[[link]]
+app = "im.riot.Riot"
+package = "element-desktop"
+
+[[link]]
+app = "com.mattermost.Desktop"
+package = "mattermost-desktop"
+
+[[link]]
+app = "org.zulip.Zulip"
+package = "zulip-desktop"
+
+[[link]]
+app = "com.rtosta.zapzap"
+package = "zapzap"
+
+[[link]]
+app = "chat.rocket.RocketChat"
+package = "rocketchat-client-bin"
+
+[[link]]
+app = "com.chatterino.chatterino.desktop"
+package = "chatterino2-bin"
+
+[[link]]
+app = "org.briarproject.Briar"
+package = "briar-desktop-bin"
+
+[[link]]
+app = "com.tencent.wemeet"
+package = "wemeet-bin"
+
+[[link]]
+app = "com.tutanota.Tutanota"
+package = "tutanota-desktop-bin"
+
+[[link]]
+app = "org.jitsi.jitsi-meet"
+package = "jitsi-meet-desktop-bin"
+
+[[link]]
+app = "app.fluxer.Fluxer"
+package = "fluxer-bin"
+
+[[link]]
+app = "org.equicord.equibop"
+package = "equibop-bin"
+
+[[link]]
+app = "com.github.IsmaelMartinez.teams_for_linux"
+package = "teams-for-linux-bin"
+
+[[link]]
+app = "network.loki.Session"
+package = "session-desktop-bin"
+
+[[link]]
+app = "org.ferdium.Ferdium"
+package = "ferdium-bin"
+
+[[link]]
+app = "chat.simplex.simplex"
+package = "simplex-desktop-bin"
+
+[[link]]
+app = "chat.revolt.RevoltDesktop"
+package = "stoat-desktop-bin"
+
+[[link]]
+app = "com.teamspeak.TeamSpeak3"
+package = "teamspeak3"
+
+[[link]]
+app = "io.github.qtox.qTox"
+package = "qtox-toktok"

@@ -1,0 +1,11 @@
+[Unit]
+Description=Cleanup: keeps each cache folder inside its budget, deletes files left unused (src/smoothie-shell/core/cleanup)
+ConditionFileIsExecutable=@SMOOTHIE_PREFIX@/bin/smoothie-cleanup
+
+[Service]
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+Type=oneshot
+ExecStart=@SMOOTHIE_PREFIX@/bin/smoothie-cleanup
+Slice=background.slice
+Nice=19
+IOSchedulingClass=idle

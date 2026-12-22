@@ -1,0 +1,18 @@
+# The one microphone apps record from ("Microphone", node smoothie.microphone): a loopback whose
+# input smoothie-link aims at the laptop's own mic or a linked device's (src/smoothie-link/audio/CONTEXT.md).
+# Its own process, so it stays while smoothie-link restarts; PartOf: it restarts with PipeWire.
+[Unit]
+Description=The one microphone
+After=pipewire.service wireplumber.service
+PartOf=pipewire.service
+
+[Service]
+Slice=app-smoothie\x2dmicrophone.slice
+Type=simple
+# by name: PipeWire looks in ~/.config/pipewire, then /etc/pipewire and /usr/share/pipewire
+ExecStart=/usr/bin/pipewire -c smoothie-microphone.conf
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=pipewire.service

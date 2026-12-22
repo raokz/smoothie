@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Dictation: hold the Copilot key and talk; let go and the text is typed where you are.
+# learn: Dictation: Words, snippets and recordings for dictation
+#   smoothie-dictate words [add HEARD MEANT | forget HEARD]   the personal word list
+#   smoothie-dictate snippets [add PHRASE TEXT | forget PHRASE]   say PHRASE on its own, TEXT goes in
+#   smoothie-dictate settings [TAB]      the Dictation window: history, words, snippets, settings
+#   smoothie-dictate again               type the last dictation again (Ctrl + the key)
+#   smoothie-dictate learn               the selected words fix the last dictation: learn them (Ctrl+Alt + the key)
+#   smoothie-dictate file WAV...         transcribe and clean recordings, print what would be typed
+#   smoothie-dictate retest              measure again whether cleanup is quick enough on this machine
+# Also:
+#   smoothie-dictate start|stop|cancel   key down / key up / Esc (hypr bindings/dictate.lua; Esc is bound by the daemon)
+#   smoothie-dictate toggle              a tap of a key that can't be held: hands-free on, or typed
+#   smoothie-dictate daemon              the daemon (smoothie-dictate.service)
+#   smoothie-dictate install             its venv, models and GPU compile (smoothie-dictate-install.service)
+#   smoothie-dictate cases               run the cleanup test sentences (src/smoothie-dictate/tests)
+# The code (src/smoothie-dictate) is in lib/smoothie/dictate under SMOOTHIE_PREFIX; it runs from the venv its
+# install.sh builds.
+data=${XDG_DATA_HOME:-$HOME/.local/share}/smoothie-dictate
+case $1 in
+  start | stop | toggle | cancel | again | learn)
+    if [ ! -S "${XDG_RUNTIME_DIR:-/tmp}/smoothie-dictate.sock" ]; then
+      # not running (off, or not set up yet): a hold or a tap opens the Dictation window, which
+      # asks to turn it on or shows how far its install is; the let-go and Esc have nothing to stop
+      [ "$1" = start ] || [ "$1" = toggle ] && exec smoothie-shell open dictation
+      [ "$1" = stop ] || [ "$1" = cancel ] && exit 0
+    fi
+    # straight to the daemon's socket: Python's stdlib starts in ~20 ms, the venv's
+    # imports would take seconds
+    exec python3 -c 'import os, socket, sys
+s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+try:
+    s.sendto(sys.argv[1].encode(), os.environ.get("XDG_RUNTIME_DIR", "/tmp") + "/smoothie-dictate.sock")
+except OSError:
+    sys.exit("smoothie-dictate: the daemon isn'"'"'t running (systemctl --user status smoothie-dictate)")' "$1"
+    ;;
+  settings)  # smoothie-shell's Dictation window
+    exec smoothie-shell open dictation "${@:2}"
+    ;;
+esac
+code=${SMOOTHIE_PREFIX:-/usr}/lib/smoothie/dictate
+[ "$1" = install ] && exec "$code/install.sh"
+venv=$data/venv
+if [ ! -x "$venv/bin/python" ]; then
+  echo "smoothie-dictate: not set up yet (turn it on in its window: smoothie-dictate settings)" >&2
+  exit 1
+fi
+export PYTHONPATH="$code${PYTHONPATH:+:$PYTHONPATH}"
+# UTF-8 whatever the locale: a service started before the session's LANG is in systemd's
+# environment gets the C locale, and pw-dump's output (a device named with a "—") then
+# crashed the sound-lowering thread with a UnicodeDecodeError
+export PYTHONUTF8=1
+unset LD_PRELOAD
+exec "$venv/bin/python" -m smoothie_dictate "$@"

@@ -1,0 +1,21 @@
+// smoothie-link: the seat user's (the active local session, admin or not) smoothie-link daemon starts
+// and stops their own direct Wi-Fi group (smoothie-link-group@USER.service, which reads
+// ~/.local/state/smoothie-link/group.json) without a password, as it follows which paired devices
+// are in reach, and asks it to try its channel again (a signal: "kill") when they press Look
+// again, and their own setup network (smoothie-link-setup@USER.service,
+// ~/.local/state/smoothie-link/setup.json) when they ask for it. It also keeps both loaded ("ref",
+// held while its bus connection lives), so how a run ended can still be read once it stopped.
+// A session not in front (SSH, after a VT switch) gets systemd's admin prompt.
+polkit.addRule(function (action, subject) {
+    if (action.id !== "org.freedesktop.systemd1.manage-units") return polkit.Result.NOT_HANDLED;
+    var unit = action.lookup("unit") || "";
+    var verb = action.lookup("verb") || "";
+    var own = ["smoothie-link-group@", "smoothie-link-setup@"].some(function (prefix) {
+        return unit === prefix + subject.user + ".service";
+    });
+    if (own && ["start", "stop", "restart", "try-restart", "kill", "ref"].indexOf(verb) >= 0 &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

@@ -1,0 +1,8 @@
+[Unit]
+Description=Calculator: rebuild its engine plugin when pacman updates libqalculate or jkqtplotter (root/etc/pacman.d/hooks/smoothie-calculator.hook)
+
+[Path]
+PathChanged=/run/smoothie/calculator-updated
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,18 @@
+# Smoothie's user units, on for every account (systemctl --global preset). A feature switched off in
+# Settings > Activity is disabled per account; dictation starts off and is enabled when turned on.
+enable smoothie-first-login.service
+enable smoothie-core.service
+enable smoothie-ui.service
+enable smoothie-cleanup.timer
+enable smoothie-store-check.timer
+enable xdg-user-dirs.service
+enable gnome-keyring-daemon.socket
+enable hypridle.service
+enable smoothie-caret.service
+enable smoothie-kbd-backlight-hotkey.service
+enable smoothie-fn-keys.service
+enable smoothie-nightlight.service
+enable smoothie-clipboard.service
+enable smoothie-sound-chain@.service output output-a output-b input input-a input-b input-hear
+enable smoothie-microphone.service
+enable smoothie-link.service

@@ -1,0 +1,241 @@
+# Arch packages these dotfiles need. setup.sh installs any that are missing
+# (one password prompt), so a new dependency only has to be added here.
+# "aur: <pkg>" lines are AUR packages: setup.sh builds them (makepkg, as you) and
+# root/apply.sh installs the result in the same password prompt.
+# "optional: <pkg>" (or "optional: aur: <pkg>") lines are apps the Store may remove: once it
+# has, setup.sh leaves them out. The Store shows the rest as part of Smoothie.
+# "dev: <pkg>" (or "dev: aur: <pkg>") lines are what only a checkout needs: the tools that
+# build Smoothie from source. setup.sh and root/apply.sh install them like the rest, and the smoothie
+# meta package an installed machine gets leaves them out (its depends are this file's lines
+# less these: `root/packages dev` lists them). A "dev:" line is never "optional:" too.
+# "gpu-intel: <pkg>", "gpu-amd: <pkg>", "gpu-nvidia: <pkg>" lines are for machines with a
+# graphics chip of that maker only. The mark comes first on its line, before "optional:",
+# "dev:", "aur:" or "gone:". root/packages reads this file for setup.sh and root/apply.sh, and
+# refuses a mark it doesn't know.
+
+# session (hypr/ is Lua config, which Hyprland reads from 0.57 on: an older one gets upgraded)
+hyprland>=0.57 uwsm hypridle swaybg
+# the pointer and keyboard moving onto a phone or tablet past a screen edge (smoothie-link):
+# Hyprland's InputCapture portal; libei comes with Hyprland
+xdg-desktop-portal-hyprland
+# a phone or tablet as one more screen (smoothie-link's extended display): the picture is
+# encoded on the GPU (VA-API through GStreamer's va plugin, below with the inbox's); GPU
+# buffers come from mesa's gbm
+mesa
+# graphics, by the maker of the chips the machine has. The kernel and mesa drive all three
+# (NVIDIA's through nouveau); these are the parts beside them: each maker's Vulkan driver
+# (games, GTK 4 apps; on NVIDIA from Turing on, mesa runs OpenGL on it too, through zink),
+# and for Intel its VA driver (mesa has AMD's). Intel's compute runtime isn't here: only
+# dictation uses it, and the Dictation window installs it when asked
+gpu-intel: vulkan-intel intel-media-driver
+gpu-amd: vulkan-radeon
+gpu-nvidia: vulkan-nouveau
+# a phone or tablet's speaker and microphone as sound devices (smoothie-link's sound): its PipeWire
+# nodes are C built into the daemon against libpipewire and Opus; combine-stream plays on several
+libpipewire opus
+# GTK 3 apps in the shell's colours (adw-gtk3 reads the named colours gtk3.css has), and the
+# places the file dialog lists beyond folders: phones over USB (MTP) and network shares (SMB)
+gvfs gvfs-mtp gvfs-smb adw-gtk-theme
+# the cursor theme (hypr/.config/hypr/envs.lua names it); without one Hyprland has only an arrow,
+# so clickable things never show the hand
+adwaita-cursors
+# saved passwords for apps (the Secret Service): the login keyring unlocks with the login
+# password (root/etc/pam.d/login), and smoothie-core draws its prompts
+gnome-keyring
+# GnuPG's passphrases and smartcard PINs: smoothie-pinentry asks for them in the shell, and
+# pinentry-qt (kguiaddons and kwindowsystem are its libraries) does when the shell isn't there
+# (root/etc/pinentry/preexec)
+pinentry kguiaddons kwindowsystem
+# the sandbox (smoothie-box, src/smoothie-shell/core/box): bubblewrap makes the box, and
+# xdg-dbus-proxy filters the session bus a boxed program sees
+bubblewrap xdg-dbus-proxy
+# accounts for Settings > Users (adding, removing, names, pictures; polkit decides)
+accountsservice
+# the fingerprint reader, for the lock screen and administrator prompts (Settings >
+# Fingerprint): a root daemon started over D-Bus, with its own polkit policy (checking a
+# finger: yes at the seat; adding or removing one asks the user's password). No version pin:
+# a libfprint built here for a reader the packaged one lacks stays.
+fprintd
+# clipboard, notifications
+cliphist wl-clipboard libnotify
+# opening a link or file when no app is set for it: the xdg-open shim and smoothie-core run the
+# real xdg-open then
+xdg-utils
+# the standard folders (Documents, Downloads, ...) and ~/.config/user-dirs.dirs, which the file
+# explorer, search and smoothie-link read; its user service makes them at every login
+xdg-user-dirs
+# the file explorer's Devices: USB drives and SD cards mount and eject through UDisks2
+udisks2
+# firmware updates in the Store, from what makers publish to LVFS: a root daemon started over
+# D-Bus that quits 30 s after use (root/etc/fwupd/fwupd.conf); every change it makes asks an
+# admin's password (root/etc/polkit-1/rules.d/50-smoothie-firmware.rules). Brings fwupd-efi and
+# passim, which fwupd.conf keeps it from using
+fwupd
+# archives in the file explorer: libarchive reads every format; 7z opens encrypted 7z and
+# edits zip/7z in place
+libarchive 7zip
+# volume/brightness keys (smoothie-osd) and the Sound panel
+wireplumber brightnessctl
+# the Sound panel's effects (PipeWire runs them): compressor, limiter, gate, bass and treble
+# overtones; noise removal for the microphone
+# (pipewire-audio is the LADSPA host they ask for: without it pacman picks Ardour, a whole DAW;
+# its pw-record is also how the music wallpaper hears the music)
+swh-plugins noise-suppression-for-voice pipewire-audio
+# dotfiles plumbing (jq: the scripts read hyprctl's JSON with it)
+stow python jq
+# the terminal's shell (zsh/.zshrc; setup.sh clones Oh My Zsh and its plugins): fzf for
+# completion menus, zoxide behind cd, eza behind ls, bat behind cat (less: its pager, which
+# a plain Arch lacks)
+zsh fzf zoxide eza bat less
+# the terminal (ghostty/; the repo's prebuilt one, so updates never compile it)
+ghostty
+# which terminal opens (Settings > Apps > Terminal): xdg-terminals.list, read by smoothie-app -t,
+# smoothie-core's terminal commands and GLib's Terminal=true apps
+xdg-terminal-exec
+# the rescue terminal: Hyprland's safe mode (after a crash it skips hypr/) opens the first of
+# kitty, alacritty, foot, wezterm, gnome-terminal and xterm on SUPER+Q, never ghostty. foot is
+# the smallest of them and draws on the CPU, so it still opens when the GPU is what crashed.
+foot
+# game mode (smoothie-game, Settings > Play): its overlay, mangohud, isn't part of Smoothie (with its
+# python-matplotlib and numpy about 120 MB): Settings > Play installs it through the Store the
+# first time the overlay is turned on, and the Store can remove it again. GE-Proton
+# (aur: proton-ge-custom-bin, Steam's default Proton once "Use for every game" is on), which
+# scales a game up with FSR, is for those who play: 1.5 GiB, so not part of Smoothie either
+# fonts (GeistMono Nerd Font: terminal, VS Code, glyphs; Geist: panel text, AUR only;
+#  ttf-nerd-fonts-symbols(-mono): the icon fallback for whichever coding font is chosen;
+#  the Claude panel's working mark is drawn in the fonts monospace resolves to for it,
+#  as in Claude Code's VS Code chat: Noto Sans Mono, Adwaita Mono, Noto Sans Mono CJK;
+#  noto-fonts-emoji: the default emoji set, the shell and apps draw whichever face
+#  fontconfig's emoji family resolves to)
+otf-geist-mono-nerd ttf-nerd-fonts-symbols ttf-nerd-fonts-symbols-mono
+noto-fonts adwaita-fonts noto-fonts-cjk noto-fonts-emoji
+aur: otf-geist
+# screenshots (hyprpicker freezes the screen while you pick), recording
+grim slurp hyprpicker wf-recorder
+# GTK apps (smoothie-media, smoothie-emoji, smoothie-power, ...)
+python-gobject gtk4 gtk4-layer-shell gtk-layer-shell python-cairo python-pillow
+# now playing: MPRIS + visualizer, and pactl for what an app plays beyond its MPRIS player
+playerctl cava pipewire-pulse
+# lens: OCR, QR codes, translate
+tesseract tesseract-data-eng tesseract-data-osd zbar translate-shell
+# Wi-Fi (smoothie-wifi talks to iwd over D-Bus; root/apply.sh puts you in iwd's network group)
+iwd
+# Wi-Fi power save on battery (root/etc/smoothie/wifi-power-save)
+iw
+# the regulatory database: the kernel needs it for any region but 00 on cards that use it (ath, mt76, rtw)
+wireless-regdb
+# firmware for the built-in drivers: Wi-Fi, graphics, Bluetooth (linux-firmware pulls in every
+# maker's part) and Intel's and AMD's sound (SOF); Settings > Drivers shows them as part of Smoothie
+linux-firmware sof-firmware
+# Wi-Fi hotspot (smoothie-wifi's Hotspot page, and smoothie-link's direct group and setup network;
+# root/etc/smoothie/hotspot runs them, and says which to install when one is missing) and its QR code
+optional: hostapd dnsmasq
+qrencode
+# Bluetooth (smoothie-bluetooth talks to bluetoothd over D-Bus; blueberry is no longer used)
+bluez
+# VPN (smoothie-vpn): wg-quick profiles, the kill switch's firewall table, and the tunnel's DNS
+# through systemd-resolved (replaces openresolv: root/apply.sh swaps them)
+wireguard-tools nftables systemd-resolvconf
+# the firewall: nothing comes in but what Smoothie allows (root/etc/smoothie/firewall, Settings > Firewall)
+ufw
+# building: base-devel stays on every machine, since the Store builds AUR packages with makepkg
+base-devel wayland
+# building src/* (smoothie-press, smoothie-caret) from a checkout
+dev: pkgconf wayland-protocols cmake ninja ccache hyprwayland-scanner
+# Rust builds (uwsm/env turns them on where they are installed): sccache shares compiled
+# crates between build folders, mold links faster than the default linker (smoothie-ui too)
+dev: sccache mold
+# the launcher (smoothie-shell's): qalc, for its unit and currency conversions; the sound a
+# timer rings with; SQLite, to read Zen's history and bookmarks
+libqalculate sound-theme-freedesktop sqlite
+# the Calculator: JKQTMathText (in jkqtplotter) draws the line that shows what was read
+jkqtplotter
+# key-press and click sounds (smoothie-shell's clicks module) play through ALSA's default
+# device, which pipewire-alsa hands to PipeWire
+pipewire-alsa
+# the calendar (smoothie-shell's): reading Google's (any) calendars from their iCal links
+python-icalendar python-recurring-ical-events
+# dictation (src/smoothie-dictate): wtype for typing where the input method can't (the
+# clipboard and emoji panels use it too)
+wtype
+# the inbox (src/smoothie-inbox): Rust to build its daemons from a checkout (cmake, above, builds
+# the call codec into them); alsa-lib for a call's microphone and speakers; ffmpeg records
+# a voice message (Opus in Ogg, as WhatsApp plays it) and makes link previews' pictures;
+# a call's echo canceller is PipeWire's (pactl loads it); video calls: the camera through
+# PipeWire, H.264 by OpenH264 (gst-plugins-bad), decoded on the GPU in the shell
+dev: rust
+alsa-lib ffmpeg libpulse gstreamer gst-plugin-pipewire gst-plugins-bad gst-plugin-va gst-plugins-base gst-plugins-good
+# the camera (src/smoothie-camera): its two drivers build with DKMS (root/apply.sh adds the
+# running kernel's headers), v4l2loopback makes the cameras apps open (one per camera, on every
+# machine), jsoncpp builds Intel's camera HAL from a checkout (intel.sh; the packaged HAL
+# depends on it itself), libcamera is the stream's fallback
+# where Intel's driver can't load; a webcam's stream is gst-plugins-good's (v4l2src, jpegdec)
+dkms v4l2loopback-dkms gst-plugin-libcamera
+dev: jsoncpp
+# the shell (src/smoothie-shell): smoothie-core is Rust (above); smoothie-ui is Qt Quick (its CMake asks
+# for Qt 6.12), its bar and panels layer-shell-qt surfaces, theme icons SVG, stickers and
+# clipboard pictures WebP, and the Inbox's viewer plays video
+qt6-base>=6.12 qt6-declarative>=6.12 qt6-wayland qt6-shadertools qt6-svg qt6-imageformats kimageformats
+qt6-multimedia qt6-multimedia-ffmpeg layer-shell-qt
+# the Inbox links an address typed without https:// when its ending is a real one: smoothie-core
+# reads the endings from the Public Suffix List
+publicsuffix-list
+# Settings > Shortcuts: smoothie-core names a recorded key from the keyboard layout, as Hyprland does
+libxkbcommon
+# the file picker's PDF previews: the first page drawn by pdftoppm
+poppler
+# video and audio files open in mpv until the viewer app's own player (libmpv, from the same
+# package) takes them over
+optional: mpv
+# text files open in micro, in a terminal, until the notes app is the text editor
+optional: micro
+# smoothie-theme refreshes the user's hicolor icon cache after it recolours an app icon there
+gtk-update-icon-cache
+# gone: what this setup used to install and has replaced, removed where it's still there
+# (root/apply.sh; without its dependencies, which something else may use). A name ending in
+# "?" goes only while it's an orphaned dependency, installed for something else and needed
+# by nothing now.
+# waybar, swayosd and polkit-kde-agent: smoothie-shell's bar, OSD and polkit agent replaced them.
+# dunst: smoothie-shell is the notification daemon, and an installed dunst gets D-Bus-started
+# in its place while it restarts. wofi: the launcher replaced it. hyprsunset: smoothie-nightlight
+# (src/smoothie-nightlight) replaced it. ferdium-bin: the Inbox (src/smoothie-inbox, SUPER+C) replaced it.
+# nautilus: smoothie-shell's file explorer (SUPER+F) and file picker replaced it. nwg-displays:
+# Settings > Arrangement replaced it. nwg-look: Settings (theme, fonts) and smoothie-theme did.
+# gamescope: GE-Proton's FSR upscales games instead (a game in a nested gamescope never goes
+# straight to the display). hyprlock: smoothie-shell draws the lock screen.
+gone: anyrun waybar swayosd polkit-kde-agent dunst wofi hyprsunset nautilus nwg-displays nwg-look gamescope hyprlock
+# ghostty-git: built from source on every update (Zig, plus ~240 Haskell packages for
+# pandoc), where the repo's ghostty is a download. It provides "ghostty", so it goes first.
+gone: ghostty-git ghostty-shell-integration-git ghostty-terminfo-git
+# kitty: foot is the rescue terminal instead (its pieces go once kitty has left them orphaned)
+gone: kitty kitty-shell-integration? kitty-terminfo?
+# blueberry, iwgtk and emote: the Bluetooth panel, the Wi-Fi panel and the emoji picker
+# (SUPER+period) replaced them; installed, each would open its tray or helper at login
+gone: blueberry iwgtk emote
+# keyd: it grabbed every keyboard to turn the Copilot key into F24; Hyprland binds the
+# key's own chord (bindings/dictate.lua)
+gone: keyd
+# wgcf: smoothie-core signs up for WARP itself (vpn/warp_sign_up.rs)
+gone: wgcf
+# VS Code isn't part of Smoothie; the Store installs it (aur: visual-studio-code-bin), and once
+# it is, root/etc/smoothie/vscode-patch + smoothie-theme give it Smoothie's look
+# browser (its look, shared settings, mods and extensions: root/etc/smoothie/browser-hook + smoothie/.local/share/smoothie/browser,
+# which give any of the Firefox family the same once the Store installs it)
+optional: aur: zen-browser-bin
+# system info in the terminal: fastfetch, and fetch, which spins the distro's logo in 3D
+# beside it (the logo is fastfetch's, so without fastfetch fetch shows its own Gentoo one)
+optional: fastfetch
+optional: aur: fetch-git
+# what is running, in the terminal (the bar's CPU icon opens Activity instead)
+optional: btop
+# GitHub's command line: the Welcome's GitHub row signs in through it, so git push over
+# https just works
+optional: github-cli
+# lyrics, SponsorBlock, covers, map tiles and place search: smoothie-core fetches through curl
+curl
+# after a kernel update (the Store's updates), the running kernel's modules stay until the
+# restart, so a USB stick or a new device still works (root/apply.sh enables its cleanup)
+kernel-modules-hook
+# wallpaper depth maps and the camera's Auto framing: smoothie-depth and smoothie-camera-stream run
+# their models through onnxruntime, opened at run time
+onnxruntime-cpu

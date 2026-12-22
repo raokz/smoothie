@@ -1,0 +1,13 @@
+name = "Samsung Galaxy Book"
+why = """
+The samsung-galaxybook driver switches the embedded controller's interface on only when it
+probes. A hibernate powers the controller off, and the driver has no resume step, so from then on
+the charge limit, power modes and firmware switches all fail (CSFI 0xff in the kernel log).
+smoothie-galaxybook.service probes the driver again after every sleep. The 940XHA's Fn+F5 sends three
+touchpad codes; the hwdb makes them one key.
+"""
+links = ["https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/platform/x86/samsung-galaxybook.c"]
+after_install = ["lib/smoothie/root/galaxybook", "fix"]
+
+[[when]]
+driver = "samsung-galaxybook"

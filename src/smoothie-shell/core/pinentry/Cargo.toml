@@ -1,0 +1,14 @@
+[package]
+name = "smoothie-pinentry"
+description = "Asks for GnuPG's passphrases and PINs through smoothie-core, in a pinentry's place"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-proto.workspace = true
+rustix.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

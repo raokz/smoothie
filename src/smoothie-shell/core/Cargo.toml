@@ -1,0 +1,276 @@
+[workspace]
+resolver = "3"
+members = [
+    "proto",
+    "smoothie-ext",
+    "kit",
+    "testkit",
+    "modules/about",
+    "modules/activity",
+    "modules/apps",
+    "modules/arrangement",
+    "modules/audio",
+    "modules/bar",
+    "modules/bluetooth",
+    "modules/calendar",
+    "modules/camera",
+    "modules/capture",
+    "modules/clicks",
+    "modules/clipboard",
+    "modules/core",
+    "modules/corners",
+    "modules/depth",
+    "modules/dictate",
+    "modules/display",
+    "modules/dock",
+    "modules/drivers",
+    "modules/emoji",
+    "modules/explorer",
+    "modules/ext",
+    "modules/files",
+    "modules/fingerprint",
+    "modules/firewall",
+    "modules/focus",
+    "modules/fonts",
+    "modules/gamemode",
+    "modules/github",
+    "modules/handlers",
+    "modules/history",
+    "modules/hypr",
+    "modules/hypr-socket",
+    "modules/idle",
+    "modules/inbox",
+    "modules/input",
+    "modules/keyring",
+    "modules/launch",
+    "modules/launcher",
+    "modules/lens",
+    "modules/lock",
+    "modules/media",
+    "modules/notify",
+    "modules/osd",
+    "modules/pinentry",
+    "modules/pointer",
+    "modules/polkit",
+    "modules/portal",
+    "modules/power",
+    "modules/record",
+    "modules/region",
+    "modules/secureboot",
+    "modules/session",
+    "modules/settings",
+    "modules/share",
+    "modules/setup",
+    "modules/sounds",
+    "modules/startup",
+    "modules/store",
+    "modules/terminal",
+    "modules/test",
+    "modules/theme",
+    "modules/theme-settings",
+    "modules/tripwire",
+    "modules/undone",
+    "modules/users",
+    "modules/viewer",
+    "modules/vpn",
+    "modules/wallpaper",
+    "modules/welcome",
+    "modules/wifi",
+    "modules/windows",
+    "daemon",
+    "pinentry",
+    "sharepick",
+    "ctl",
+    "bench",
+    "picture",
+    "recolour",
+    "depth",
+    "cleanup",
+    "textmatch",
+    "fetch",
+    "storecat",
+    "hwids",
+    "drivercat",
+    "pacman",
+    "storebuild",
+    "store",
+    "collections",
+    "wallthumbs",
+    "prefix",
+    "power-state",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+smoothie-core-proto = { path = "proto" }
+smoothie-ext = { path = "smoothie-ext" }
+smoothie-prefix = { path = "prefix" }
+smoothie-core-kit = { path = "kit" }
+smoothie-core-testkit = { path = "testkit" }
+smoothie-core-about = { path = "modules/about" }
+smoothie-core-activity = { path = "modules/activity" }
+smoothie-core-apps = { path = "modules/apps" }
+smoothie-core-arrangement = { path = "modules/arrangement" }
+smoothie-core-audio = { path = "modules/audio" }
+smoothie-core-bar = { path = "modules/bar" }
+smoothie-core-bluetooth = { path = "modules/bluetooth" }
+smoothie-core-calendar = { path = "modules/calendar" }
+smoothie-core-camera = { path = "modules/camera" }
+smoothie-core-capture = { path = "modules/capture" }
+smoothie-core-clicks = { path = "modules/clicks" }
+smoothie-core-clipboard = { path = "modules/clipboard" }
+smoothie-core-core = { path = "modules/core" }
+smoothie-core-corners = { path = "modules/corners" }
+smoothie-core-depth = { path = "modules/depth" }
+smoothie-core-dictate = { path = "modules/dictate" }
+smoothie-core-display = { path = "modules/display" }
+smoothie-core-dock = { path = "modules/dock" }
+smoothie-core-drivers = { path = "modules/drivers" }
+smoothie-core-emoji = { path = "modules/emoji" }
+smoothie-core-explorer = { path = "modules/explorer" }
+smoothie-core-ext = { path = "modules/ext" }
+smoothie-core-files = { path = "modules/files" }
+smoothie-core-fingerprint = { path = "modules/fingerprint" }
+smoothie-core-firewall = { path = "modules/firewall" }
+smoothie-core-focus = { path = "modules/focus" }
+smoothie-core-fonts = { path = "modules/fonts" }
+smoothie-core-gamemode = { path = "modules/gamemode" }
+smoothie-core-github = { path = "modules/github" }
+smoothie-core-handlers = { path = "modules/handlers" }
+smoothie-core-history = { path = "modules/history" }
+smoothie-core-hypr = { path = "modules/hypr" }
+smoothie-core-hypr-socket = { path = "modules/hypr-socket" }
+smoothie-core-idle = { path = "modules/idle" }
+smoothie-core-inbox = { path = "modules/inbox" }
+smoothie-core-input = { path = "modules/input" }
+smoothie-core-keyring = { path = "modules/keyring" }
+smoothie-core-launch = { path = "modules/launch" }
+smoothie-core-launcher = { path = "modules/launcher" }
+smoothie-core-lens = { path = "modules/lens" }
+smoothie-core-lock = { path = "modules/lock" }
+smoothie-core-media = { path = "modules/media" }
+smoothie-core-notify = { path = "modules/notify" }
+smoothie-core-osd = { path = "modules/osd" }
+smoothie-core-pinentry = { path = "modules/pinentry" }
+smoothie-core-pointer = { path = "modules/pointer" }
+smoothie-core-polkit = { path = "modules/polkit" }
+smoothie-core-portal = { path = "modules/portal" }
+smoothie-core-power = { path = "modules/power" }
+smoothie-core-record = { path = "modules/record" }
+smoothie-core-region = { path = "modules/region" }
+smoothie-core-secureboot = { path = "modules/secureboot" }
+smoothie-core-session = { path = "modules/session" }
+smoothie-core-settings = { path = "modules/settings" }
+smoothie-core-share = { path = "modules/share" }
+smoothie-core-setup = { path = "modules/setup" }
+smoothie-core-sounds = { path = "modules/sounds" }
+smoothie-core-startup = { path = "modules/startup" }
+smoothie-core-store = { path = "modules/store" }
+smoothie-core-terminal = { path = "modules/terminal" }
+smoothie-core-test = { path = "modules/test" }
+smoothie-core-theme = { path = "modules/theme" }
+smoothie-core-theme-settings = { path = "modules/theme-settings" }
+smoothie-core-tripwire = { path = "modules/tripwire" }
+smoothie-core-undone = { path = "modules/undone" }
+smoothie-core-users = { path = "modules/users" }
+smoothie-core-viewer = { path = "modules/viewer" }
+smoothie-core-vpn = { path = "modules/vpn" }
+smoothie-core-wallpaper = { path = "modules/wallpaper" }
+smoothie-core-welcome = { path = "modules/welcome" }
+smoothie-core-wifi = { path = "modules/wifi" }
+smoothie-core-windows = { path = "modules/windows" }
+smoothie-textmatch = { path = "textmatch" }
+smoothie-fetch = { path = "fetch" }
+smoothie-store-catalog = { path = "storecat" }
+smoothie-hardware-ids = { path = "hwids" }
+smoothie-driver-catalog = { path = "drivercat" }
+smoothie-pacman = { path = "pacman" }
+smoothie-power-state = { path = "power-state" }
+smoothie-picture = { path = "picture" }
+smoothie-wallpaper-collections = { path = "collections" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+anyhow = "1.0.104"
+thiserror = { version = "2.0.21", default-features = false }
+log = "0.4.35"
+env_logger = { version = "0.11.11", default-features = false, features = ["auto-color", "humantime"] }
+tokio = { version = "1.54.1", features = ["rt", "net", "time", "signal", "io-util", "sync", "macros", "process"] }
+rustix = { version = "1.1.6", features = ["fs", "process", "net", "time", "event", "param", "rand", "mm"] }
+zbus = { version = "5.19.0", default-features = false, features = ["tokio"] }
+futures-util = { version = "0.3.34", default-features = false }
+regex = "1.13.1"
+ignore = "0.4.35"
+fastrand = { version = "2.5.0", default-features = false, features = ["std"] }
+num-bigint = "0.5.1"
+num-integer = "0.1.46"
+num-traits = "0.2.19"
+sha1 = "0.11.0"
+sha2 = "0.11.1"
+aes = { version = "0.9.4", default-features = false }
+cbc = { version = "0.2.1", default-features = false, features = ["alloc", "block-padding"] }
+hkdf = { version = "0.13.0", default-features = false }
+md-5 = "0.11.0"
+x25519-dalek = { version = "3.0.0", default-features = false, features = ["static_secrets", "getrandom", "zeroize"] }
+zeroize = "1.9.2"
+png = "0.18.1"
+jxl-oxide = { version = "0.11", default-features = false }
+kamadak-exif = { version = "0.6.2", default-features = false }
+lofty = "0.25.5"
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+zune-jpeg = { version = "0.4.21", default-features = false, features = ["std", "x86"] }
+jpeg-encoder = { version = "0.7.1", default-features = false, features = ["std"] }
+toml_edit = { version = "0.25.19", default-features = false, features = ["parse", "display"] }
+jiff = { version = "0.2.43", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+rusqlite = { version = "0.42.0", default-features = false }
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
+liblzma = { version = "0.4.4", default-features = false }
+quick-xml = { version = "0.37.5", default-features = false }
+resvg = { version = "0.50.0", default-features = false }
+harfrust = { version = "0.16.2", default-features = false, features = ["std"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic"] }
+xkbcommon = { version = "0.9.0", default-features = false }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+strip = true
+incremental = true
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_qualifications = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+doc_markdown = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+cast_precision_loss = "allow"
+similar_names = "allow"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+unwrap_used = "warn"
+undocumented_unsafe_blocks = "warn"
+clone_on_ref_ptr = "warn"
+redundant_clone = "warn"
+string_add = "warn"
+let_underscore_must_use = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+rc_buffer = "warn"

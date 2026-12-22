@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Store
+GenericName=App Store
+Comment=Find, install and update apps
+Exec=smoothie-shell open store
+Icon=com.smoothielinux.store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=apps;install;update;software;packages;aur;pacman;
+StartupNotify=false

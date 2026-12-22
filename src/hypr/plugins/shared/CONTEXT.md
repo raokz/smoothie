@@ -1,0 +1,101 @@
+# Shared plugin code: context for agents
+
+Code more than one Hyprland plugin here uses. It has no Makefile, so `smoothie-hypr-plugins` never
+builds it on its own: each plugin compiles the headers into its own `.so`.
+
+## The visibility rule
+
+Every plugin is built with default symbol visibility (`smoothie-press/Makefile` says why:
+`-fvisibility=hidden` gives a plugin null copies of Hyprland's inline globals). All plugins share
+Hyprland's process, so an inline function compiled into two plugins under the same name is
+resolved by the dynamic linker to one plugin's copy, and unloading that plugin would leave the
+other calling unmapped code. So every header here:
+
+1. includes the Hyprland and std headers it needs first,
+2. then `#pragma GCC visibility push(hidden)`, `namespace smoothie_hypr { ... }`, `#pragma GCC visibility pop`,
+3. is header-only (inline functions and templates; no `.cpp`), and declares nothing of Hyprland's
+   inside the pragma.
+
+## The shell uses the std-only headers
+
+`spring_shape.hpp`, `throw.hpp`, `release_speed.hpp` and `pinch.hpp` include nothing of
+Hyprland's. The shell's `Throw` (`src/smoothie-shell/ui/src/motion`) compiles the first three in, so a
+thrown Now Playing card and a thrown window land and move by one rule; its `CardGrid`,
+`PinchState` and `PinchMath` (`src/smoothie-shell/ui/src/overview`) compile `pinch.hpp`, so the overview's cards and
+the plugin's shrinking desktop sit at the same rectangles on every frame. Keep them free of
+Hyprland and hyprutils headers.
+
+## Using it
+
+A plugin's Makefile adds `-I../shared` to `CXXFLAGS` and
+`SHARED := $(wildcard ../shared/smoothie_hypr/*.hpp)` to the `.so`'s prerequisites, and its code
+includes `"smoothie_hypr/<file>.hpp"` (the folder keeps them apart from a plugin's own `hooks.hpp` or
+`spring.hpp`). Everything takes the plugin's `HANDLE` and its name (`"smoothie-swipe"`), which starts
+every error message.
+
+| File | Gives |
+|---|---|
+| `smoothie_hypr/version.hpp` | `requireSameHyprland(plugin)`: throws when built for another Hyprland |
+| `smoothie_hypr/hooks.hpp` | `findExact` (one function whose name, demangled from its symbol, starts with `wanted`, so never a "virtual thunk to" it; throws when none or several), `createHook`, `hookOrThrow` (create and install, removed again on failure), `hookAll` (install a set; on failure remove all, false), `hookSet`/`unhookSet` (a set hooked in and out while the plugin runs: all in order or none, out last first; smoothie-copilot) |
+| `smoothie_hypr/status.hpp` | For a plugin that can do something beyond being loaded (smoothie-glass: `drawing`): `add(handle, plugin, status)` registers `hl.plugin.smoothie_<name>.status()` (`pushed(L, {...})` builds its table of boolean fields), first thing after `requireSameHyprland`, so a failed registration leaves nothing to undo, and Hyprland drops it on unload; `announce(plugin)` posts `smoothiestatus>>smoothie-<name>` when a field changes. Load and unload need neither: smoothie-core lists loaded plugins through `hl.get_loaded_plugins()` and reads them again on the `configreloaded` Hyprland posts after both (`hypr.plugins`). Lua config asks `hl.get_loaded_plugins()` too |
+| `smoothie_hypr/guard.hpp` | `guarded(where, fn, onError)`, and `turnOffAfterError(handle, plugin, broken, where, what, stop)`: the plugin's `disableAfterError` passes its own flag and stop |
+| `smoothie_hypr/reach.hpp` | `SPrivate<Name, Member>` + `SReach<Private, &Class::m_member>`: a private member through `reach(Private{})` |
+| `smoothie_hypr/spring_shape.hpp` | `SSpring` from `springOf(response, damping)`, `overshoot`, `capSpeed`; std only |
+| `smoothie_hypr/spring_curve.hpp` | `springCurve(spring, span)` (hyprutils `SSpringCurve`, also for stepping a value per frame with `advanceSpring`); no private access, so any `.cpp` may include it |
+| `smoothie_hypr/spring.hpp` | everything in `spring_curve.hpp`, plus `registerSpring(name, spring, span)`, `springConfig(values, curve)`, `startSpring(var, from, goal, config, velocity)` |
+| `smoothie_hypr/icon_rect.hpp` | `iconRectOf("x,y,w,h")`: a dock icon's rect as core writes it for a plugin (`IconRect`'s `Display`, `core/daemon/src/util/icon_rect.rs`); smoothie-float's `targets`, smoothie-hyprskeleton's `from` |
+| `smoothie_hypr/float_place.hpp` | where smoothie-float puts a new window of an app (`arrivalBox`: remembered place from `float-places`, else the middle, cascaded off the app's newest window) and the file's path and line format; smoothie-hyprskeleton draws its floating card from the same rule |
+| `smoothie_hypr/throw.hpp` | `SVec`, `SRect`, `aim(thrown, velocity, area, params)` (drop, glide or park), `restFor(spot, size, area)`, `SAimParams` defaults, `THROW_OVERSHOOT_PX`; std only |
+| `smoothie_hypr/release_speed.hpp` | `CReleaseSpeed`: pointer samples in, velocity at release out; std only |
+| `smoothie_hypr/pinch.hpp` | pinching into the overview: `grid` (the cards), `camera` + `holdOffset` + `placed` (where a card is drawn), `zoomAt`/`gripAt`/`fadeAt` and `settle` (the state over time), `slotOf` (the active card), `SShared` + `publish`/`read` (the state file); std only |
+| `test/throw_test.cpp` | `make -C ../smoothie-fling2snap test`: every branch of `aim()` and `restFor()`, and release speeds |
+| `test/pinch_test.cpp` | `make -C ../smoothie-pinch test`: the grid against the shell's former `CardGrid`, zoom, grip and fade across every phase change, the hold at both ends, the state's round trip, `slotOf` against core's list |
+| `feels.py` | `python3 -I ../shared/feels.py FEELS_JSON NAME...` prints a header of the shell's feels (`src/smoothie-shell/ui/feels.json`): `struct SFeel {response, damping}`, then `SFeel FEEL_<NAME>` for a spring, `double <NAME>` for a number; include it inside the plugin's namespace. A plugin's Makefile sets `FEEL_NAMES` and includes `feels.mk` |
+| `rig/` | a private headless Hyprland that loads the plugins named on its command line, test clients (foot) and a scripted virtual pointer (`rig/README.md`) |
+
+## Pinching into the overview (`pinch.hpp`)
+
+smoothie-pinch draws the start of the pinch and the shell's overview takes over, so both place the
+current card, follow the fingers and settle by these functions.
+
+- The camera: zoom 0 is the screen, 1 the grid. `lens` is how much the grid is magnified and
+  `shift` where it sits; every card is drawn at `slot * lens + shift`, plus the fingers' hold. The
+  shell's `OverviewStage.placed` is the same formula.
+- The hold: the whole grid shrinks around where the fingers came down and follows them as they
+  move, instead of along the camera. `slotWeight` takes it home: the card stays under the
+  fingers for the first fifth of the zoom, then moves into its slot, faster near the end.
+  `fadeAt` is 1 except while closing, where it falls with the zoom, so a pinch let go of short
+  of opening lands back on the screen exactly.
+- `zoomAt`: the fingers' value while held; otherwise an ease-out quart from where they let go
+  (`OPENING` and `SPREAD_REOPEN` go to 1, `CLOSING` and `SPREAD_ENTER` to 0), the same ease the
+  shell's `Zoom` runs.
+- `gripAt`: while held the lower rows are raised (1). From a release on they come down on the
+  PAGE spring (critically damped), starting from `gripFrom`, the grip at that release, so no
+  phase change makes it jump. `OPEN` keeps the `OPENING` release time; an `OPEN` the shell never
+  claims closes with `settle`, which records the grip at that moment.
+- `slotOf` lists a monitor's cards as core's `hypr/overview.rs` does: its own workspaces, 1 to
+  `PERSISTENT` (rows.rs's `1..=5`) unless another monitor has them, the active one, sorted, and a
+  last "+" card that `count` includes.
+- The state file is a seqlock: the writer makes `seq` odd, copies, makes it even; a reader
+  retries while it is odd or changed. A reader rejects any `SData` whose `version` is not
+  `STATE_VERSION`: bump it with every layout change. The plugin evens out an odd `seq` left by a
+  writer that died mid-write when it opens the file.
+
+## Facts the code can't show
+
+- `findExact` demangles each match's `signature` itself and never reads Hyprland's `demangled`:
+  `findFunctionsByName` (0.57) skips its line count when a matching symbol fails `dlsym`
+  (`__cxa_begin_catch@CXXABI_1.3` for `"begin"`), so every later match carries the previous
+  symbol's demangled name. smoothie-swipe's `CWorkspaceSwipeGesture::begin(` was "not found" that way,
+  and a hook could have landed on a neighbouring overload.
+
+- `SReach`'s explicit instantiation must sit at global scope or in `smoothie_hypr`: GCC refuses an
+  explicit instantiation in a namespace that does not enclose the template's. Each one goes in one
+  `.cpp`; `spring.hpp` holds one for `m_fSpringVelocity`, so a plugin includes it from one `.cpp`
+  (other files take the shape from `spring_shape.hpp`).
+- A plugin class with a `smoothie_hypr` type as a field gets GCC's "declared with greater visibility
+  than the type of its field" warning: keep such values in functions, or copy the numbers out.
+- `startSpring` sets the velocity after assigning the goal: assigning it restarts the spring and
+  clears the velocity.
+- `capSpeed` returns the speed unchanged under 0.5 px to go; smoothie-swipe and smoothie-fling2snap both
+  treat that as no glide.

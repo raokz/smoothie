@@ -1,0 +1,6 @@
+# HD Audio power saving off on the charger, as it was on battery (lib/smoothie/root/hda-power-save):
+# when a card appears, and when the charger or the battery says something changed
+ACTION=="add", SUBSYSTEM=="sound", KERNEL=="card*", DRIVERS=="snd_hda_intel", \
+  RUN+="/usr/lib/smoothie/root/hda-power-save"
+ACTION=="change", SUBSYSTEM=="power_supply", TEST=="/sys/module/snd_hda_intel/parameters/power_save", \
+  RUN+="/usr/lib/smoothie/root/hda-power-save"

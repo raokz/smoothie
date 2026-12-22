@@ -1,0 +1,1199 @@
+#!/usr/bin/python3 -I
+"""smoothie-hotspot's root half: a Wi-Fi hotspot beside the laptop's own Wi-Fi connection.
+
+  hotspot run USER [SECONDS]   run it until stopped (smoothie-hotspot@USER.service); SECONDS stops
+                               it by itself, for a test run outside the unit
+  hotspot link USER [SECONDS]  smoothie-link's direct group instead (smoothie-link-group@USER.service)
+  hotspot setup USER [SECONDS] smoothie-link's setup network instead (smoothie-link-setup@USER.service)
+  hotspot clean [KIND [USER]]  undo what that run left behind (the units' ExecStopPost)
+
+The card can run an access point (on a second interface, ap0) while it stays connected, but
+only on the channel its connection is on: so the hotspot follows that channel, and gets out
+of the way (stops beaconing) whenever the connection drops, so it can never stop the laptop
+from joining a network on another channel. It comes back once the laptop has rejoined.
+
+Clients get addresses from dnsmasq (10.42.0.0/24, DNS through systemd-resolved) and are
+NATed out of whatever the laptop's route is: through the VPN's tunnel when one is up, and the
+VPN's kill switch blocks them like the laptop when it's down. With "vpn": false they go
+around the tunnel instead: a rule sends them by the main table, ahead of wg-quick's. Not while
+the kill switch is up (root/etc/smoothie/vpn-killswitch): then nothing leaves outside the tunnel,
+theirs included, so they go the laptop's way. wg-quick adds its rules with no priority, which
+the kernel places just ahead of the first rule there is (ours), so the helper follows rule
+changes (ip monitor) and puts its own back in front each time. Docker's FORWARD drop gets a
+hole for ap0 while it runs. ufw's lasting rules on ap0 let dnsmasq's DHCP and DNS through and
+route what goes in and out of ap0 (/usr/lib/smoothie/root/firewall); everything else routed it drops. What
+each kind may forward on ap0 is this table's alone. The hotspot's clients reach out and get
+their replies; nothing from elsewhere starts a connection to them. Stopped, nothing is left: no
+ap0, no rules, no processes.
+
+Settings are the user's ~/.config/smoothie/hotspot.json (the Wi-Fi panel writes it):
+  {"name": SSID, "password": 8-63 printable ASCII, "blocked": [MAC, ...], "vpn": bool,
+   "approve": bool, "allowed": [MAC, ...], "passes": [{"id", "password", "made"}, ...]}
+It's re-read when it changes. A new name or password restarts the access point; the rest
+is applied to the running one (hostapd's control socket, the nft table).
+
+Guest passes: more passwords hostapd takes besides the main one (wpa_psk_file, each with
+its id as keyid). One unused for PASS_TTL expires. The first device to join with one is
+told by hostapd's AP-STA-CONNECTED (keyid=) and the pass is bound to its MAC from then on:
+a copy of it is no use to anyone else. Bindings are root's, in BOUND (the panel reads them).
+WPA3's SAE can't try several passwords on a device the way WPA2's handshake can, so while
+there are passes the AP is WPA2 only.
+
+approve: a device that isn't in "allowed" (or bound to a pass) gets an address but no
+further than the laptop; STATE's "pending" lists those connected, for the panel and the
+bar's notification to ask about.
+
+State for the panel is STATE (world-readable), clients' names are dnsmasq's LEASES. Its
+"state" is "starting", "on", "waiting" or "error" (with "detail") while a run goes on, and
+"failed" for a run that ended itself: "detail" says why, "since" when (Unix seconds), so a
+reader tells it from an earlier run's by comparing "since" with when it started the unit.
+"user" names whose run wrote it: a run folder is the machine's, not a user's, so readers skip
+another user's STATE, and a run turned away because another user's run of the same kind has
+ap0 writes none (that folder is the other run's); its exit status says it was refused. The
+run folders are made at boot (/etc/tmpfiles.d/smoothie-hotspot.conf) and emptied, never removed,
+so a watch on one lasts. A run that gave up exits
+REFUSED (turned away for a reason the user can fix: no Wi-Fi adapter, ap0 in use, hostapd or
+dnsmasq not installed (packages.txt has them as optional, so the Store may remove them); the units
+count it as success, so nothing stays in `systemctl --failed`) or SET_UP_FAILED, and only then
+does clean (told by systemd's EXIT_CODE and EXIT_STATUS) keep its STATE; a stopped or crashed
+run leaves the folder empty. The hotspot's unit starts a crashed run again (Restart=on-failure),
+never one that gave up, and stops trying after five starts in half a minute.
+
+link: the same access point for smoothie-link's paired phones and tablets, which join it through
+Android's Wi-Fi Direct API (with the name and passphrase their pairing code gave them) and keep
+their own Wi-Fi beside it. Settings are the user's ~/.local/state/smoothie-link/group.json
+({"name": "DIRECT-..", "passphrase"}, the daemon writes it). The beacons carry a Wi-Fi Direct
+element (group owner, this AP's address as its device ID): without one Android won't join. No
+NAT, no router or DNS handed out, and nothing forwarded either way: the devices reach the laptop
+and nothing else. Its own run folder and nft table, so the Wi-Fi panel never sees it; the card
+has one AP slot, so the two units conflict. Across users, CLAIM does the same: a run started
+while another user's has ap0 exits at once, its panel told whose it is.
+
+Settings are opened with the user's own rights (as_user), so a symlinked folder in their home
+reaches nothing they couldn't read themselves.
+
+setup: a short-lived network a new phone joins (by the Wi-Fi QR code smoothie-link shows) to get
+the app: the "Sign in to network" sheet opens the page the daemon serves, with the APK on it.
+Settings are ~/.local/state/smoothie-link/setup.json ({"name", "passphrase", "port"}, fresh for
+each run, the daemon writes it). WPA2, no Wi-Fi Direct element, nothing forwarded. dnsmasq
+hands out 10.42.0.1 as router and DNS and answers every name with PORTAL (192.0.2.1, a
+documentation address), which the nft table takes to the laptop: port 80 to the daemon's page
+at 10.42.0.1:port, 443 refused at once. PORTAL, not 10.42.0.1: Android 17 counts a check name
+that resolves to a private address as "no internet" and never sends the probe, so the sheet
+never appears. STATE's "stations" counts the devices joined (no addresses: the daemon only
+reports that a phone joined). It stops by itself after SETUP_S, a little after the daemon's
+own limit, in case the daemon is gone.
+"""
+
+import contextlib
+import fcntl
+import json
+import os
+import pwd
+import re
+import selectors
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import NamedTuple
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from smoothie_files import written  # noqa: E402
+
+AP = "ap0"                      # not wl*: systemd-networkd's 20-wlan.network would take it
+ADDR, NET = "10.42.0.1", "10.42.0.0/24"
+RUN = Path("/run/smoothie-hotspot")
+STATE, LEASES, FORWARD = RUN / "state.json", RUN / "leases", RUN / "ip_forward"
+CONF, DENY, PSKS, CTRL = RUN / "hostapd.conf", RUN / "deny", RUN / "psk", RUN / "hostapd"
+VAR = Path("/var/lib/smoothie-hotspot")  # BOUND: VAR/USER.json, {pass id: {"mac", "at", "name"}}
+PASS_TTL = 24 * 3600            # s an unused guest pass works for
+PASS_ID = re.compile(r"[0-9a-f]{8}")
+ANY = "00:00:00:00:00:00"
+TABLE = "smoothie_hotspot"
+DIRECT_PRIO = 5200              # the ip rule for "vpn": false, or just ahead of whatever got in front
+KILLSWITCH = Path("/run/smoothie-vpn/killswitch")  # vpn-killswitch's own mark: there while it's up
+DOCKER = [["-i", AP, "-j", "ACCEPT"],
+          ["-o", AP, "-m", "conntrack", "--ctstate", "RELATED,ESTABLISHED", "-j", "ACCEPT"]]
+NO_REGION = ("00", "99")        # the world / intersection regdomains: no country
+START_S = 12                    # for hostapd to bring the AP up before that attempt counts as failed
+MAC = re.compile(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}")
+STA = re.compile(r"AP-STA-(CONNECTED|DISCONNECTED) ([0-9a-fA-F:]{17})(?:.*\bkeyid=(\S+))?")
+LINK_RUN = Path("/run/smoothie-link-group")
+LINK_TABLE = "smoothie_link_group"
+# vendor element: Wi-Fi Direct (50:6f:9a:09); P2P Capability, group owner; P2P Device ID, then
+# the AP's address
+P2P_ELEMENT = "dd12506f9a090202000001030600"
+SETUP_RUN = Path("/run/smoothie-link-setup")
+SETUP_TABLE = "smoothie_link_setup"
+SETUP_S = 630                   # the daemon closes it at 600; this is for a daemon that's gone
+PORTAL = "192.0.2.1"
+LINK_PORTS = range(41000, 41256)  # the daemon's page listens in smoothie-link's ports (ufw opens them)
+CLAIM = Path("/run/smoothie-ap")   # "KIND USER" of whoever last had ap0, flocked while their run lives
+REFUSED = 3                     # exit status of a run turned away: the units' SuccessExitStatus
+SET_UP_FAILED = 4               # exit status of a run that couldn't make ap0
+GAVE_UP = (REFUSED, SET_UP_FAILED)
+PROGRAMS = ("hostapd", "dnsmasq")  # every kind runs both (hostapd_cli comes with hostapd)
+
+
+class Kind(NamedTuple):
+    run: Path           # its run folder
+    table: str          # its nft table
+    settings: str       # its settings file, in the user's home
+    no_settings: str    # the error while there is none
+    title: str          # what other users are told is using ap0
+
+
+KINDS = {
+    "run": Kind(RUN, TABLE, ".config/smoothie/hotspot.json", "No hotspot settings yet", "hotspot"),
+    "link": Kind(LINK_RUN, LINK_TABLE, ".local/state/smoothie-link/group.json",
+                 "smoothie-link has made no group yet", "phone link"),
+    "setup": Kind(SETUP_RUN, SETUP_TABLE, ".local/state/smoothie-link/setup.json",
+                  "smoothie-link has made no setup network", "phone setup network"),
+}
+os.environ["PATH"] = "/usr/bin"
+
+
+class Lines:
+    """A child's output, line by line, for a selector: read raw, so a line that came in
+    the same read as the one before isn't left waiting in a buffer the selector can't see."""
+
+    def __init__(self, proc: subprocess.Popen, on_line, on_eof):
+        self.proc, self.on_line, self.on_eof, self.buf = proc, on_line, on_eof, b""
+        os.set_blocking(proc.stdout.fileno(), False)
+
+    def readable(self) -> None:
+        try:
+            chunk = os.read(self.proc.stdout.fileno(), 65536)
+        except BlockingIOError:
+            return
+        if not chunk:
+            self.on_eof()
+            return
+        self.buf += chunk
+        *lines, self.buf = self.buf.split(b"\n")
+        for line in lines:
+            self.on_line(line.decode(errors="replace").rstrip())
+
+
+def log(msg: str) -> None:
+    print(msg, file=sys.stderr, flush=True)
+
+
+def write_private(path: Path, text: str) -> None:
+    """Root's only (it has passwords in it)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    os.chmod(path, 0o600)
+
+
+def sh(*cmd: str, check: bool = False) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, check=check)
+
+
+# ── the station side: which interface, and where it is ──
+
+def missing_programs() -> list[str]:
+    return [name for name in PROGRAMS if shutil.which(name) is None]
+
+
+def station() -> tuple[str, str] | None:
+    """(interface, phy) of the managed interface (iwd's)."""
+    phy = name = None
+    for line in sh("iw", "dev").stdout.splitlines():
+        line = line.strip()
+        if line.startswith("phy#"):
+            phy = "phy" + line[4:]
+        elif line.startswith("Interface "):
+            name = line.split()[1]
+        elif line == "type managed" and name != AP:
+            return name, phy
+    return None
+
+
+def channel(ifname: str) -> dict | None:
+    """Where ifname is connected: {freq, chan, width, center}, or None if it isn't."""
+    if "Connected to" not in sh("iw", "dev", ifname, "link").stdout:
+        return None
+    m = re.search(r"channel (\d+) \((\d+)(?:\.\d+)? MHz\)(?:, width: (\d+) MHz)?(?:, center1: (\d+) MHz)?",
+                  sh("iw", "dev", ifname, "info").stdout)
+    if not m:
+        return None
+    chan, freq = int(m[1]), int(m[2])
+    return {"chan": chan, "freq": freq, "width": int(m[3] or 20), "center": int(m[4] or freq)}
+
+
+def region_of(reg: str, phy: str | None) -> str | None:
+    """The country in `iw reg get` output for phy ("phy0"): its own phy#N block if it has one
+    (a self-managed card), else the global block. "00" and "99" come back as they are."""
+    own, glob, block = None, None, None
+    for line in reg.splitlines():
+        if line == "global" or line.startswith("phy#"):
+            block = line.split()[0]
+        elif m := re.match(r"country (\w\w):", line):
+            if block == "global":
+                glob = m[1]
+            elif phy and block == "phy#" + phy.removeprefix("phy"):
+                own = m[1]
+    return own or glob
+
+
+def beacon_country(dump: str) -> str | None:
+    """The Country IE of the associated BSS in `iw dev X scan dump` output."""
+    for bss in re.split(r"(?m)^(?=BSS )", dump):
+        if re.match(r"BSS \S+.*-- associated", bss):
+            m = re.search(r"^\s*Country: ([A-Z]{2})\b", bss, re.M)
+            return m[1] if m else None
+    return None
+
+
+def zone_country(zone: str | None, tab: str) -> str | None:
+    """The country of a tz zone name, from zone.tab's text (one country per zone)."""
+    if not zone or zone == "UTC" or zone.startswith("Etc/"):
+        return None
+    for line in tab.splitlines():
+        cols = line.split("\t")
+        if not line.startswith("#") and len(cols) >= 3 and cols[2] == zone:
+            return cols[0]
+    return None
+
+
+def timezone_country() -> str | None:
+    try:
+        target = os.readlink("/etc/localtime")
+        tab = Path("/usr/share/zoneinfo/zone.tab").read_text()
+    except OSError:
+        return None
+    return zone_country(target.partition("zoneinfo/")[2], tab)
+
+
+def current_region(phy: str) -> str | None:
+    return region_of(sh("iw", "reg", "get").stdout, phy)
+
+
+def region_choice(phy: str, ifname: str) -> tuple[str | None, str]:
+    """(country, where it came from): the card's own, else the network's, else the timezone's."""
+    own = current_region(phy)
+    if own and own not in NO_REGION:
+        return own, "phy"
+    if cc := beacon_country(sh("iw", "dev", ifname, "scan", "dump").stdout):
+        return cc, "beacon"
+    if cc := timezone_country():
+        return cc, "timezone"
+    return None, ""
+
+
+# ── settings ──
+
+@contextlib.contextmanager
+def as_user(pw: pwd.struct_passwd):
+    """Root's effective ids swapped for the user's: a path in their home resolves with their
+    rights alone, so a symlinked folder can't show whether a file exists where they can't look.
+    Real and saved ids stay root's (the user can't signal it meanwhile), so root comes back."""
+    groups, theirs = os.getgroups(), os.getgrouplist(pw.pw_name, pw.pw_gid)
+    try:
+        os.setgroups(theirs)
+        os.setresgid(-1, pw.pw_gid, -1)
+        os.setresuid(-1, pw.pw_uid, -1)
+        yield
+    finally:
+        os.setresuid(-1, 0, -1)
+        os.setresgid(-1, 0, -1)
+        os.setgroups(groups)
+
+
+def open_settings(pw: pwd.struct_passwd, kind: str) -> int:
+    """The settings file, opened as the user (OSError when they have none they can open)."""
+    path = os.path.join(pw.pw_dir, KINDS[kind].settings)
+    with as_user(pw):
+        return os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+
+def read_users_json(pw: pwd.struct_passwd, kind: str) -> tuple[dict | None, str]:
+    """Theirs, a plain small file."""
+    try:
+        fd = open_settings(pw, kind)
+    except OSError:
+        return None, KINDS[kind].no_settings
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != pw.pw_uid or st.st_size > 65536:
+            return None, "The settings file isn't the user's own"
+        data = json.loads(os.read(fd, 65536))
+    except (OSError, ValueError):
+        return None, "The settings file doesn't parse"
+    finally:
+        os.close(fd)
+    return (data, "") if isinstance(data, dict) else (None, "The settings file doesn't parse")
+
+
+def name_and_password(name, password) -> str:
+    """Why they can't be used, or "" when they can."""
+    if not isinstance(name, str) or not 1 <= len(name.encode(errors="replace")) <= 32 or any(
+            ord(c) < 32 or 0xd800 <= ord(c) <= 0xdfff for c in name):
+        return "The hotspot's name must be 1-32 bytes"
+    if not isinstance(password, str) or not re.fullmatch(r"[\x20-\x7e]{8,63}", password):
+        return "The password must be 8-63 plain characters"
+    return ""
+
+
+def link_settings(pw: pwd.struct_passwd) -> tuple[dict | None, str]:
+    """smoothie-link's group, in the hotspot's settings' shape: nothing blocked, no gate, no passes."""
+    data, why = read_users_json(pw, "link")
+    if data is None:
+        return None, why
+    name, password = data.get("name"), data.get("passphrase")
+    if why := name_and_password(name, password):
+        return None, why
+    return {"name": name, "password": password, "blocked": [], "vpn": True, "approve": False,
+            "allowed": [], "passes": [], "link": True}, ""
+
+
+def setup_settings(pw: pwd.struct_passwd) -> tuple[dict | None, str]:
+    """smoothie-link's setup network, in the same shape, with the port its page listens on."""
+    data, why = read_users_json(pw, "setup")
+    if data is None:
+        return None, why
+    name, password, port = data.get("name"), data.get("passphrase"), data.get("port")
+    if why := name_and_password(name, password):
+        return None, why
+    if not isinstance(port, int) or isinstance(port, bool) or port not in LINK_PORTS:
+        return None, "The setup page's port isn't one of smoothie-link's"
+    return {"name": name, "password": password, "blocked": [], "vpn": True, "approve": False,
+            "allowed": [], "passes": [], "port": port}, ""
+
+
+def settings(pw: pwd.struct_passwd) -> tuple[dict | None, str]:
+    """The user's settings, validated: (settings, "") or (None, why not)."""
+    data, why = read_users_json(pw, "run")
+    if data is None:
+        return None, why
+    name, password = data.get("name"), data.get("password")
+    if why := name_and_password(name, password):
+        return None, why
+    listed = lambda key: data[key] if isinstance(data.get(key), list) else []  # noqa: E731
+    macs = lambda key: sorted({m.lower() for m in listed(key)  # noqa: E731
+                               if isinstance(m, str) and MAC.fullmatch(m.lower())})
+    passes = []
+    for g in listed("passes"):
+        if (isinstance(g, dict) and isinstance(g.get("id"), str) and PASS_ID.fullmatch(g["id"])
+                and isinstance(g.get("password"), str) and re.fullmatch(r"[\x21-\x7e]{8,63}", g["password"])
+                and isinstance(g.get("made"), (int, float)) and 0 <= g["made"] < 1e11):
+            passes.append({"id": g["id"], "password": g["password"], "made": float(g["made"])})
+    return {"name": name, "password": password, "blocked": macs("blocked"), "vpn": data.get("vpn", True) is not False,
+            "approve": data.get("approve", True) is not False, "allowed": macs("allowed"), "passes": passes}, ""
+
+
+def psk_file(passes: list[dict], bound: dict, now: float) -> str:
+    """hostapd's wpa_psk_file: each pass bound to its device, or, unused and not expired, open to any."""
+    lines = []
+    for g in passes:
+        mac = bound[g["id"]]["mac"] if g["id"] in bound else ANY if now - g["made"] < PASS_TTL else None
+        if mac:
+            lines.append(f"keyid={g['id']} {mac} {g['password']}\n")
+    return "".join(lines)
+
+
+def leases() -> dict:
+    """MAC -> the name its DHCP request gave (dnsmasq's lease file), where it gave one."""
+    names = {}
+    try:
+        for line in LEASES.read_text().splitlines():
+            parts = line.split()
+            if len(parts) >= 4 and parts[3] != "*":
+                names[parts[1].lower()] = parts[3]
+    except OSError:
+        pass
+    return names
+
+
+# ── hostapd's config, from the most capable mode down ──
+
+def attempts(where: dict, sae: bool = True) -> list[dict]:
+    """What to try, best first: the station's width (the AP has to share its channel
+    context, so the same width is the safest bet), then narrower, WPA3 before WPA2-only.
+    sae False: WPA2-only throughout (guest passes)."""
+    five = where["freq"] > 4000
+    wide = where["width"] if five else 20
+    out = []
+    for mode in (["ax", "ac", "n"] if five else ["ax", "n"]):
+        out.append({"mode": mode, "width": wide if mode != "n" else min(wide, 40), "sae": True})
+    if wide > 20:
+        out.append({"mode": "n", "width": 20, "sae": True})
+    out.append({"mode": "n", "width": 20, "sae": False})
+    seen, unique = set(), []
+    for a in out:
+        if not sae:
+            a = dict(a, sae=False)
+        key = tuple(a.items())
+        if key not in seen:
+            seen.add(key)
+            unique.append(a)
+    return unique
+
+
+def hostapd_conf(s: dict, where: dict, a: dict, cc: str | None = None) -> str:
+    chan, freq = where["chan"], where["freq"]
+    five = freq > 4000
+    lines = [
+        f"interface={AP}", "driver=nl80211", f"ctrl_interface={CTRL}", "ctrl_interface_group=0",
+        f"ssid2={s['name'].encode().hex()}", "utf8_ssid=1",
+        f"hw_mode={'a' if five else 'g'}", f"channel={chan}", "wmm_enabled=1", "ieee80211n=1",
+        "macaddr_acl=0", f"deny_mac_file={DENY}",
+        "wpa=2", "rsn_pairwise=CCMP", f"wpa_passphrase={s['password']}", f"wpa_psk_file={PSKS}",
+    ]
+    if cc:  # no country known: none claimed
+        lines += [f"country_code={cc}", "ieee80211d=1"]
+    if s.get("link"):
+        address = Path(f"/sys/class/net/{AP}/address").read_text().strip().replace(":", "")
+        lines.append(f"vendor_elements={P2P_ELEMENT}{address}")
+    if a["sae"]:  # WPA3 for whoever has it, WPA2 for the rest
+        lines += ["wpa_key_mgmt=WPA-PSK SAE", "ieee80211w=1", "sae_require_mfp=1", "sae_pwe=2"]
+    else:
+        lines += ["wpa_key_mgmt=WPA-PSK"]
+    width = a["width"]
+    if width >= 40:
+        # HT40+ if the primary channel is the lower of its 40 MHz pair
+        upper_band = chan >= 149
+        first = ((chan - (149 if upper_band else 36)) // 4) % 2 == 0
+        lines.append(f"ht_capab=[HT40{'+' if first else '-'}]")
+    if five and a["mode"] in ("ac", "ax"):
+        lines.append("ieee80211ac=1")
+        if width >= 80:
+            seg0 = (where["center"] - 5000) // 5
+            lines += [f"vht_oper_chwidth={1 if width == 80 else 2}", f"vht_oper_centr_freq_seg0_idx={seg0}"]
+    if a["mode"] == "ax":
+        lines.append("ieee80211ax=1")
+        if five and width >= 80:
+            seg0 = (where["center"] - 5000) // 5
+            lines += [f"he_oper_chwidth={1 if width == 80 else 2}", f"he_oper_centr_freq_seg0_idx={seg0}"]
+    return "\n".join(lines) + "\n"
+
+
+# ── the network side: ap0, NAT, forwarding, Docker ──
+
+def make_ap(phy: str) -> None:
+    if not Path(f"/sys/class/net/{AP}").exists():
+        sh("iw", "phy", phy, "interface", "add", AP, "type", "__ap", check=True)
+    # a stable address of its own: the card's permanent one, made local, last byte flipped
+    perm = Path(f"/sys/class/ieee80211/{phy}/macaddress").read_text().strip().split(":")
+    perm[0] = f"{(int(perm[0], 16) | 0x02) & 0xFE:02x}"
+    perm[5] = f"{int(perm[5], 16) ^ 0x01:02x}"
+    sh("ip", "link", "set", AP, "address", ":".join(perm))
+    sh("ip", "addr", "replace", f"{ADDR}/24", "dev", AP)
+
+
+def firewall(approve: bool, allowed: tuple) -> None:
+    """The table, replaced in one go: MSS clamping, NAT, no connection started from elsewhere
+    to a client, and with approve no way out for a device not in allowed."""
+    elements = f"elements = {{ {', '.join(allowed)} }}" if allowed else ""
+    gate = f'iifname "{AP}" ether saddr != @allowed drop' if approve else ""
+    rules = f"""
+table inet {TABLE}
+delete table inet {TABLE}
+table inet {TABLE} {{
+  set allowed {{ type ether_addr; {elements} }}
+  chain forward {{
+    type filter hook forward priority filter - 5; policy accept;
+    {gate}
+    iifname != "{AP}" oifname "{AP}" ct state != {{ established, related }} drop
+    iifname "{AP}" tcp flags syn tcp option maxseg size set rt mtu
+    oifname "{AP}" tcp flags syn tcp option maxseg size set rt mtu
+  }}
+  chain postrouting {{
+    type nat hook postrouting priority srcnat; policy accept;
+    ip saddr {NET} oifname != "{AP}" masquerade
+  }}
+}}
+"""
+    subprocess.run(["nft", "-f", "-"], input=rules, text=True, check=True)
+
+
+def firewall_link() -> None:
+    """The group's table: nothing forwarded from or to its devices; they reach the laptop alone."""
+    rules = f"""
+table inet {TABLE}
+delete table inet {TABLE}
+table inet {TABLE} {{
+  chain forward {{
+    type filter hook forward priority filter - 5; policy accept;
+    iifname "{AP}" drop
+    oifname "{AP}" drop
+  }}
+}}
+"""
+    subprocess.run(["nft", "-f", "-"], input=rules, text=True, check=True)
+
+
+def setup_rules(port: int) -> str:
+    """The setup network's table: nothing forwarded; the web (PORTAL, or the laptop by its
+    address) on port 80 goes to the daemon's page, and 443 is refused at once, so Android's
+    HTTPS check fails fast instead of waiting out a timeout."""
+    return f"""
+table inet {TABLE}
+delete table inet {TABLE}
+table inet {TABLE} {{
+  chain prerouting {{
+    type nat hook prerouting priority dstnat; policy accept;
+    iifname "{AP}" ip daddr {{ {PORTAL}, {ADDR} }} tcp dport 80 dnat ip to {ADDR}:{port}
+    iifname "{AP}" ip daddr {PORTAL} tcp dport 443 dnat ip to {ADDR}
+  }}
+  chain input {{
+    type filter hook input priority filter - 10; policy accept;
+    iifname != "{AP}" ip daddr {ADDR} drop
+    iifname "{AP}" tcp dport 443 reject with tcp reset
+  }}
+  chain forward {{
+    type filter hook forward priority filter - 5; policy accept;
+    iifname "{AP}" drop
+    oifname "{AP}" drop
+  }}
+}}
+"""
+
+
+def setup_dhcp() -> list[str]:
+    """dnsmasq's options for the setup network: the laptop as router and DNS, every name PORTAL."""
+    return [f"--dhcp-option=option:router,{ADDR}", f"--dhcp-option=option:dns-server,{ADDR}",
+            "--no-resolv", "--no-hosts", f"--address=/#/{PORTAL}"]
+
+
+def route(direct: bool) -> None:
+    """Clients by the main table (around a VPN's tunnel), first of all the rules; or, not
+    direct, by whatever the laptop uses. Does nothing when the rules are already so."""
+    ours, others = [], []
+    for line in sh("ip", "-4", "rule", "show").stdout.splitlines():
+        pref, _, rest = line.partition(":")
+        if not pref.isdigit() or int(pref) == 0:
+            continue
+        (ours if rest.split() == ["from", NET, "lookup", "main"] else others).append(int(pref))
+    want = max(1, min([DIRECT_PRIO] + [p - 1 for p in others])) if direct else None
+    if want and want not in ours:  # the new one in before the old goes: no moment without
+        sh("ip", "-4", "rule", "add", "from", NET, "lookup", "main", "priority", str(want), check=True)
+    for pref in ours:
+        if pref != want:
+            sh("ip", "-4", "rule", "del", "priority", str(pref))
+
+
+def forwarding_on() -> None:
+    proc = Path("/proc/sys/net/ipv4/ip_forward")
+    if proc.read_text().strip() == "0":
+        FORWARD.write_text("0\n")  # put back by clean()
+        proc.write_text("1\n")
+
+
+def docker() -> None:
+    """Let ap0 through Docker's FORWARD drop, if Docker is there (it may start later: this
+    runs every few seconds, and costs one iptables -C when the holes are in place)."""
+    if sh("iptables", "-n", "-L", "DOCKER-USER").returncode != 0:
+        return
+    for rule in DOCKER:
+        tagged = rule[:-2] + ["-m", "comment", "--comment", "smoothie-hotspot"] + rule[-2:]
+        if sh("iptables", "-C", "DOCKER-USER", *tagged).returncode != 0:
+            sh("iptables", "-I", "DOCKER-USER", *tagged)
+
+
+def write_state(path: Path, state: dict) -> None:
+    """STATE for the panel, world-readable, swapped in whole."""
+    written(path, json.dumps(state), 0o644)
+
+
+def empty(run: Path, keep: str | None = None) -> None:
+    """Everything in a run folder but the file named keep; the folder stays."""
+    try:
+        entries = list(run.iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        if entry.name == keep:
+            continue
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry, ignore_errors=True)
+        else:
+            entry.unlink(missing_ok=True)
+
+
+def gave_up_in(run: Path) -> bool:
+    """run's STATE says its last run gave up: why stays for that kind's readers."""
+    try:
+        fd = os.open(run / "state.json", os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError:
+        return False
+    with os.fdopen(fd) as f:
+        try:
+            state = json.load(f)
+        except ValueError:
+            return False
+    return isinstance(state, dict) and state.get("state") == "failed"
+
+
+def gave_up_by_exit() -> bool:
+    """In the units' ExecStopPost: the run's main process ended itself with a GAVE_UP status."""
+    return (os.environ.get("EXIT_CODE") == "exited"
+            and os.environ.get("EXIT_STATUS") in {str(code) for code in GAVE_UP})
+
+
+def undo(kind: str, gave_up: bool) -> None:
+    """Whatever a run of kind left: its table, ap0, ip_forward as it found it, its run folder's
+    files (but STATE, when the run gave up: the panel still has to read why)."""
+    run, table = KINDS[kind].run, KINDS[kind].table
+    sh("nft", "delete", "table", "inet", table)
+    if kind == "run":
+        route(False)
+    if kind == "run" and sh("iptables", "-n", "-L", "DOCKER-USER").returncode == 0:
+        for rule in DOCKER:
+            tagged = rule[:-2] + ["-m", "comment", "--comment", "smoothie-hotspot"] + rule[-2:]
+            while sh("iptables", "-D", "DOCKER-USER", *tagged).returncode == 0:
+                pass
+    if Path(f"/sys/class/net/{AP}").exists():
+        sh("iw", "dev", AP, "del")
+    forward = run / "ip_forward"
+    try:
+        if forward.read_text().strip() == "0":
+            Path("/proc/sys/net/ipv4/ip_forward").write_text("0\n")
+        forward.unlink()
+    except OSError:
+        pass
+    empty(run, keep="state.json" if gave_up else None)
+
+
+# ── one access point at a time, whoever's it is ──
+# ap0, ip_forward and the run folders are the machine's, not a user's: the units of one user
+# conflict, and CLAIM keeps the users apart. It names the run that owns ap0 from its start until
+# its unit's ExecStopPost (clean), which runs only once every process of the unit is gone, so a
+# main process killed outright leaves hostapd and dnsmasq owning it until they are gone too.
+
+@contextlib.contextmanager
+def claim():
+    """CLAIM's fd, locked for one look-and-change."""
+    fd = os.open(CLAIM, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def owner_in(fd: int) -> tuple[str, str] | None:
+    """(kind, user) of the run that owns ap0."""
+    parts = os.pread(fd, 256, 0).decode(errors="replace").split()
+    return (parts[0], parts[1]) if len(parts) == 2 and parts[0] in KINDS else None
+
+
+def take_ap(kind: str, user: str) -> tuple[str, str] | None:
+    """ap0 for this run (None), or the (kind, user) of the other run that has it."""
+    with claim() as fd:
+        owner = owner_in(fd)
+        if owner and owner != (kind, user):
+            return owner
+        text = f"{kind} {user}\n".encode()
+        os.pwrite(fd, text, 0)
+        os.ftruncate(fd, len(text))
+    if owner:  # a run of ours that was never cleaned up after (one outside the unit, killed)
+        undo(kind, gave_up=False)
+    return None
+
+
+def clean(kind: str, user: str | None, gave_up: bool) -> None:
+    """After a run of kind for user (the units' ExecStopPost):
+    - another user's run owns ap0: this one was refused, and its error stays for the panel
+    - this run owned it: undo it, and empty the other kinds' folders but a refusal one shows
+      while it ran (its STATE says "failed": that kind's own next run empties it)
+    - nobody owns it: undo whatever this kind left
+    Without a user (a unit from before CLAIM), as if this run owned it."""
+    with claim() as fd:
+        owner = owner_in(fd)
+        if user and owner and owner != (kind, user):
+            return
+        undo(kind, gave_up)
+        if owner:
+            for other, k in KINDS.items():
+                if other != kind:
+                    empty(k.run, keep="state.json" if gave_up_in(k.run) else None)
+            os.ftruncate(fd, 0)
+
+
+# ── running ──
+
+class Hotspot:
+    def __init__(self, user: str, seconds: float | None, kind: str = "run"):
+        self.user = user
+        self.pw = None              # the user's passwd entry, looked up as root once
+        self.kind = kind
+        self.link = kind != "run"   # smoothie-link's own: no NAT, no route rules, no Docker hole
+        if kind == "setup":
+            seconds = min(seconds or SETUP_S, SETUP_S)
+        self.until = time.monotonic() + seconds if seconds else None
+        self.sel = selectors.DefaultSelector()
+        self.stop = False
+        self.ap = self.dhcp = self.events = self.rules = None
+        self.ifname = self.phy = None
+        self.settings, self.why = None, ""
+        self.settings_key = None    # (mtime, size) of the settings file last read
+        self.where = None           # the station's channel the AP is on / is being started on
+        self.tries, self.attempt = [], None
+        self.good = {}              # freq -> the attempt that worked there (restarts go straight to it)
+        self.deadline = 0.0
+        self.failed_for = None      # (where, settings) that nothing worked for: don't loop on it
+        self.country = None         # region_step's answer, for hostapd's country_code
+        self.hinted = None          # the country last given to `iw reg set` (not again until a resume)
+        self.region_seen = None     # the phy's region as of the last regulatory event
+        self.resumed = False        # SIGUSR1 (the sleep hook after a resume, or Look again) came in
+        self.state = {}
+        self.next_docker = 0.0
+        self.direct = None          # clients around the VPN (route() as applied)
+        self.fw = None              # (direct, approve, allowed) as the nft table has them
+        self.bound = self.load_bound()
+        self.stations = {}          # MAC -> the pass id it joined with ("": the main password)
+        self.psk = None             # PSKS as written
+        self.denied = set()         # MACs the running hostapd refuses
+
+    # state for the panel
+    def publish(self, state: str, detail: str = "") -> None:
+        new = {"state": state, "detail": detail, "user": self.user}
+        if self.settings:
+            new["name"] = self.settings["name"]
+        if state == "on" and self.settings and self.settings["approve"]:
+            allowed, names = self.allowed(), leases()
+            new["pending"] = [{"mac": m, "name": names.get(m, "")} for m in sorted(self.stations)
+                              if m not in allowed]
+        if self.kind == "setup":
+            new["stations"] = len(self.stations) if state == "on" else 0
+        if self.where and state in ("starting", "on"):
+            new.update(freq=self.where["freq"], channel=self.where["chan"])
+            if self.attempt:
+                new.update(width=self.attempt["width"], mode=self.attempt["mode"],
+                           security="WPA3/WPA2" if self.attempt["sae"] else "WPA2")
+        if new == {k: v for k, v in self.state.items() if k != "since"}:
+            return
+        new["since"] = self.state["since"] if self.state.get("state") == state else time.time()
+        self.state = new
+        write_state(STATE, new)
+        log(f"state: {state} {detail}".rstrip())
+
+    def give_up(self, why: str, code: int) -> int:
+        """The run ends here with code (one of GAVE_UP), and why stays for the panel."""
+        self.publish("failed", why)
+        return code
+
+    def republish(self) -> None:
+        if self.state:
+            self.publish(self.state["state"], self.state.get("detail", ""))
+
+    # guest passes and who may go further than the laptop
+    def load_bound(self) -> dict:
+        try:
+            data = json.loads((VAR / f"{self.user}.json").read_text())
+            return {k: v for k, v in data.items() if PASS_ID.fullmatch(k) and isinstance(v, dict)
+                    and isinstance(v.get("mac"), str) and MAC.fullmatch(v["mac"])}
+        except (OSError, ValueError, AttributeError):
+            return {}
+
+    def save_bound(self) -> None:
+        VAR.mkdir(mode=0o755, exist_ok=True)
+        path = VAR / f"{self.user}.json"
+        written(path, json.dumps(self.bound, indent=1), 0o644)
+
+    def allowed(self) -> set:
+        s = self.settings
+        return (set(s["allowed"]) if s else set()) | {b["mac"] for b in self.bound.values()}
+
+    def up(self) -> bool:
+        return bool(self.ap) and self.state.get("state") == "on"
+
+    def ctrl(self, *args: str) -> bool:
+        """A command for the running hostapd, over its control socket: True if it took it."""
+        if not self.up():
+            return False
+        out = sh("hostapd_cli", "-p", str(CTRL), "-i", AP, *args)
+        if out.returncode or "FAIL" in out.stdout:
+            log(f"hostapd_cli {' '.join(args)}: {(out.stdout + out.stderr).strip()}")
+            return False
+        return True
+
+    def apply_live(self) -> None:
+        """Every tick: passes, bindings, blocks and the gate, onto the running AP as they
+        change (none of them needs it restarted)."""
+        s = self.settings
+        if not s:
+            return
+        ids = {g["id"] for g in s["passes"]}
+        gone = [i for i in self.bound if i not in ids]
+        for i in gone:  # a pass taken back: its device goes with it
+            mac = self.bound.pop(i)["mac"]
+            log(f"pass {i} removed: {mac} with it")
+            if mac in self.stations:
+                self.ctrl("deauthenticate", mac)
+        names, named = leases(), False
+        for b in self.bound.values():
+            if not b.get("name") and names.get(b["mac"]):
+                b["name"] = names[b["mac"]]
+                named = True
+        if gone or named:
+            self.save_bound()
+        psk = psk_file(s["passes"], self.bound, time.time())
+        if psk != self.psk:
+            write_private(PSKS, psk)
+            if not self.ap or self.ctrl("reload_wpa_psk"):  # not up yet: again next tick
+                self.psk = psk
+        blocked = set(s["blocked"])
+        if self.up() and blocked != self.denied:
+            for mac in sorted(blocked - self.denied):
+                self.ctrl("deny_acl", "ADD_MAC", mac)
+                self.ctrl("deauthenticate", mac)
+            for mac in sorted(self.denied - blocked):
+                self.ctrl("deny_acl", "DEL_MAC", mac)
+            self.denied = blocked
+        self.republish()  # who's waiting, and their names as DHCP brings them
+
+    def on_station(self, joined: bool, mac: str, keyid: str) -> None:
+        if not joined:
+            self.stations.pop(mac, None)
+        elif keyid in self.bound and self.bound[keyid]["mac"] != mac:
+            # joined with it in the moment before the first one bound it
+            log(f"pass {keyid} is {self.bound[keyid]['mac']}'s: {mac} sent off")
+            self.ctrl("deauthenticate", mac)
+            return
+        else:
+            self.stations[mac] = keyid
+            ids = {g["id"] for g in self.settings["passes"]} if self.settings else set()
+            if keyid in ids and keyid not in self.bound:
+                self.bound[keyid] = {"mac": mac, "at": time.time(), "name": leases().get(mac, "")}
+                self.save_bound()
+                log(f"pass {keyid} bound to {mac}")
+        self.apply_net()
+        self.apply_live()
+
+    def read_settings(self) -> bool:
+        """Re-read the settings if the file changed; True if they did."""
+        try:
+            fd = open_settings(self.pw, self.kind)
+            try:
+                st = os.fstat(fd)
+            finally:
+                os.close(fd)
+            key = (st.st_mtime_ns, st.st_size, st.st_ino)
+        except OSError:
+            key = None
+        if key == self.settings_key:
+            return False
+        self.settings_key = key
+        new, why = {"run": settings, "link": link_settings, "setup": setup_settings}[self.kind](self.pw)
+        # what hostapd only reads as it starts; the rest apply_live() and apply_net() put on it
+        ap = lambda s: s and (s["name"], s["password"], bool(s["passes"]))  # noqa: E731
+        changed = ap(new) != ap(self.settings)
+        self.settings, self.why = new, why
+        if new:
+            DENY.write_text("".join(f"{m}\n" for m in new["blocked"]))
+        return changed
+
+    def region_step(self) -> None:
+        """Make the card's region a real country, from the first source that has one."""
+        cc, source = region_choice(self.phy, self.ifname)
+        self.country = cc
+        if source in ("beacon", "timezone") and cc != self.hinted:
+            self.hinted = cc
+            log(f"region is {current_region(self.phy)}; setting {cc} from the {source}")
+            sh("iw", "reg", "set", cc)
+        elif source == "phy":
+            self.hinted = None
+
+    def retry(self, why: str) -> None:
+        if self.failed_for:
+            log(f"trying the channel again: {why}")
+        self.failed_for = None
+
+    def run(self) -> int:
+        signal.signal(signal.SIGUSR1, lambda *_: setattr(self, "resumed", True))
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, lambda *_: setattr(self, "stop", True))
+        try:
+            self.pw = pwd.getpwnam(self.user)
+        except KeyError:
+            log(f"no user {self.user}")
+            return 1
+        if owner := take_ap(self.kind, self.user):
+            return self.refuse(*owner)
+        if self.stop:
+            return 0
+        return self.run_owning_ap()
+
+    def refuse(self, kind: str, user: str) -> int:
+        """Another run has ap0. Its run folder is the panel's to read when it is of this kind,
+        so only the journal hears of it then."""
+        why = f"In use by {user}'s {KINDS[kind].title}"
+        log(f"ap0: {why}")
+        if kind != self.kind:
+            RUN.mkdir(mode=0o755, exist_ok=True)
+            self.publish("failed", why)
+        return REFUSED
+
+    def run_owning_ap(self) -> int:
+        RUN.mkdir(mode=0o755, exist_ok=True)
+        os.chmod(RUN, 0o755)
+        if missing := missing_programs():
+            return self.give_up(f"Install {' and '.join(missing)} in the Store first", REFUSED)
+        found = station()
+        if not found:
+            return self.give_up("No Wi-Fi adapter", REFUSED)
+        self.ifname, self.phy = found
+        self.read_settings()
+        try:
+            make_ap(self.phy)
+            self.apply_net()
+            if not self.link:
+                forwarding_on()
+        except (subprocess.CalledProcessError, OSError) as e:
+            return self.give_up(f"Couldn't set up {AP}: {e}", SET_UP_FAILED)
+        self.start_dhcp()
+        self.events = subprocess.Popen(["iw", "event"], stdout=subprocess.PIPE)
+        self.sel.register(self.events.stdout, selectors.EVENT_READ,
+                          Lines(self.events, self.on_event, lambda: self.sel.unregister(self.events.stdout)))
+        if not self.link:
+            self.rules = subprocess.Popen(["ip", "-4", "monitor", "rule"], stdout=subprocess.PIPE)
+            self.sel.register(self.rules.stdout, selectors.EVENT_READ,
+                              Lines(self.rules, self.on_rule, lambda: self.sel.unregister(self.rules.stdout)))
+        try:
+            while not self.stop:
+                self.tick()
+                for key, _ in self.sel.select(timeout=1.0):
+                    if self.sel.get_map().get(key.fd) is key:
+                        key.data.readable()
+                if self.resumed:
+                    self.resumed = False
+                    self.hinted = None
+                    self.retry("resumed")
+                    self.region_step()
+                if self.until and time.monotonic() > self.until:
+                    break
+        finally:
+            self.stop_ap()
+            for p in (self.dhcp, self.events, self.rules):
+                if p and p.poll() is None:
+                    p.terminate()
+                    try:
+                        p.wait(3)
+                    except subprocess.TimeoutExpired:
+                        p.kill()
+        return 0
+
+    def apply_net(self) -> None:
+        if self.kind == "setup":
+            port = self.settings["port"] if self.settings else None
+            if port and self.fw != (port,):
+                subprocess.run(["nft", "-f", "-"], input=setup_rules(port), text=True, check=True)
+                self.fw = (port,)
+            return
+        if self.link:
+            if self.fw is None:
+                firewall_link()
+                self.fw = ()
+            return
+        s = self.settings
+        direct = bool(s) and not s["vpn"] and not KILLSWITCH.exists()
+        fw = (bool(s) and s["approve"], tuple(sorted(self.allowed())))
+        if fw != self.fw:
+            firewall(*fw)
+            self.fw = fw
+        if direct != self.direct:
+            route(direct)
+            self.direct = direct
+            log("clients go " + ("around the VPN" if direct else "the laptop's way")
+                + (" (the kill switch is up)" if s and not s["vpn"] and not direct else ""))
+
+    def on_rule(self, _line: str) -> None:
+        """A routing rule came or went (a VPN connecting): ours back in front, if direct."""
+        if self.direct:
+            try:
+                route(True)
+            except subprocess.CalledProcessError as e:
+                log(f"couldn't put the clients' rule back in front: {e}")
+
+    def start_dhcp(self) -> None:
+        if self.kind == "setup":
+            served = setup_dhcp()
+        elif self.link:  # addresses only: no router, no DNS, so nothing goes out this way
+            served = ["--port=0", "--dhcp-option=option:router", "--dhcp-option=option:dns-server"]
+        else:
+            served = [f"--dhcp-option=option:router,{ADDR}", f"--dhcp-option=option:dns-server,{ADDR}",
+                      "--no-resolv", "--no-hosts", "--server=127.0.0.53",
+                      f"--host-record={os.uname().nodename},{ADDR}"]
+        self.dhcp = subprocess.Popen([
+            "dnsmasq", "--keep-in-foreground", "--conf-file=/dev/null", "--pid-file=", "--user=dnsmasq",
+            f"--interface={AP}", "--bind-dynamic", "--except-interface=lo",
+            "--dhcp-range=10.42.0.10,10.42.0.250,255.255.255.0,12h", "--dhcp-authoritative",
+            f"--dhcp-leasefile={LEASES}", "--log-facility=-", "--quiet-dhcp6", *served,
+        ])
+
+    def tick(self) -> None:
+        """Every second, and after each event: put the AP where it should be."""
+        now = time.monotonic()
+        if not self.link and now >= self.next_docker:
+            self.next_docker = now + 5
+            docker()
+        if self.dhcp.poll() is not None:
+            log("dnsmasq exited; restarting it")
+            self.start_dhcp()
+        changed = self.read_settings()
+        try:
+            self.apply_net()
+        except (subprocess.CalledProcessError, OSError) as e:
+            log(f"couldn't move the clients' routes: {e}")
+        self.apply_live()
+        where = channel(self.ifname)
+        if not self.settings:
+            self.stop_ap()
+            self.publish("error", self.why)
+            return
+        if self.ap and (changed or where is None or self.where is None
+                        or where["freq"] != self.where["freq"] or where["width"] != self.where["width"]):
+            log("restarting the AP: " + ("settings changed" if changed else f"the station moved to {where}"))
+            self.stop_ap()
+        if self.ap:
+            if self.attempt and self.state.get("state") == "starting" and now > self.deadline:
+                self.next_attempt("timed out")
+            return
+        if where is None:
+            self.publish("waiting", "Waiting for Wi-Fi to connect")
+            return
+        if where["freq"] > 5925:
+            self.publish("error", "Not allowed while Wi-Fi is on 6 GHz")
+            return
+        if self.failed_for == (where["freq"], where["width"], repr(self.settings)):
+            return
+        self.where = where
+        good = self.good.get(where["freq"])
+        sae = not self.settings["passes"] and self.kind != "setup"
+        if good and good["sae"] != sae:  # what worked was for the other security
+            good = None
+        self.region_step()
+        self.tries = ([good] if good else []) + [a for a in attempts(where, sae) if a != good]
+        self.next_attempt()
+
+    def next_attempt(self, why: str = "") -> None:
+        if self.ap:
+            self.stop_ap(keep_where=True)
+        if why and self.attempt:
+            log(f"hostapd {self.attempt}: {why}")
+        if not self.tries:
+            where = self.where
+            self.failed_for = (where["freq"], where["width"], repr(self.settings))
+            self.attempt = None
+            if current_region(self.phy) in (None, *NO_REGION):
+                self.publish("error", f"Wi-Fi region unknown (channel {where['chan']})")
+            else:
+                self.publish("error", f"Can't share channel {where['chan']}")
+            return
+        self.attempt = self.tries.pop(0)
+        write_private(CONF, hostapd_conf(self.settings, self.where, self.attempt, self.country))
+        self.psk = psk_file(self.settings["passes"], self.bound, time.time())
+        write_private(PSKS, self.psk)
+        self.denied = set(self.settings["blocked"])
+        self.ap = subprocess.Popen(["hostapd", str(CONF)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.sel.register(self.ap.stdout, selectors.EVENT_READ, Lines(self.ap, self.on_hostapd, self.hostapd_exited))
+        self.deadline = time.monotonic() + START_S
+        self.publish("starting", f"channel {self.where['chan']}")
+
+    def stop_ap(self, keep_where: bool = False) -> None:
+        self.stations.clear()
+        if self.ap:
+            try:
+                self.sel.unregister(self.ap.stdout)
+            except (KeyError, ValueError):
+                pass
+            if self.ap.poll() is None:
+                self.ap.terminate()
+                try:
+                    self.ap.wait(3)
+                except subprocess.TimeoutExpired:
+                    self.ap.kill()
+                    self.ap.wait()
+            self.ap.stdout.close()
+            self.ap = None
+        if not keep_where:
+            self.where = None
+
+    def hostapd_exited(self) -> None:
+        code = self.ap.wait() if self.ap else None
+        if self.state.get("state") == "starting":
+            self.next_attempt(f"exited ({code})")
+        else:
+            log(f"hostapd exited ({code}) while up; starting it again")
+            self.stop_ap()
+
+    def on_hostapd(self, line: str) -> None:
+        if m := STA.search(line):
+            self.on_station(m[1] == "CONNECTED", m[2].lower(), m[3] or "")
+        if "AP-ENABLED" in line:
+            self.good[self.where["freq"]] = self.attempt
+            self.failed_for = None
+            self.publish("on")
+        elif "AP-DISABLED" in line and self.state.get("state") == "starting":
+            self.next_attempt("AP-DISABLED")
+        if "AP-" in line or "Could not" in line or "failed" in line.lower() or "rror" in line:
+            log(f"hostapd: {line}")
+
+    def on_event(self, line: str) -> None:
+        if "regulatory domain change" in line or "reg_change" in line:
+            log(f"regulatory event: {line}")  # temporary: how often and when the region changes
+            region = current_region(self.phy)
+            if region != self.region_seen:
+                self.region_seen = region
+                self.retry(f"region is now {region}")
+                self.region_step()
+            self.tick()
+            return
+        if line.startswith(f"{self.ifname} ") and any(
+                w in line for w in ("disconnected", "connected", "ch_switch", "deauth")):
+            if "disconnected" in line or "deauth" in line:
+                self.stop_ap()  # at once: free the channel for whatever the station joins next
+                self.publish("waiting", "Waiting for Wi-Fi to connect")
+            elif "connected" in line:
+                self.retry("the station connected")
+            self.tick()
+
+
+def own_paths(kind: str) -> None:
+    """The group's or the setup network's own run folder and table, so nothing of the
+    hotspot's is touched or shown."""
+    global RUN, STATE, LEASES, FORWARD, CONF, DENY, PSKS, CTRL, TABLE
+    RUN, TABLE = KINDS[kind].run, KINDS[kind].table
+    STATE, LEASES, FORWARD = RUN / "state.json", RUN / "leases", RUN / "ip_forward"
+    CONF, DENY, PSKS, CTRL = RUN / "hostapd.conf", RUN / "deny", RUN / "psk", RUN / "hostapd"
+
+
+def main(args: list[str]) -> int:
+    if os.geteuid() != 0:
+        print("hotspot: runs as root (smoothie-hotspot@USER.service)", file=sys.stderr)
+        return 1
+    user_ok = lambda name: re.fullmatch(r"[a-z_][a-z0-9_-]*\$?", name)  # noqa: E731
+    if args[:1] == ["clean"] and len(args) <= 3:
+        kind = args[1] if len(args) >= 2 else "run"
+        user = args[2] if len(args) == 3 else None
+        if kind in KINDS and (user is None or user_ok(user)):
+            clean(kind, user, gave_up_by_exit())
+            return 0
+    elif (len(args) in (2, 3) and args[0] in KINDS and user_ok(args[1])
+          and (len(args) == 2 or re.fullmatch(r"[0-9]{1,6}(\.[0-9]+)?", args[2]))):
+        kind = args[0]
+        if kind != "run":
+            own_paths(kind)
+        seconds = float(args[2]) if len(args) == 3 else None
+        hotspot = Hotspot(args[1], seconds, kind)
+        code = 1
+        try:
+            code = hotspot.run()
+            return code
+        finally:
+            if seconds:  # a test run outside the unit cleans up after itself
+                clean(kind, args[1], code in GAVE_UP)
+    print(__doc__.split("\n\n")[1], file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

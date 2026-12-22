@@ -1,0 +1,11 @@
+# A hardware fix upgraded (src/smoothie-hw): its after_install again, its units left as they are.
+[Trigger]
+Type = Path
+Operation = Upgrade
+Target = usr/lib/smoothie/hw/fixes/*
+
+[Action]
+Description = Setting up the hardware fixes just upgraded...
+When = PostTransaction
+NeedsTargets
+Exec = /usr/lib/smoothie/root/hw upgraded

@@ -1,0 +1,14 @@
+# Every VS Code update replaces its workbench page; put the smoothie loader back
+# (/usr/lib/smoothie/root/vscode-patch, installed by root/apply.sh). The program is watched too,
+# so a VS Code that moved the page still runs it, and it says the look is missing.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html
+Target = usr/share/code/code
+
+[Action]
+Description = Adding the smoothie stylesheet loader to VS Code...
+When = PostTransaction
+Exec = /usr/lib/smoothie/root/vscode-patch

@@ -1,0 +1,48 @@
+# Test rig
+
+A private headless Hyprland for trying plugins. It never touches the live session: its own
+`XDG_RUNTIME_DIR` (`/tmp/smoothie-rig-$UID`, or `RIG_RT`), its own instance signature, and every
+process is stopped by pid.
+
+```sh
+make -C ../../smoothie-swipe                       # build the plugin(s) first
+./rig start smoothie-swipe smoothie-shake              # Hyprland + HEADLESS-1, the theme wallpaper (swaybg), those plugins loaded
+./rig start                                    # no plugin
+./rig client n1                                # a client (foot) with class n1
+./rig pointer < drag.txt                       # a scripted pointer, below
+./rig h eval 'return hl.plugin.smoothie_hyprskeleton.list()'
+./rig shot out.png                             # grim of HEADLESS-1
+./rig record out.mkv 3                         # wf-recorder, every frame Hyprland draws, for 3 s
+./rig stop
+```
+
+- A plugin is a folder name under `src/hypr/plugins` (`smoothie-swipe` loads `smoothie-swipe/smoothie-swipe.so`)
+  or a path to a `.so` (a plugin's own test plugin: smoothie-copilot's scripted keyboard, run by
+  `make -C ../../smoothie-copilot rig-test`). A `rig.lua` next to the `.so` is run after `hyprland.lua` (the plugin's own
+  test window rules, say; `smoothie-hyprskeleton/rig.lua`).
+- `RIG_SLOW=20 ./rig start ...` slows Hyprland's own animations 20x (a plugin's own clocks keep real time).
+- `RIG_ANIM=0` turns animations off; `RIG_MODE=2880x1800 RIG_SCALE=1.6` sets HEADLESS-1.
+- Logs: `$(./rig dir)/hl.log` (Hyprland, debug on) and `$(./rig dir)/s2.log` (socket2 events, timestamped).
+- Two rigs at once: give each its own `RIG_RT`.
+- `rig pointer [W H]` runs `vptr`, a virtual pointer (wlr-virtual-pointer) in the rig's display, and
+  feeds it stdin one line at a time. Coordinates are logical px of the whole layout, 0,0 at its
+  top-left (HEADLESS-1's when it is alone); `W H` overrides the layout size the rig reads from
+  `monitors`.
+
+  | Line | Does |
+  |---|---|
+  | `a X Y` | move there at once |
+  | `d` / `u` | left button down / up |
+  | `s MS` | wait |
+  | `g X Y MS N` | glide from where it is to X,Y over MS ms in N even steps |
+  | `r DX DY MS N` | move by DX,DY over MS ms in N even relative steps |
+
+  A throw: `printf 'a 960 540\nd\ns 100\ng 1300 540 200 20\ng 1500 540 40 4\nu\n' | ./rig pointer`.
+  Hyprland never counts a virtual pointer's motion, absolute or relative, as moved by hand, so
+  smoothie-shake ignores it: try a shake with a scratch copy of the plugin that skips `movedByHand()`.
+  Captures (grim, `rig record`) show Hyprland's cursor, never smoothie-shake's grown one.
+- `vptr` is built on start from `vptr.c` and the vendored protocol (`wayland-scanner` makes `vp.h`
+  and `vp.c`); all three outputs are gitignored.
+- Why the shim: the headless backend has no allocator without a DRM device, so `aqrender.so`
+  (built from `aqrender.c` on start, gitignored) hands it `/dev/dri/renderD128`; libseat and the DRM
+  backend are disabled through the environment.

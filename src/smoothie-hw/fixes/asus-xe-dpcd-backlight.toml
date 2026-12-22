@@ -1,0 +1,12 @@
+name = "ASUS Panther Lake panels with DPCD backlight"
+why = """
+On the ExpertBook B9406 and the Zenbook UX5406AA the panel's EDID reads empty, so the xe driver
+takes the backlight type from the firmware's table, which says PWM, while the panel is driven
+over DPCD. Brightness writes then succeed and change nothing: the screen is either full or off.
+The option makes xe drive the backlight over DPCD.
+"""
+links = ["https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/gpu/drm/i915/display/intel_display_params.c"]
+
+[[when]]
+dmi = { sys_vendor = ["ASUSTeK COMPUTER INC."], product_name = ["*B9406*", "*UX5406AA*"] }
+cpu = { vendor = "intel", family = 6, models = [204] }

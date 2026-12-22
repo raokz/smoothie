@@ -1,0 +1,20 @@
+# Every install, update and removal of a Firefox-family browser or Chromium: give it what makes it
+# follow Smoothie's theme, or take ours away with it (/usr/lib/smoothie/root/browser-hook, installed by root/apply.sh).
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = usr/lib/firefox/application.ini
+Target = usr/lib/firefox-developer-edition/application.ini
+Target = usr/lib/librewolf/application.ini
+Target = usr/lib/floorp/application.ini
+Target = opt/waterfox/application.ini
+Target = usr/lib/waterfox/application.ini
+Target = opt/zen-browser-bin/application.ini
+Target = usr/lib/chromium/chromium
+
+[Action]
+Description = Giving browsers Smoothie's theme...
+When = PostTransaction
+Exec = /usr/lib/smoothie/root/browser-hook

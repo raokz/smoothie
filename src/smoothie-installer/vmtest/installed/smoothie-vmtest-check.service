@@ -1,0 +1,11 @@
+[Unit]
+Description=Smoothie VM test: report the installed system's facts
+ConditionPathExists=!/etc/initrd-release
+After=multi-user.target
+
+[Service]
+Type=exec
+ImportCredential=smoothie-vmtest.*
+ExecStart=/usr/bin/bash %d/smoothie-vmtest.check
+StandardOutput=journal
+StandardError=journal

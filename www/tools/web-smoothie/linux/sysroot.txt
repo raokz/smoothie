@@ -1,0 +1,4 @@
+sqlite-static
+libxkbcommon-static
+xz-dev
+xz-static

@@ -1,0 +1,15 @@
+# While the Store replaces a package (/usr/lib/smoothie/root/store-helper replace), pacman removes only
+# the packages the plan named as replaced (/usr/lib/smoothie/root/store-lock-check replacing).
+# Sorts before 00-smoothie-store-lock.hook and smoothie-undo's hooks, so a refusal stops pacman before
+# the job counts as changing or an undo point is made.
+[Trigger]
+Type = Package
+Operation = Remove
+Target = *
+
+[Action]
+Description = Checking the Store removes only what it replaces...
+When = PreTransaction
+Exec = /usr/lib/smoothie/root/store-lock-check replacing
+NeedsTargets
+AbortOnFail

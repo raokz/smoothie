@@ -1,0 +1,104 @@
+#!/usr/bin/python3 -I
+"""The power settings a user may change, written as root.
+
+smoothie-power.socket runs this once per connection (wheel may connect). It reads one line,
+"FILE VALUE", and answers one line: "ok", or why not. smoothie-core's power module is the caller.
+
+  /sys/firmware/acpi/platform_profile                    a mode the firmware lists
+  /sys/class/power_supply/NAME/charge_control_end_threshold    50 to 100, the panel's range
+                                                         (LIMIT_MIN in the power module)
+  /sys/class/power_supply/NAME/charge_control_start_threshold  10 under a limit below 100, or
+                                                         99: where a laptop has a start level,
+                                                         it follows the limit (write_limit)
+  /sys/class/power_supply/NAME/charge_types              on a battery with a limit to set,
+                                                         Custom (the type the limit acts in) or
+                                                         Standard; on one without, Long_Life
+                                                         (the maker's own fixed limit) or
+                                                         Standard, if it lists both. Always
+                                                         only a type the file lists.
+  /sys/class/firmware-attributes/samsung-galaxybook/attributes/NAME/current_value    0 or 1
+
+The kernel creates these files root-only, and each laptop maker's driver adds its own later
+with nothing udev can match (a battery's charge limit sends no event), so a permission rule
+only ever worked for the one driver it named. Nothing else can be written through here, and
+only values this machine offers: a mode must be in platform_profile_choices, a charge type
+in charge_types. A file the machine doesn't have is refused.
+"""
+
+import os
+import re
+import sys
+
+PROFILE = "/sys/firmware/acpi/platform_profile"
+PROFILE_CHOICES = "/sys/firmware/acpi/platform_profile_choices"
+SETTABLE_LIMIT = "charge_control_end_threshold"
+CHARGE_LIMIT = re.compile(rf"/sys/class/power_supply/[A-Za-z0-9_-]+/{SETTABLE_LIMIT}")
+CHARGE_START = re.compile(r"/sys/class/power_supply/[A-Za-z0-9_-]+/charge_control_start_threshold")
+CHARGE_TYPES = re.compile(r"/sys/class/power_supply/[A-Za-z0-9_-]+/charge_types")
+FIRMWARE_SWITCH = re.compile(
+    r"/sys/class/firmware-attributes/samsung-galaxybook/attributes/[a-z0-9_]+/current_value"
+)
+LOWEST_LIMIT = 50
+START_BELOW_LIMIT = 10
+START_UNDER_FULL = 99
+NO_LIMIT_TYPE = "Standard"
+SETTABLE_LIMIT_TYPE = "Custom"
+FIXED_LIMIT_TYPE = "Long_Life"
+REQUEST_BYTES = 512
+
+
+def listed(file: str) -> list[str]:
+    """The choices a kernel file lists; the active one may be in [brackets]."""
+    try:
+        with open(file, encoding="ascii") as choices:
+            return [choice.strip("[]") for choice in choices.read().split()]
+    except OSError:
+        return []
+
+
+def level(value: str, lowest: int, highest: int) -> bool:
+    return value.isascii() and value.isdigit() and lowest <= int(value) <= highest
+
+
+def allowed(file: str, value: str) -> bool:
+    if file == PROFILE:
+        return value in listed(PROFILE_CHOICES)
+    if CHARGE_TYPES.fullmatch(file):
+        settable = os.path.exists(os.path.join(os.path.dirname(file), SETTABLE_LIMIT))
+        offered = set(listed(file))
+        if settable:
+            return value in (SETTABLE_LIMIT_TYPE, NO_LIMIT_TYPE) and {value, SETTABLE_LIMIT_TYPE} <= offered
+        return value in (FIXED_LIMIT_TYPE, NO_LIMIT_TYPE) and {FIXED_LIMIT_TYPE, NO_LIMIT_TYPE} <= offered
+    if CHARGE_LIMIT.fullmatch(file):
+        return level(value, LOWEST_LIMIT, 100)
+    if CHARGE_START.fullmatch(file):
+        below_a_limit = level(value, LOWEST_LIMIT - START_BELOW_LIMIT, 99 - START_BELOW_LIMIT)
+        return below_a_limit or value == str(START_UNDER_FULL)
+    if FIRMWARE_SWITCH.fullmatch(file):
+        return value in ("0", "1")
+    return False
+
+
+def written(file: str, value: str) -> str:
+    try:
+        target = os.open(file, os.O_WRONLY | os.O_CLOEXEC)
+    except OSError as error:
+        return error.strerror
+    try:
+        os.write(target, value.encode("ascii"))
+    except OSError as error:
+        return error.strerror
+    finally:
+        os.close(target)
+    return "ok"
+
+
+def answer(request: str) -> str:
+    file, _, value = request.rstrip("\n").partition(" ")
+    if not allowed(file, value):
+        return "refused: not a power setting this machine offers"
+    return written(file, value)
+
+
+if __name__ == "__main__":
+    print(answer(sys.stdin.buffer.readline(REQUEST_BYTES).decode("ascii", "replace")))

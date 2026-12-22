@@ -1,0 +1,115 @@
+[[link]]
+app = "com.stremio.Stremio"
+package = "stremio"
+
+[[list]]
+title = "Apps for editing photos"
+apps = ["org.gimp.GIMP", "org.darktable.Darktable", "com.rawtherapee.RawTherapee", "org.kde.krita", "com.github.PintaProject.Pinta"]
+
+[[list]]
+title = "Make and edit videos"
+apps = ["org.kde.kdenlive.desktop", "org.shotcut.Shotcut", "com.obsproject.Studio", "fr.handbrake.ghb", "org.blender.Blender"]
+
+[[link]]
+app = "com.sayonara_player.Sayonara"
+package = "sayonara-player"
+
+[[link]]
+app = "com.nuclearplayer.Nuclear"
+package = "nuclear-player-bin"
+
+[[link]]
+app = "com.github.KRTirtho.Spotube"
+package = "spotube-bin"
+
+[[link]]
+app = "net.mkiol.SpeechNote"
+package = "dsnote"
+
+[[link]]
+app = "net.sonobus.SonoBus"
+package = "sonobus-bin"
+
+[[link]]
+app = "org.nomacs.ImageLounge"
+package = "nomacs"
+
+[[link]]
+app = "io.github.dweymouth.supersonic"
+package = "supersonic-desktop-bin"
+
+[[link]]
+app = "app.grayjay.Grayjay"
+package = "grayjay-bin"
+
+[[link]]
+app = "com.github.Flacon"
+package = "flacon"
+
+[[link]]
+app = "com.github.buddhi1980.mandelbulber2"
+package = "mandelbulber2"
+
+[[link]]
+app = "com.orcaslicer.OrcaSlicer"
+package = "orca-slicer-bin"
+
+[[link]]
+app = "com.xnview.XnViewMP"
+package = "xnviewmp"
+
+[[link]]
+app = "dev.aunetx.deezer"
+package = "deezer"
+
+[[link]]
+app = "dog.unix.cantata.Cantata"
+package = "cantata"
+
+[[link]]
+app = "fr.natron.Natron"
+package = "natron-bin"
+
+[[link]]
+app = "io.github.Pithos"
+package = "pithos"
+
+[[link]]
+app = "io.github.gillesdegottex.FMIT"
+package = "fmit"
+
+[[link]]
+app = "io.github.mpc_qt.mpc-qt"
+package = "mpc-qt-bin"
+
+[[link]]
+app = "io.github.nroduit.Weasis"
+package = "weasis-bin"
+
+[[link]]
+app = "io.github.webcamoid.Webcamoid"
+package = "webcamoid"
+
+[[link]]
+app = "io.sourceforge.wsjt.wsjtx"
+package = "wsjtx"
+
+[[link]]
+app = "net.code_industry.MasterPDFEditor"
+package = "masterpdfeditor"
+
+[[link]]
+app = "net.sourceforge.mcomix"
+package = "mcomix"
+
+[[link]]
+app = "org.entangle_photo.Manager"
+package = "entangle"
+
+[[link]]
+app = "org.nickvision.tubeconverter"
+package = "parabolic"
+
+[[link]]
+app = "vn.hoabinh.quan.CoBang"
+package = "cobang"

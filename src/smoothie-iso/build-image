@@ -1,0 +1,233 @@
+#!/usr/bin/env bash
+# Makes the system image from the build root: the root laid out as an installed disk holds it
+# (Btrfs, every subvolume at the top level), sealed for the installer's writer, with the package
+# store of the machine packages and the state seed beside it, and the dm-verity hash tree the live
+# system opens it with. The ISO's live system runs from this same image, so the system is on the ISO once.
+#   build-image RELEASE_KEY     as root, after build-root and before build-iso (WORK: lib.sh);
+#                               RELEASE_KEY is the release's minisign secret key, matching
+#                               src/smoothie-installer/release.pub of the bundle's commit
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+. "$here/lib.sh"
+key=$(realpath "${1:?usage: build-image RELEASE_KEY}")
+store=$work/store
+tree=$work/image-tree
+raw=$work/image/airootfs.img
+medium=$work/medium
+installer=$src/src/smoothie-installer
+bin=$work/installer-bin
+
+need_root
+[ -e "$work/built-root" ] || die "no finished root in $work (run build-root)"
+need_tools mkfs.btrfs btrfstune repo-add mksquashfs minisign veritysetup cargo pacman curl sha256sum gpg
+compgen -G "$store/*.pkg.tar.zst" >/dev/null || die "the package store $store is empty"
+
+# The installer's programs and the seal tool, built from the bundle's commit: the engine carries
+# its release.pub, which is the key the seal checks the manifest's signature against below
+cargo build --release --locked --quiet --manifest-path "$installer/Cargo.toml" --target-dir "$work/target" \
+  -p smoothie-installd -p smoothie-installer-text -p smoothie-image-writer
+install -d "$bin"
+for program in smoothie-installd smoothie-installer-text smoothie-image-seal; do
+  install -m 0755 "$work/target/release/$program" "$bin/$program"
+done
+seal=$bin/smoothie-image-seal
+
+# What the root's pacman.conf keeps out of every later update (NoExtract: documentation,
+# Hyprland's own wallpapers) goes from the files the packages put there before smoothie-system wrote
+# it. Removed from inside the root, where an absolute link in it leads
+patterns=$(no_extract)
+mapfile -t no_extract <<<"$patterns"
+in_root --pipe /usr/bin/bash -s -- "${no_extract[@]}" <<'IMAGE'
+set -euo pipefail
+cd /
+for pattern in "$@"; do
+  for path in $pattern; do
+    rm -rf -- "/$path"
+  done
+done
+IMAGE
+
+# The layout's subvolumes: what the root has for each moves into
+# it, and @ keeps an empty folder to mount it on. @ is the default subvolume: archiso mounts the
+# image without naming one
+rm -rf "$tree"
+install -d "$tree"
+on_exit 'rm -rf "$tree"'
+cp -a --reflink=auto "$root" "$tree/@"
+[ -d "$tree/@/var/lib/smoothie-boot" ] || die "the root has no /var/lib/smoothie-boot (build-root makes it)"
+subvolume_of() {
+  local path=$1 subvolume=$2
+  mv "$tree/@/$path" "$tree/$subvolume"
+  install -d -m "$(stat -c %a "$tree/$subvolume")" "$tree/@/$path"
+}
+subvolume_of home @home
+subvolume_of var/cache @cache
+subvolume_of var/log @log
+subvolume_of var/lib/smoothie-boot @boot-state
+install -d -m 0755 "$tree/@snapshots" "$tree/@swap" "$tree/@/.snapshots" "$tree/@/swap" "$tree/@/efi"
+find "$tree/@log" -type f -delete
+# /boot is empty: the installer makes the installed system's boot image there
+for dir in "$tree/@cache/pacman/pkg" "$tree/@/boot" "$tree/@/var/tmp" "$tree/@/tmp"; do
+  if [ -d "$dir" ]; then find "$dir" -mindepth 1 -delete; fi
+done
+rm -rf "$tree/@/var/lib/pacman/sync"
+# What every booted system makes for itself, reset as Arch's own images do: the machine's id
+# (made at first start, machine-id(5)), the random seed, and pacman's keyring, whose secret key
+# signs the trust in Arch's keys (the live system makes its own at each start, the live layer's
+# smoothie-pacman-keyring.service, and the installer makes the installed disk's)
+echo uninitialized >"$tree/@/etc/machine-id"
+rm -rf "$tree/@/var/lib/systemd/random-seed" "$tree/@/etc/pacman.d/gnupg"
+
+# Any other per-machine state stops the build: two machines installed from one image must not
+# share an identity or a secret. Something the build ran made it: keep that from running in
+# the build (build-root), rather than deleting what it left
+per_machine=(@/etc/ssh/ssh_host_* @/var/lib/systemd/credential.secret @/var/lib/systemd/tpm2-srk-public-key.*
+  @/var/lib/dbus/machine-id @/root/.ssh/* @/root/.gnupg "@home/$user/.ssh/*" "@home/$user/.gnupg"
+  "@home/$user/.local/share/keyrings/*" "@home/$user/.local/state/smoothie-link" @/var/lib/iwd/* @/var/lib/bluetooth/*
+  @/etc/wireguard/* @boot-state/sbctl/keys)
+found=()
+for pattern in "${per_machine[@]}"; do
+  for path in "$tree"/$pattern; do
+    if [ -e "$path" ] && ! { [ -L "$path" ] && [ "$(readlink "$path")" = /etc/machine-id ]; }; then
+      found+=("/${path#"$tree"/}")
+    fi
+  done
+done
+[ "${#found[@]}" = 0 ] || die "the image would carry per-machine state: ${found[*]}"
+# The installer's mark on a disk it wrote (root/apply.sh's installed_layout) is never the image's
+[ ! -e "$tree/@boot-state/installer-layout" ] || die "the image's @boot-state holds the installer's mark"
+
+# Built at zstd 15 (the level costs only build time; files the installed system writes later get
+# level 1) and shrunk to its contents: the installer grows it to the disk. Metadata single, not
+# DUP: a second copy of every metadata block would ride on the ISO for nothing. Its UUID and its
+# files' times come from the commit (lib.sh). Then a seed: Btrfs mounts it read-only, and the
+# live system adds a device in memory to it at boot (the smoothie-live hook), where every write goes
+# while the image stays as built. The installer's writer copies the medium's sealed image, not
+# the live root, and clears the seed flag on the copy it writes
+install -d "$work/image"
+rm -f "$raw"
+# Stamped as systemd-update-done would at a first start, against /usr's time once pinned below,
+# so the units that wait for a /usr update (ldconfig, hwdb, the journal catalog) don't redo the
+# image's work at every live start. The installer stamps the disk it writes again. The clamp
+# matches the pinning: /usr ends at SOURCE_DATE_EPOCH or older
+for made in etc/ld.so.cache usr/lib/udev/hwdb.bin var/lib/systemd/catalog/database; do
+  [ -s "$tree/@/$made" ] || die "the root lacks /$made, which the stamps say was made"
+done
+usr_nsec=$(stat -c %.9Y "$tree/@/usr")
+usr_nsec=${usr_nsec/./}
+((usr_nsec <= SOURCE_DATE_EPOCH * 1000000000)) || usr_nsec=$((SOURCE_DATE_EPOCH * 1000000000))
+for stamp in etc/.updated var/.updated; do
+  printf 'TIMESTAMP_NSEC=%s\n' "$usr_nsec" >"$tree/@/$stamp"
+done
+# The clock's floor, systemd's clock-epoch: a computer whose clock starts before this file's time
+# (a flat clock battery) is set to it at boot, the live system and the installed one alike, and
+# the installer sets it again before the keyring. gpg refuses a key or signature made after its
+# clock, and the install is offline, so the floor is the newest time any key in the image's
+# keyrings or any signature in the store was made, and never before the commit. Made before the
+# times are pinned (its folder is pinned with the rest), dated after
+epoch=$tree/@/usr/lib/clock-epoch
+: >"$epoch"
+floor=$SOURCE_DATE_EPOCH
+gpg_home=$work/floor-gnupg
+rm -rf "$gpg_home"
+install -d -m 0700 "$gpg_home"
+for file in "$tree"/@/usr/share/pacman/keyrings/*.gpg "$store"/*.sig; do
+  [ -e "$file" ] || continue
+  packets=$(gpg --homedir "$gpg_home" --batch --list-packets -- "$file" 2>/dev/null) || [ -n "$packets" ] ||
+    die "gpg can't read $file"
+  while read -r made; do
+    ((made <= floor)) || floor=$made
+  done < <(sed -n 's/.*, created \([0-9]\+\),.*/\1/p' <<<"$packets")
+done
+rm -rf "$gpg_home"
+compgen -G "$tree/@/usr/share/pacman/keyrings/*.gpg" >/dev/null || die "the image has no pacman keyring"
+((floor <= $(date +%s))) || die "a key or signature in the image was made after this build's clock: $(date --utc --date="@$floor")"
+find "$tree" -newermt "@$SOURCE_DATE_EPOCH" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+touch -d "@$floor" "$epoch"
+truncate -s "$(($(du -sb "$tree" | cut -f1) * 2))" "$raw"
+btrfs_uuid=$(derived_uuid btrfs)
+mkfs.btrfs --quiet --rootdir "$tree" --compress zstd:15 --shrink --metadata single --features block-group-tree \
+  --uuid "$btrfs_uuid" \
+  --subvol default:@ --subvol rw:@home --subvol rw:@snapshots --subvol rw:@log --subvol rw:@cache \
+  --subvol rw:@swap --subvol rw:@boot-state "$raw"
+btrfstune -S1 "$raw"
+touch -d "@$SOURCE_DATE_EPOCH" "$raw"
+rm -rf "$tree"
+
+# The machine packages (graphics, by maker) as a pacman repository the installer adds from: each
+# package keeps Arch's signature, which the installed system's keyring checks
+rm -rf "$medium"
+install -d "$medium/x86_64" "$medium/store"
+cp -al "$store/." "$medium/store/"
+# FAT can't hold ":" in a name, and pacman's file names carry the epoch after one: on a stick made
+# by copying the ISO's files (Rufus's ISO mode) the store would lose those packages. They take
+# "_" instead, as Rufus would write them; repo-add puts the names it is given in the database, so
+# pacman looks for the same ones
+for file in "$medium"/store/*:*; do
+  [ -e "$file" ] || continue
+  name=${file##*/}
+  mv -- "$file" "$medium/store/${name//:/_}"
+done
+repo-add --quiet --include-sigs "$medium/store/smoothie-machine.db.tar.zst" "$medium"/store/*.pkg.tar.zst
+# repo-add links pacman's names to its archives; the signed manifest takes only plain files
+for kind in db files; do
+  mv -f "$medium/store/smoothie-machine.$kind.tar.zst" "$medium/store/smoothie-machine.$kind"
+done
+
+# The state seed: what the installer copies into the new account's ~/.local/state, as the
+# account's own (no name on the medium starts with a dot, which a stick made by copying files
+# could lose). The depth model, as src/smoothie-shell's depth module pins it (model-pin: FILE BYTES
+# SHA256 URL), goes where that module keeps it, so Depth effects need no download at the first
+# start and smoothie-cleanup may still delete it once they are off. It is downloaded once into the
+# cache and checked against the pin at every build; its size is checked too, as the depth module
+# trusts the pin's BYTES to tell a whole file from a part
+pin=$src/src/smoothie-shell/core/daemon/src/modules/depth/model-pin
+read -r model_file model_bytes model_sha256 model_url extra <"$pin" || die "$pin is not one line"
+[[ -z $extra && $model_url == https://* && $model_file =~ ^[A-Za-z0-9._-]+\.onnx$ && $model_bytes =~ ^[0-9]+$ && $model_sha256 =~ ^[0-9a-f]{64}$ ]] ||
+  die "$pin is not FILE BYTES SHA256 URL"
+model=$cache/$model_file
+if ! sha256sum -c --status <<<"$model_sha256  $model" 2>/dev/null; then
+  install -d "$cache"
+  rm -f "$model.part"
+  curl -fsSL --proto =https --proto-redir =https --retry 3 --max-time 1800 -o "$model.part" "$model_url" || die "the depth model didn't download"
+  sha256sum -c --status <<<"$model_sha256  $model.part" || { rm -f "$model.part"; die "$model_url isn't the file $pin pins"; }
+  mv "$model.part" "$model"
+fi
+[ "$(stat -c %s "$model")" = "$model_bytes" ] || die "$pin's BYTES is not its file's size"
+install -D -m 0644 "$model" "$medium/state-seed/smoothie/models/$model_file"
+
+# The writer's seal (src/smoothie-installer/writer): x86_64/airootfs.sfs is a squashfs holding
+# the raw image under its own name (airootfs.img: archiso mounts that one as the live root) with
+# its block sums after it
+"$seal" image "$raw" "$medium/x86_64/airootfs.sfs"
+rm -f "$raw"
+
+# The live root's dm-verity hash tree, beside it: the boot image Secure Boot trusts carries the
+# root hash (smoothie.verity= on its command line) and the smoothie-live hook opens airootfs.sfs through
+# it, so every block the live system reads is checked as it is read and nothing reads the whole
+# image at boot. It covers the squashfs's whole 4096-byte blocks; the seal's block sums after
+# them (the last part block) are the writer's, which checks the manifest's hash of the file
+sfs=$medium/x86_64/airootfs.sfs
+data_blocks=$(($(stat -c %s "$sfs") / 4096))
+verity_salt=$(derived_id verity-salt)
+verity_uuid=$(derived_uuid verity)
+roothash=$(veritysetup format --data-block-size=4096 --hash-block-size=4096 --data-blocks="$data_blocks" \
+  --salt="$verity_salt" --uuid="$verity_uuid" \
+  "$sfs" "$medium/x86_64/airootfs.verity" | sed -n 's/^Root hash:[[:space:]]*//p')
+[[ $roothash =~ ^[0-9a-f]{64}$ ]] || die "veritysetup gave no root hash"
+echo "$roothash" >"$work/roothash"
+
+# What this build is made of (lib.sh), on the medium and beside the ISO (build-iso)
+build_record >"$medium/build.txt"
+
+# smoothie-image/manifest and its signature cover the image, its hash tree, build.txt and every file
+# in store/ and state-seed/.
+# The signature is checked against the public key the installer is built with, so a key that
+# doesn't match it stops the build here, not the install
+"$seal" manifest --secret-key "$key" --public-key "$installer/release.pub" "$medium" \
+  x86_64/airootfs.sfs x86_64/airootfs.verity build.txt store state-seed
+for file in x86_64/airootfs.sfs x86_64/airootfs.verity smoothie-image/manifest smoothie-image/manifest.minisig; do
+  [ -f "$medium/$file" ] || die "the seal left no $file"
+done
+touch "$work/built-image"
+echo "build-image: done, $medium (root hash $roothash)"

@@ -1,0 +1,44 @@
+name = "Rosé Pine"
+tags = ["pastel", "muted"]
+wallpapers = ["archimedes64/rose-pine-wallpapers", "rose-pine/wallpapers"]
+default_wallpaper = "raokz/smoothie-wallpapers/defaults/rose-pine.jpg"
+default_wallpaper_commit = "289cb3526d7c0c6b98d18c0f6c8f84e5e33c3b10"
+default_wallpaper_sha256 = "18010c0cc2e23183097e7dd0519d96bbae72419a742772d7984bb51b007e0faa"
+default_wallpaper_depth_sha256 = "5a6d4cc450d35e4eb91d36a1c333b254c4732fc76ab7213a408dd47831f215ba"
+
+[colors]
+bg         = "#191724"
+bg_alt     = "#1F1D2E"
+surface    = "#26233A"
+overlay    = "#433F58"
+fg         = "#E0DEF4"
+fg_alt     = "#E6E4F6"
+fg_bright  = "#EBEAF8"
+teal       = "#9CCFD8"
+accent     = "#C4A7E7"
+accent_alt = "#EBBCBA"
+accent_dim = "#9CCFD8"
+comment    = "#6E6A86"
+red        = "#EB6F92"
+orange     = "#EBBCBA"
+yellow     = "#F6C177"
+green      = "#31748F"
+purple     = "#C4A7E7"
+
+[terminal]
+color8  = "#6E6A86"
+color9  = "#EF89A6"
+color10 = "#568DA3"
+color11 = "#F8CC8F"
+color12 = "#EFC8C6"
+color13 = "#CFB7EB"
+color14 = "#AED8DF"
+
+[syntax]
+keyword   = "#31748F"
+function  = "#EBBCBA"
+string    = "#F6C177"
+number    = "#F6C177"
+type      = "#9CCFD8"
+operator  = "#908CAA"
+parameter = "#C4A7E7"

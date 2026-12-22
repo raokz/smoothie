@@ -1,0 +1,28 @@
+[package]
+name = "smoothie-core-drivers"
+description = "smoothie-core's drivers module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+smoothie-core-about.workspace = true
+smoothie-core-activity.workspace = true
+smoothie-driver-catalog.workspace = true
+smoothie-hardware-ids.workspace = true
+smoothie-pacman.workspace = true
+futures-util.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+zbus.workspace = true
+
+[dev-dependencies]
+smoothie-pacman = { workspace = true, features = ["test-fixtures"] }
+rustix.workspace = true
+
+[lints]
+workspace = true

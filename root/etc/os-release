@@ -1,0 +1,12 @@
+NAME="Smoothie"
+PRETTY_NAME="Smoothie 1.0 Beta"
+VERSION="1.0 Beta"
+VERSION_ID=1.0
+ID=smoothie
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;244;122;77"
+HOME_URL="https://github.com/raokz/smoothie"
+SUPPORT_URL="https://github.com/raokz/smoothie/issues"
+BUG_REPORT_URL="https://github.com/raokz/smoothie/issues"
+LOGO=smoothie-logo

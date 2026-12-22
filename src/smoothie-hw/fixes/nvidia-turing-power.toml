@@ -1,0 +1,14 @@
+name = "NVIDIA Turing chip in a laptop"
+why = """
+NVIDIA's driver powers its chip off when idle by itself only on Ampere and later laptop chips
+(its default, NVreg_DynamicPowerManagement=3, means "off" for anything older). A Turing chip
+(GeForce 16 and RTX 20 series, Quadro T) beside integrated graphics therefore stays powered the
+whole time NVIDIA's driver drives it, a few watts of battery for nothing. Mode 2 lets it power
+off after a short idle time, as Ampere chips do by default. nouveau never reads the option.
+"""
+links = ["https://download.nvidia.com/XFree86/Linux-x86_64/620.85.02/README/dynamicpowermanagement.html"]
+
+[[when]]
+pci = ["10de:1e00-1fff", "10de:2180-21ff"]
+display_chips = 2
+laptop = true

@@ -1,0 +1,287 @@
+use std::io;
+use std::path::Path;
+use std::path::PathBuf;
+use std::time::Duration;
+
+use serde_json::Value;
+use tokio::process::Child;
+
+use crate::graph;
+
+pub const NODE_NAME: &str = "smoothie-link.together";
+pub const LINK_GROUP: &str = "smoothie-link.together";
+const MEMBER_KEY: &str = "combine.on-demand-stream.";
+const APPEARS_WITHIN: Duration = Duration::from_secs(5);
+const LOOK_AGAIN: Duration = Duration::from_millis(100);
+
+#[must_use]
+pub fn config(description: &str) -> String {
+    let name = quoted(NODE_NAME);
+    let description = quoted(description);
+    let group = quoted(LINK_GROUP);
+    format!(
+        r#"context.properties = {{
+    log.level = 0
+}}
+context.spa-libs = {{
+    audio.convert.* = audioconvert/libspa-audioconvert
+    support.*       = support/libspa-support
+}}
+context.modules = [
+    {{ name = libpipewire-module-rt args = {{ }} flags = [ ifexists nofail ] }}
+    {{ name = libpipewire-module-protocol-native }}
+    {{ name = libpipewire-module-client-node }}
+    {{ name = libpipewire-module-adapter }}
+    {{ name = libpipewire-module-metadata }}
+    {{ name = libpipewire-module-combine-stream
+      args = {{
+        combine.mode = sink
+        node.name = {name}
+        node.description = {description}
+        combine.latency-compensate = true
+        combine.on-demand-streams = true
+        combine.props = {{
+            audio.position = [ FL FR ]
+            smoothie-link.together = true
+        }}
+        stream.props = {{
+            node.link-group = {group}
+            node.dont-reconnect = true
+        }}
+        stream.rules = [
+            {{ matches = [ {{ smoothie-link.together.member = "never" }} ] actions = {{ create-stream = {{ }} }} }}
+        ]
+      }}
+    }}
+]
+"#
+    )
+}
+
+#[must_use]
+pub fn member_key(sink: &str) -> String {
+    let id: String = sink
+        .chars()
+        .map(|letter| {
+            if letter.is_ascii_alphanumeric() || letter == '-' || letter == '_' {
+                letter
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    format!("{MEMBER_KEY}{id}")
+}
+
+#[must_use]
+pub fn member_value(sink: &str) -> String {
+    format!(
+        "{{ target.object = {} node.dont-reconnect = true }}",
+        quoted(sink)
+    )
+}
+
+fn quoted(text: &str) -> String {
+    let mut quoted = String::with_capacity(text.len() + 2);
+    quoted.push('"');
+    for letter in text.chars() {
+        if letter == '"' || letter == '\\' {
+            quoted.push('\\');
+        }
+        quoted.push(letter);
+    }
+    quoted.push('"');
+    quoted
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum TogetherError {
+    #[error("can't start PipeWire's combine stream: {0}")]
+    Start(io::Error),
+    #[error("the together output didn't appear")]
+    NeverAppeared,
+    #[error("can't read PipeWire's objects: {0}")]
+    Dump(io::Error),
+    #[error("can't set the together output's members: {0}")]
+    Members(io::Error),
+}
+
+pub struct Together {
+    child: Child,
+    node_id: u64,
+    members: Vec<String>,
+    description: String,
+    pipewire_dir: Option<PathBuf>,
+}
+
+impl Together {
+    pub async fn start(
+        config_path: &Path,
+        description: &str,
+        pipewire_dir: Option<&Path>,
+    ) -> Result<Self, TogetherError> {
+        if let Some(dir) = config_path.parent() {
+            tokio::fs::create_dir_all(dir)
+                .await
+                .map_err(TogetherError::Start)?;
+        }
+        tokio::fs::write(config_path, config(description))
+            .await
+            .map_err(TogetherError::Start)?;
+        let mut command = graph::command("pipewire", pipewire_dir);
+        command.arg("-c").arg(config_path).kill_on_drop(true);
+        graph::dies_with_parent(&mut command);
+        let child = command.spawn().map_err(TogetherError::Start)?;
+        let pid = child.id().map(u64::from);
+        let node_id = appeared(pid, pipewire_dir).await?;
+        Ok(Self {
+            child,
+            node_id,
+            members: Vec::new(),
+            description: description.to_owned(),
+            pipewire_dir: pipewire_dir.map(Path::to_path_buf),
+        })
+    }
+
+    #[must_use]
+    pub fn description(&self) -> &str {
+        &self.description
+    }
+
+    pub async fn ended(&mut self) -> io::Result<std::process::ExitStatus> {
+        self.child.wait().await
+    }
+
+    pub async fn set_members(&mut self, sinks: &[String]) -> Result<(), TogetherError> {
+        let gone: Vec<String> = self
+            .members
+            .iter()
+            .filter(|member| !sinks.contains(member))
+            .cloned()
+            .collect();
+        for member in gone {
+            self.metadata(&["-d", &self.node_id.to_string(), &member_key(&member)])
+                .await?;
+        }
+        for sink in sinks {
+            self.metadata(&[
+                &self.node_id.to_string(),
+                &member_key(sink),
+                &member_value(sink),
+            ])
+            .await?;
+        }
+        self.members = sinks.to_vec();
+        Ok(())
+    }
+
+    pub async fn rejoin(&mut self, sink: &str) -> Result<(), TogetherError> {
+        if !self.members.iter().any(|member| member == sink) {
+            return Ok(());
+        }
+        self.metadata(&["-d", &self.node_id.to_string(), &member_key(sink)])
+            .await?;
+        self.metadata(&[
+            &self.node_id.to_string(),
+            &member_key(sink),
+            &member_value(sink),
+        ])
+        .await
+    }
+
+    pub async fn in_use(&self) -> Result<bool, TogetherError> {
+        let objects = dump(self.pipewire_dir.as_deref()).await?;
+        Ok(objects.iter().any(|object| {
+            object["type"] == "PipeWire:Interface:Link"
+                && object["info"]["input-node-id"].as_u64() == Some(self.node_id)
+        }))
+    }
+
+    async fn metadata(&self, arguments: &[&str]) -> Result<(), TogetherError> {
+        graph::metadata(arguments, self.pipewire_dir.as_deref())
+            .await
+            .map_err(TogetherError::Members)
+    }
+}
+
+async fn appeared(pid: Option<u64>, pipewire_dir: Option<&Path>) -> Result<u64, TogetherError> {
+    let deadline = tokio::time::Instant::now() + APPEARS_WITHIN;
+    while tokio::time::Instant::now() < deadline {
+        if let Some(id) = together_node(&dump(pipewire_dir).await?, pid) {
+            return Ok(id);
+        }
+        tokio::time::sleep(LOOK_AGAIN).await;
+    }
+    Err(TogetherError::NeverAppeared)
+}
+
+fn together_node(objects: &[Value], pid: Option<u64>) -> Option<u64> {
+    let made_by_us = |node: &Value| {
+        let Some(pid) = pid else {
+            return true;
+        };
+        let client = node["info"]["props"]["client.id"].as_u64();
+        objects.iter().any(|object| {
+            object["type"] == "PipeWire:Interface:Client"
+                && object["id"].as_u64() == client
+                && object["info"]["props"]["pipewire.sec.pid"].as_u64() == Some(pid)
+        })
+    };
+    objects
+        .iter()
+        .filter(|object| object["type"] == "PipeWire:Interface:Node")
+        .filter(|object| object["info"]["props"]["node.name"] == NODE_NAME)
+        .find(|object| made_by_us(object))
+        .and_then(|object| object["id"].as_u64())
+}
+
+async fn dump(pipewire_dir: Option<&Path>) -> Result<Vec<Value>, TogetherError> {
+    graph::dump(pipewire_dir).await.map_err(TogetherError::Dump)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_config_names_the_output_and_keeps_its_streams_in_one_group() {
+        let text = config("Speakers + \"Tab\"");
+        assert!(text.contains(r#"node.name = "smoothie-link.together""#));
+        assert!(text.contains(r#"node.description = "Speakers + \"Tab\"""#));
+        assert!(text.contains("combine.on-demand-streams = true"));
+        assert!(text.contains("combine.latency-compensate = true"));
+        assert!(text.contains(r#"node.link-group = "smoothie-link.together""#));
+    }
+
+    #[test]
+    fn a_member_is_one_metadata_key_aimed_at_its_sink() {
+        assert_eq!(
+            member_key("alsa_output.pci-0000_00_1f.3.analog-stereo"),
+            "combine.on-demand-stream.alsa_output_pci-0000_00_1f_3_analog-stereo"
+        );
+        assert_eq!(
+            member_value("smoothie-link.speaker.ABCD1234"),
+            r#"{ target.object = "smoothie-link.speaker.ABCD1234" node.dont-reconnect = true }"#
+        );
+    }
+
+    #[test]
+    fn the_together_node_is_the_one_its_process_made() {
+        let objects: Vec<Value> = serde_json::from_str(
+            r#"[
+                {"id": 30, "type": "PipeWire:Interface:Client",
+                 "info": {"props": {"pipewire.sec.pid": 1}}},
+                {"id": 31, "type": "PipeWire:Interface:Client",
+                 "info": {"props": {"pipewire.sec.pid": 2}}},
+                {"id": 40, "type": "PipeWire:Interface:Node",
+                 "info": {"props": {"node.name": "smoothie-link.together", "client.id": 30}}},
+                {"id": 41, "type": "PipeWire:Interface:Node",
+                 "info": {"props": {"node.name": "smoothie-link.together", "client.id": 31}}},
+                {"id": 42, "type": "PipeWire:Interface:Port", "info": {"props": {}}}
+            ]"#,
+        )
+        .unwrap();
+        assert_eq!(together_node(&objects, Some(2)), Some(41));
+        assert_eq!(together_node(&objects, Some(3)), None);
+    }
+}

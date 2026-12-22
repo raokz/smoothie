@@ -1,0 +1,240 @@
+[[link]]
+app = "com.visualstudio.code"
+package = "visual-studio-code-bin"
+
+[[link]]
+app = "com.vscodium.codium"
+package = "vscodium-bin"
+
+[[link]]
+app = "com.sublimehq.SublimeText"
+package = "sublime-text-4"
+
+[[link]]
+app = "com.google.AndroidStudio"
+package = "android-studio"
+
+[[link]]
+app = "com.jetbrains.PyCharm-Community"
+package = "pycharm-community-edition"
+
+[[link]]
+app = "io.dbeaver.DBeaverCommunity"
+package = "dbeaver"
+
+[[link]]
+app = "com.getpostman.Postman"
+package = "postman-bin"
+
+[[link]]
+app = "cc.arduino.IDE2"
+package = "arduino-ide-bin"
+
+[[app]]
+app = "cursor"
+package = "cursor-bin"
+name = "Cursor"
+summary = "Code editor with AI agents built in"
+description = [
+    "Cursor is a code editor built around AI agents. Describe a change in plain words, and an agent reads your project, edits the files and runs the commands while you review what it did.",
+    "• Hand several tasks to agents at once\n• Ask questions about your code base\n• Pick from several AI models\n• Keep your VS Code extensions, themes and shortcuts",
+]
+developer = "Anysphere"
+licence = "LicenseRef-proprietary"
+homepage = "https://cursor.com"
+categories = ["Development", "IDE", "TextEditor"]
+keywords = ["code", "editor", "ai", "agent", "ide", "programming"]
+icon = "https://cursor.com/marketing-static/icon-512x512.png"
+screenshots = [
+    "https://upload.wikimedia.org/wikipedia/commons/4/4c/Cursor_AI_Coding_Agent.png",
+    "https://upload.wikimedia.org/wikipedia/commons/4/44/Cursor_Screenshot.png",
+]
+
+[[list]]
+title = "Write code"
+apps = ["com.visualstudio.code", "cursor", "dev.zed.Zed", "jetbrains-toolbox", "com.vscodium.codium", "com.sublimehq.SublimeText", "org.kde.kate", "org.godotengine.Godot.desktop"]
+
+[[list]]
+title = "Build and test"
+apps = ["docker-desktop", "io.podman_desktop.PodmanDesktop", "com.getpostman.Postman", "com.usebruno.Bruno", "yaak", "io.dbeaver.DBeaverCommunity", "io.beekeeperstudio.Studio", "com.axosoft.GitKraken", "lens"]
+
+[[link]]
+app = "com.jetbrains.IntelliJ-IDEA-Ultimate"
+package = "intellij-idea-ultimate-edition"
+
+[[link]]
+app = "net.portswigger.BurpSuite-Community"
+package = "burpsuite"
+
+[[link]]
+app = "com.jpexs.decompiler.flash"
+package = "ffdec-bin"
+
+[[link]]
+app = "org.processing.processingide.desktop"
+package = "processing-bin"
+
+[[link]]
+app = "org.turbowarp.TurboWarp"
+package = "turbowarp-desktop-bin"
+
+[[link]]
+app = "org.eclipse.Java"
+package = "eclipse-java-bin"
+
+[[link]]
+app = "com.github.Murmele.Gittyup"
+package = "gittyup"
+
+[[link]]
+app = "com.unity.UnityHub"
+package = "unityhub"
+
+[[link]]
+app = "io.github.dman95.SASM"
+package = "sasm"
+
+[[link]]
+app = "io.github.eteran.edb-debugger"
+package = "edb-debugger"
+
+[[link]]
+app = "net.sourceforge.squirrel_sql"
+package = "squirrel-sql"
+
+[[app]]
+app = "docker-desktop"
+package = "docker-desktop"
+name = "Docker Desktop"
+summary = "Build and run containers from one app"
+description = [
+    "Docker Desktop runs Docker in a small virtual machine of its own and gives you a window to manage it. Start, stop and inspect containers, images and volumes, read their logs and open a shell in any of them.",
+    "It brings the docker and docker compose commands with it, and can run a single-node Kubernetes cluster.",
+    "It keeps its own engine, separate from the docker system service, and needs hardware virtualisation: your account must be in the kvm group. Free for personal use, education and small businesses; larger companies need a paid plan.",
+]
+developer = "Docker"
+licence = "LicenseRef-proprietary"
+homepage = "https://www.docker.com/products/docker-desktop/"
+categories = ["Development"]
+keywords = ["docker", "containers", "compose", "kubernetes", "images", "devops"]
+icon = "https://avatars.githubusercontent.com/u/5429470?s=512&v=4"
+
+[[app]]
+app = "jetbrains-toolbox"
+package = "jetbrains-toolbox"
+name = "JetBrains Toolbox"
+summary = "Install and update JetBrains IDEs"
+description = [
+    "Toolbox installs IntelliJ IDEA, PyCharm, WebStorm, CLion, Rider, GoLand, RustRover and the other JetBrains IDEs, and keeps each one up to date. Pick a version, roll back to an older one, or keep several side by side.",
+    "It lists your recent projects across every IDE, so you can open any of them from one place.",
+    "Toolbox itself is free. Most of the IDEs it installs need a JetBrains subscription; some have free editions.",
+]
+developer = "JetBrains"
+licence = "LicenseRef-proprietary"
+homepage = "https://www.jetbrains.com/toolbox-app/"
+categories = ["Development", "IDE"]
+keywords = ["jetbrains", "intellij", "pycharm", "webstorm", "clion", "rider", "goland", "ide"]
+icon = "https://avatars.githubusercontent.com/u/878437?s=512&v=4"
+
+[[app]]
+app = "yaak"
+package = "yaak-bin"
+name = "Yaak"
+summary = "API client for REST, GraphQL, WebSockets and gRPC"
+description = [
+    "Yaak sends requests to the APIs you build and use: REST, GraphQL, WebSockets, server-sent events and gRPC. Keep requests in folders, switch between environments and chain one response into the next request.",
+    "It works offline and needs no account. Workspaces can be saved as plain files in a folder, so you can keep them in Git beside your code.",
+]
+developer = "Yaak"
+licence = "MIT"
+homepage = "https://yaak.app"
+categories = ["Development", "Network"]
+keywords = ["api", "rest", "http", "graphql", "grpc", "websocket", "postman", "client"]
+icon = "https://github.com/mountain-loop/yaak/raw/main/crates-tauri/yaak-app-client/icons/icon.png"
+screenshots = ["https://yaak.app/static/screenshot.png"]
+
+[[app]]
+app = "tableplus"
+package = "tableplus"
+name = "TablePlus"
+summary = "Native client for SQL and NoSQL databases"
+description = [
+    "TablePlus opens PostgreSQL, MySQL, MariaDB, SQLite, Redis, Microsoft SQL Server and other databases in one window. Browse and edit rows like a spreadsheet, write queries with autocomplete, and change table structure.",
+    "Connect over SSH, and review every change before it is written to the database.",
+    "Free to use with limits on open tabs, windows and connections; a licence removes them.",
+]
+developer = "TablePlus"
+licence = "LicenseRef-proprietary"
+homepage = "https://tableplus.com/linux"
+categories = ["Development", "Database"]
+keywords = ["database", "sql", "postgres", "mysql", "sqlite", "redis", "client"]
+icon = "https://avatars.githubusercontent.com/u/29408238?s=512&v=4"
+
+[[app]]
+app = "lens"
+package = "lens-bin"
+name = "Lens"
+summary = "Desktop app for Kubernetes clusters"
+description = [
+    "Lens shows your Kubernetes clusters in one window: workloads, pods, logs, events and resource use. Open a shell in a pod, forward a port or edit a resource without reaching for kubectl.",
+    "It picks up the clusters in your kubeconfig on its own.",
+    "You sign in with a Lens ID. The Personal plan is free for students, hobbyists and people at small companies; larger companies need a paid plan.",
+]
+developer = "Lens"
+licence = "LicenseRef-proprietary"
+homepage = "https://lenshq.io"
+categories = ["Development"]
+keywords = ["kubernetes", "k8s", "kubectl", "clusters", "devops", "containers"]
+icon = "https://avatars.githubusercontent.com/u/62133242?s=512&v=4"
+
+[[link]]
+app = "com.visualstudio.code-oss"
+package = "code"
+
+[[link]]
+app = "io.qt.QtCreator"
+package = "qtcreator"
+
+[[link]]
+app = "org.kde.kate"
+package = "kate"
+
+[[link]]
+app = "org.godotengine.GodotSharp"
+package = "godot-mono"
+
+[[link]]
+app = "com.usebruno.Bruno"
+package = "bruno-bin"
+
+[[link]]
+app = "io.beekeeperstudio.Studio"
+package = "beekeeper-studio-bin"
+
+[[link]]
+app = "dev.pulsar_edit.Pulsar"
+package = "pulsar-bin"
+
+[[link]]
+app = "org.dbgate.DbGate"
+package = "dbgate-bin"
+
+[[link]]
+app = "net.werwolv.ImHex"
+package = "imhex-bin"
+
+[[link]]
+app = "io.gdevelop.ide"
+package = "gdevelop-bin"
+
+[[link]]
+app = "org.pgadmin.pgadmin4"
+package = "pgadmin4-desktop"
+
+[[link]]
+app = "com.jetpackduba.Gitnuro"
+package = "gitnuro-bin"
+
+[[link]]
+app = "com.redis.RedisInsight"
+package = "redisinsight-bin"

@@ -1,0 +1,37 @@
+[Unit]
+Description=smoothie-vpn kill switch: no traffic outside %i
+Documentation=file:///usr/lib/smoothie/root/vpn-killswitch
+After=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/smoothie/root/vpn-killswitch up %i
+# reload re-reads the endpoints and fwmark once the tunnel is up, without lifting the block
+ExecReload=/usr/lib/smoothie/root/vpn-killswitch up %i
+ExecStop=/usr/lib/smoothie/root/vpn-killswitch down %i
+# /run/smoothie-vpn outlives the unit: smoothie-vpn and the hotspot read its marks, vpn-lan shares it
+ProtectSystem=strict
+RuntimeDirectory=smoothie-vpn
+RuntimeDirectoryPreserve=yes
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+# vpn-helper resolves endpoint host names (resolved's socket, or DNS itself)
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

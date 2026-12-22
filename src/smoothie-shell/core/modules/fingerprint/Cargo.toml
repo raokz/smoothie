@@ -1,0 +1,24 @@
+[package]
+name = "smoothie-core-fingerprint"
+description = "smoothie-core's fingerprint module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+smoothie-core-theme-settings.workspace = true
+anyhow.workspace = true
+futures-util.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+smoothie-power-state.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

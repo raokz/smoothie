@@ -1,0 +1,16 @@
+// smoothie-hotspot: the user at the seat (the active local session), admin or not, turns their own
+// hotspot (smoothie-hotspot@USER.service, which reads the name and password from their
+// ~/.config/smoothie/hotspot.json) on and off without a password, as NetworkManager lets them share
+// a connection. A session not in front (SSH, after a VT switch) gets systemd's admin prompt. systemd
+// asks an admin for any unit, and a .policy can't name one unit, hence a rule.
+polkit.addRule(function (action, subject) {
+    if (action.id !== "org.freedesktop.systemd1.manage-units") return polkit.Result.NOT_HANDLED;
+    var unit = action.lookup("unit") || "";
+    var verb = action.lookup("verb") || "";
+    if (unit === "smoothie-hotspot@" + subject.user + ".service" &&
+        ["start", "stop", "restart", "try-restart"].indexOf(verb) >= 0 &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

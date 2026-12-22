@@ -1,0 +1,30 @@
+[package]
+name = "smoothie-installer-text"
+description = "The installer's text front end, for a VT or a serial console"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "smoothie-installer-text"
+path = "src/main.rs"
+
+[dependencies]
+smoothie-install-proto.workspace = true
+smoothie-core-proto = { path = "../../smoothie-shell/core/proto" }
+serde_json.workspace = true
+zeroize.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+tokio.workspace = true
+zbus.workspace = true
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+jiff = { version = "0.2.43", default-features = false, features = ["std", "tzdb-zoneinfo"] }
+qrcodegen = "1.8.0"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

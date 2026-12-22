@@ -1,0 +1,119 @@
+[[link]]
+app = "com.bitwarden.desktop"
+package = "bitwarden"
+
+[[link]]
+app = "com.protonvpn.www"
+package = "proton-vpn-gtk-app"
+
+[[link]]
+app = "org.localsend.localsend_app"
+package = "localsend-bin"
+
+[[link]]
+app = "com.prusa3d.PrusaSlicer"
+package = "prusa-slicer"
+
+[[link]]
+app = "com.google.EarthPro"
+package = "google-earth-pro"
+
+[[link]]
+app = "org.jdownloader.JDownloader"
+package = "jdownloader2"
+
+[[link]]
+app = "com.mongodb.Compass"
+package = "mongodb-compass-bin"
+
+[[link]]
+app = "com.w1hkj.flrig"
+package = "flrig"
+
+[[link]]
+app = "io.webtorrent.WebTorrent"
+package = "webtorrent-desktop-bin"
+
+[[link]]
+app = "io.github.hakuneko.HakuNeko"
+package = "hakuneko-desktop-bin"
+
+[[link]]
+app = "com.xunlei.Thunder"
+package = "xunlei-bin"
+
+[[link]]
+app = "app.polychromatic.controller"
+package = "polychromatic"
+
+[[link]]
+app = "com.baidu.NetDisk"
+package = "baidunetdisk-bin"
+
+[[link]]
+app = "com.github.arminstraub.krop"
+package = "krop"
+
+[[link]]
+app = "io.github.mhogomchungu.media-downloader"
+package = "media-downloader"
+
+[[link]]
+app = "com.mikrotik.WinBox"
+package = "winbox"
+
+[[link]]
+app = "com.simplenote.Simplenote"
+package = "simplenote-electron-bin"
+
+[[link]]
+app = "com.synology.SynologyAssistant"
+package = "synology-assistant"
+
+[[link]]
+app = "com.synology.SynologyDrive"
+package = "synology-drive"
+
+[[link]]
+app = "com.yubico.yubioath"
+package = "yubico-authenticator-bin"
+
+[[link]]
+app = "dev.neovide.neovide"
+package = "neovide"
+
+[[link]]
+app = "info.olasagasti.revelation.desktop"
+package = "revelation"
+
+[[link]]
+app = "io.github.giantpinkrobots.varia"
+package = "varia"
+
+[[link]]
+app = "io.github.mhogomchungu.sirikali"
+package = "sirikali-bin"
+
+[[link]]
+app = "io.github.realmazharhussain.GdmSettings"
+package = "gdm-settings"
+
+[[link]]
+app = "io.github.slgobinath.SafeEyes"
+package = "safeeyes"
+
+[[link]]
+app = "io.github.trigg.discover_overlay"
+package = "discover-overlay"
+
+[[link]]
+app = "net.sourceforge.artha.Artha"
+package = "artha"
+
+[[link]]
+app = "org.arrl.trustedqsl"
+package = "trustedqsl"
+
+[[link]]
+app = "com.geeks3d.furmark"
+package = "furmark"

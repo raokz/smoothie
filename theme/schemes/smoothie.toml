@@ -1,0 +1,47 @@
+name = "Smoothie"
+tags = ["warm", "vivid"]
+wallpapers = ["raokz/smoothie-wallpapers"]
+# the picture before one is picked: owner/repo/path in a wallpaper repo, installed with the
+# system from that repo's commit, and refused unless it has that sha256. Its depth map is beside
+# it, NAME-depth.png
+default_wallpaper = "raokz/smoothie-wallpapers/olympus-mons.jpg"
+default_wallpaper_commit = "289cb3526d7c0c6b98d18c0f6c8f84e5e33c3b10"
+default_wallpaper_sha256 = "a52758dac68c1dd8f59f0ff6469b04688e4cf555a83d6ebc780f11ccd6bd01de"
+default_wallpaper_depth_sha256 = "6b0cf5bff0af02942dd0be4cdd07a79e1252ecaa8b19f1e25f432a7de66dfa82"
+
+[colors]
+bg         = "#121212"
+bg_alt     = "#1C1C1C"
+surface    = "#2A2A2A"
+overlay    = "#444444"
+fg         = "#E0E0E0"
+fg_alt     = "#F0F0F0"
+fg_bright  = "#FFFFFF"
+teal       = "#3DDBD9"
+accent     = "#FF8A4C"
+accent_alt = "#78A9FF"
+accent_dim = "#C9683A"
+comment    = "#6B6B6B"
+red        = "#EE5396"
+orange     = "#FFB454"
+yellow     = "#F1C21B"
+green      = "#42BE65"
+purple     = "#BE95FF"
+
+[terminal]
+color8  = "#6B6B6B"
+color9  = "#F172A9"
+color10 = "#64CA81"
+color11 = "#F4CD44"
+color12 = "#9BBEFF"
+color13 = "#CAA8FF"
+color14 = "#60E1E0"
+
+[syntax]
+keyword   = "#FF8A4C"
+function  = "#78A9FF"
+string    = "#BE95FF"
+number    = "#82CFFF"
+type      = "#3DDBD9"
+operator  = "#A8A8A8"
+parameter = "#FFB454"

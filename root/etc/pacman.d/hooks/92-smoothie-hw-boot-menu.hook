@@ -1,0 +1,13 @@
+# A hardware fix's kernel parameters (src/smoothie-hw, lib/smoothie/hw/cmdline.d) are read by
+# /etc/default/grub.d/smoothie.cfg when the boot menu is written.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = usr/lib/smoothie/hw/cmdline.d/*.conf
+
+[Action]
+Description = Writing the boot menu again for a hardware fix...
+When = PostTransaction
+Exec = /bin/sh -c '[ ! -f /boot/grub/grub.cfg ] || exec grub-mkconfig -o /boot/grub/grub.cfg'

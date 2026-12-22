@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+# Builds Smoothie's root file system from Smoothie's published packages: pacstrap of the `smoothie` package
+# (and what an installed disk needs beyond it) from [smoothie] and the Arch snapshot its packages
+# are built against, then the live user, and the package stores the ISO carries beside it.
+#   build-root BUNDLE     as root, on an Arch machine with arch-install-scripts, smoothie-keyring
+#                         and smoothie-mirrorlist (WORK: lib.sh)
+# BUNDLE is a git bundle holding the main branch to build and its release's tag (git bundle create
+# X.bundle main v2026.12.16). The commit must carry that tag and [smoothie] must serve that release's
+# packages, so a published ISO leads back to one commit; SMOOTHIE_ISO_TEST=1 builds anything (lib.sh):
+# what isn't packaged (the live layer, the installer) comes from its commit.
+# The package cache is the host's.
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+. "$here/lib.sh"
+bundle=$(realpath "${1:?usage: build-root BUNDLE}")
+conf=$work/pacman.conf
+snapshot=$work/smoothie-snapshot
+
+need_root
+need_tools pacstrap arch-chroot systemd-nspawn pacman gpg bsdtar git setpriv
+# The trust anchor is the builder's: pacstrap -K fills the root's keyring from the builder's
+# keyring packages (smoothie-keyring's keys with their trust), and [smoothie]'s address is the
+# builder's mirrorlist file, so neither is written into these scripts
+need_packages smoothie-keyring smoothie-mirrorlist
+[ -f "$smoothie_mirrorlist" ] || die "$smoothie_mirrorlist missing (smoothie-mirrorlist)"
+need_key "$smoothie_key"
+[ ! -e "$work" ] || die "$work exists; remove it first"
+install -d -m 0755 "$root"
+
+# The bundle's commit, checked out once: what the ISO is made of beyond the packages is read
+# from here from now on
+git clone -q -b main "$bundle" "$src"
+if [ "${SMOOTHIE_ISO_TEST:-}" = 1 ]; then
+  release=test
+else
+  release=$(tagged_release "$src") ||
+    die "the bundle's commit has no single release tag such as v2026.12.16 (docs/RELEASES.md); SMOOTHIE_ISO_TEST=1 makes a test build of it"
+fi
+echo "$release" >"$work/release"
+
+# The Arch snapshot Smoothie's packages are built against: its day is in the current smoothie-snapshot
+# package of [smoothie], read with a database of its own (the builder's stays untouched) and its
+# signature checked against the builder's keyring. Smoothie's packages pin exact Arch versions, so
+# the root's Arch packages come from that day only, never the live mirrors
+probe=$work/snapshot-probe
+install -d "$probe/db" "$probe/cache"
+printf '%s\n' '[options]' 'Architecture = auto' 'SigLevel = Required' 'LocalFileSigLevel = Required' '' \
+  '[smoothie]' "Include = $smoothie_mirrorlist" >"$probe/pacman.conf"
+with_retries pacman --config "$probe/pacman.conf" --dbpath "$probe/db" --cachedir "$probe/cache" \
+  --logfile /dev/null --noconfirm --noprogressbar -Swdd --refresh -- smoothie-snapshot >/dev/null ||
+  die "smoothie-snapshot didn't download"
+snapshot_packages=("$probe"/cache/smoothie-snapshot-*.pkg.tar.zst)
+[ "${#snapshot_packages[@]}" = 1 ] && [ -f "${snapshot_packages[0]}" ] ||
+  die "[smoothie] gave no single smoothie-snapshot package: ${snapshot_packages[*]}"
+bsdtar -xOf "${snapshot_packages[0]}" etc/pacman.d/smoothie-snapshot >"$snapshot" ||
+  die "smoothie-snapshot holds no etc/pacman.d/smoothie-snapshot"
+servers=$(grep -v '^[[:space:]]*\(#\|$\)' "$snapshot" || true)
+[[ $servers =~ ^'Server = https://archive.archlinux.org/repos/'[0-9]{4}/[0-9]{2}/[0-9]{2}/'$repo/os/$arch'$ ]] ||
+  die "smoothie-snapshot names no single Arch Archive day: $servers"
+rm -rf "$probe"
+
+# The build's pacman.conf: [smoothie] above Arch's repositories, so a package both have comes from
+# Smoothie. Arch's databases are not signed, its packages are. Hooks come from the root only: pacman's
+# default HookDir is the builder's /etc/pacman.d/hooks, where a hook named as a package's would
+# replace the package's own
+{
+  printf '%s\n' '[options]' 'Architecture = auto' 'SigLevel = Required' 'LocalFileSigLevel = Required' \
+    'ParallelDownloads = 5' "HookDir = $root/etc/pacman.d/hooks" '' '[smoothie]' 'SigLevel = Required' "Include = $smoothie_mirrorlist"
+  for repo in core extra multilib; do
+    printf '\n%s\n' "[$repo]" 'SigLevel = Required DatabaseOptional' "Include = $snapshot"
+  done
+} >"$conf"
+
+# Before the packages, so smoothie-system's install script finds it: @boot-state's mount point
+# (build-image makes it the subvolume), where sbctl keeps its keys. The installer's own mark on
+# @boot-state (installer-layout) is never here
+install -d -m 0700 "$root/var/lib/smoothie-boot"
+
+# the processors' microcode: the live image starts on any machine (the microcode hook puts it
+# in the boot image). The kernel's headers: DKMS builds the camera's modules (v4l2loopback, which
+# every camera app opens, and Intel's camera drivers) against them, here and at each kernel update. syslinux, archiso's boot image hooks and the installer's sway are not
+# here: the ISO takes them from the builder and the live layer (build-iso), so no install gets
+# them. -M: the root's mirrorlist is its package's, not the builder's
+mapfile -t image_packages < <(grep -v '^#' "$src/src/smoothie-iso/image-packages" | tr ' ' '\n' | grep .)
+# packages.txt's "optional:" packages: part of a new install, which the Store may remove later
+# (pacstrap never installs smoothie's optdepends). Read on a sysfs with no graphics chip, so no
+# "gpu-MAKER:" line counts
+install -d "$work/no-gpu/sys/bus/pci/devices"
+optional=$(SMOOTHIE_SYSROOT=$work/no-gpu unprivileged "$src/root/packages" store) || die "root/packages failed"
+rm -rf "$work/no-gpu"
+mapfile -t optional_packages < <(awk '$2 == "optional" { print $1 }' <<<"$optional")
+[ ${#optional_packages[@]} -gt 0 ] || die "packages.txt names no optional package"
+root_packages=(base linux-zen linux-zen-headers linux-firmware amd-ucode intel-ucode smoothie
+  "${optional_packages[@]}" "${image_packages[@]}")
+# Downloaded first into the host's cache, where pacstrap -c finds them: pacstrap can't run again
+# on a half-made root, a download can
+prefetch=$work/prefetch-db
+install -d "$prefetch"
+with_retries pacman --config "$conf" --dbpath "$prefetch" --logfile /dev/null --noconfirm --noprogressbar \
+  -Syw -- "${root_packages[@]}" || die "the root's packages didn't download"
+rm -rf "$prefetch"
+pacstrap -C "$conf" -c -K -M "$root" "${root_packages[@]}"
+
+# need_release WHERE: the packages on stdin ("NAME VERSION" lines) are this release's
+need_release() {
+  local others
+  [ "$release" != test ] || { cat >/dev/null; return 0; }
+  others=$(other_releases "$release")
+  [ -z "$others" ] || die "$1 has Smoothie packages that are not $release's: $(paste -sd ' ' <<<"$others")"
+}
+pacman -Q --root "$root" | need_release "the root"
+
+# What the packages' install scripts do, checked here, where a miss would otherwise show only on
+# an installed machine: smoothie-system's repos step gives the root [smoothie] and the snapshot (the day
+# this build read), and the splash is chosen, which the installer requires
+grep -qx '\[smoothie\]' "$root/etc/pacman.conf" || die "the root's pacman.conf has no [smoothie]: smoothie-system's repos step didn't run"
+cmp -s "$snapshot" "$root/etc/pacman.d/smoothie-snapshot" ||
+  die "the root's smoothie-snapshot is not the one this build read ([smoothie] moved it during the build): run it again"
+grep -qs '^[[:space:]]*Theme[[:space:]]*=[[:space:]]*smoothie[[:space:]]*$' "$root/etc/plymouth/plymouthd.conf" ||
+  die "the root's plymouthd.conf doesn't choose the smoothie splash"
+[ -f "$root/usr/share/plymouth/themes/smoothie/smoothie.plymouth" ] || die "the root has no smoothie splash theme: smoothie-plymouth is missing"
+# The firewall on from the first boot: smoothie-system's install script turns it on, which needs ufw
+# installed before it (smoothie-system depends on it)
+grep -qx 'ENABLED=yes' "$root/etc/ufw/ufw.conf" && [ -L "$root/etc/systemd/system/multi-user.target.wants/ufw.service" ] ||
+  die "the root's firewall is off: smoothie-system's firewall step didn't turn ufw on"
+# What the installer runs on the installed disk: the undo's boot image hook, the boot image
+# settings that name it, and sudo for the wheel group the user joins
+[ -f "$root/usr/lib/initcpio/install/smoothie-undo" ] || die "the root has no smoothie-undo boot image hook: smoothie-undo is missing"
+[ -f "$root/etc/mkinitcpio.conf.d/00-smoothie-installed.conf" ] ||
+  die "the root has no /etc/mkinitcpio.conf.d/00-smoothie-installed.conf: smoothie-system is missing it"
+[ -x "$root/usr/bin/sudo" ] || die "the root has no sudo"
+# Every program the installer's engine runs, as its tool lists name them: a package that drops
+# one (as ntfs-3g did ntfsresize) shows here, not as an install that stops halfway
+engine=$src/src/smoothie-installer/engine/src
+tools=$(grep -hoE '"/usr/[^"]+"' "$engine/runner/tool_paths.rs" "$engine/live/tools.rs" | tr -d '"' | sort -u) ||
+  die "found none of the installer's programs in its tool lists"
+missing=$(for tool in $tools; do [ -x "$root$tool" ] || printf ' %s' "$tool"; done)
+[ -z "$missing" ] || die "the root lacks what the installer runs:$missing"
+
+[ -x "$root/usr/bin/zsh" ] || die "the root has no zsh"
+arch-chroot "$root" useradd -m -G wheel -s /usr/bin/zsh "$user"
+
+# Every maker's "gpu-MAKER:" packages, as a package store beside the system image that the
+# installer adds a machine's own from. root/packages, the list's only reader, names them on a
+# made-up sysfs with one chip of each maker, against one with none (never the builder's own
+# graphics); they are downloaded with what they need that the root lacks. An "aur:" one would
+# need building: none exists, and the build stops if one appears
+sysfs=$work/sysfs
+install -d "$sysfs/none/sys/bus/pci/devices"
+for vendor in 0x8086 0x1002 0x10de; do
+  install -d "$sysfs/all/sys/bus/pci/devices/$vendor"
+  echo 0x030000 >"$sysfs/all/sys/bus/pci/devices/$vendor/class"
+  echo "$vendor" >"$sysfs/all/sys/bus/pci/devices/$vendor/vendor"
+done
+listed() { SMOOTHIE_SYSROOT=$sysfs/$1 unprivileged "$src/root/packages" "$2"; }
+none_aur=$(listed none aur) || die "root/packages failed"
+all_aur=$(listed all aur) || die "root/packages failed"
+[ "$none_aur" = "$all_aur" ] || die "a gpu- line names an AUR package, which this build does not add"
+none_repo=$(listed none repo) || die "root/packages failed"
+all_repo=$(listed all repo) || die "root/packages failed"
+mapfile -t gpu_packages < <(comm -13 <(sort -u <<<"$none_repo") <(sort -u <<<"$all_repo") | grep . || true)
+for pkg in "${gpu_packages[@]}"; do
+  [[ $pkg =~ ^[a-z0-9@._+-]+([<>=]+[A-Za-z0-9.:_+~-]+)?$ ]] || die "odd package name: $pkg"
+done
+rm -rf "$sysfs"
+# Every hardware fix's package and the packages it needs (src/smoothie-hw), matching this machine or
+# not: the installer adds the ones whose match fits (docs/adr/0003)
+fix_list=$(unprivileged python3 -I "$src/root/etc/smoothie/hw" --fixes "$src/src/smoothie-hw/fixes" store) ||
+  die "the hardware fixes don't read"
+mapfile -t fix_packages < <(grep . <<<"$fix_list" || true)
+for pkg in "${fix_packages[@]}"; do
+  [[ $pkg =~ ^[a-z0-9@._+-]+$ ]] || die "odd package name: $pkg"
+done
+gpu_packages+=("${fix_packages[@]}")
+# The builder's pacman on the root's database, through the build's pacman.conf: signatures are
+# checked, nothing is installed and no script runs
+root_pacman=(pacman --root "$root" --dbpath "$root/var/lib/pacman" --config "$conf" --logfile /dev/null
+  --noconfirm --noprogressbar)
+install -d "$work/store" "$work/live-packages"
+if [ "${#gpu_packages[@]}" -gt 0 ]; then
+  with_retries "${root_pacman[@]}" -Sw --needed --cachedir "$work/store" -- "${gpu_packages[@]}" ||
+    die "the package store didn't download"
+  pacman -Qp "$work"/store/*.pkg.tar.zst | need_release "the package store"
+fi
+# sway, the installer session's compositor, with what it needs that the root lacks (pacman -Sw
+# fetches only those): build-iso puts their files in the live layer
+with_retries "${root_pacman[@]}" -Sw --cachedir "$work/live-packages" -- sway ||
+  die "sway didn't download"
+
+# Removed from inside the root, where an absolute link in it leads. Per-machine state is not
+# removed here: build-image refuses an image that has any
+in_root /usr/bin/rm -rf /root/.cache
+touch "$work/built-root"
+echo "build-root: done, $root"

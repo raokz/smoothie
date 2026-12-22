@@ -1,0 +1,1206 @@
+/* YouTube in the scheme's colors. smoothie-theme fills this in and joins it with the other sites
+ * that are switched on ([browser] sites and [browser.site] in ~/.config/smoothie/settings.toml)
+ * into ~/.config/smoothie/theme/browser-sites.css, which the browser's startup hook loads
+ * (~/.local/share/smoothie/browser/startup.sys.mjs). A sheet loaded that way only beats the page's
+ * own rules where it says !important, so every line here does.
+ *
+ * The file name is the site's name in Settings. The scheme is filled in once, in the first
+ * block; the icons near the end have their color written into them, so they take a
+ * placeholder each.
+ *
+ * Which of YouTube's colors is which comes from catppuccin/userstyles (styles/youtube),
+ * Copyright (c) 2021 Catppuccin, MIT: LICENSE.catppuccin beside this file. */
+
+@-moz-document domain("www.youtube.com") {
+  :root {
+    --smoothie-bg: {{bg}};
+    --smoothie-bg-alt: {{bg_alt}};
+    --smoothie-surface: {{surface}};
+    --smoothie-overlay: {{overlay}};
+    --smoothie-fg: {{fg}};
+    --smoothie-comment: {{comment}};
+    --smoothie-accent: {{accent}};
+    --smoothie-accent-alt: {{accent_alt}};
+    --smoothie-accent-dim: {{accent_dim}};
+    --smoothie-red: {{red}};
+    --smoothie-orange: {{orange}};
+    --smoothie-yellow: {{yellow}};
+    --smoothie-green: {{green}};
+    --smoothie-teal: {{teal}};
+    --smoothie-purple: {{purple}};
+    /* in between: text from bright to dim, grounds darker than the page's */
+    --smoothie-fg-2: color-mix(in srgb, var(--smoothie-fg) 75%, var(--smoothie-comment));
+    --smoothie-fg-3: color-mix(in srgb, var(--smoothie-fg) 55%, var(--smoothie-comment));
+    --smoothie-fg-4: color-mix(in srgb, var(--smoothie-fg) 25%, var(--smoothie-comment));
+    --smoothie-faint: color-mix(in srgb, var(--smoothie-comment) 60%, var(--smoothie-overlay));
+    --smoothie-bg-deep: color-mix(in srgb, var(--smoothie-bg) 88%, black);
+    --smoothie-bg-deepest: color-mix(in srgb, var(--smoothie-bg) 76%, black);
+  }
+
+  /* YouTube's newer colors sit in slots with machine-made names, the same in each of its
+   * apps. Each is set by what it holds in YouTube's dark look: a grey by how light it is, a
+   * color by its hue. site-slots (beside this file) wrote the list and writes it again when
+   * YouTube adds a slot. */
+  /* slots: begin (site-slots writes this part) */
+  :root,
+  [dark],
+  [light] {
+    --t4726c68ef6d7b08f: color-mix(in srgb, color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) 60%, transparent) !important;
+    --t99f774684cbb9703: color-mix(in srgb, color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) 30%, transparent) !important;
+    --tf0a0d1154827847f: color-mix(in srgb, color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) 60%, transparent) !important;
+    --tdbe50d27d51f5093: color-mix(in srgb, color-mix(in srgb, var(--smoothie-teal) 30%, var(--smoothie-bg)) 30%, transparent) !important;
+    --tfa3475c508f5dfef: color-mix(in srgb, var(--smoothie-accent) 30%, var(--smoothie-bg)) !important;
+    --t441a0e44e495381a: color-mix(in srgb, var(--smoothie-accent) 35%, var(--smoothie-fg)) !important;
+    --tc980c5478124c8c7: color-mix(in srgb, var(--smoothie-accent) 35%, var(--smoothie-fg)) !important;
+    --td176b92ada598f8f: color-mix(in srgb, var(--smoothie-accent-alt) 30%, var(--smoothie-bg)) !important;
+    --tff65993384bb4560: color-mix(in srgb, var(--smoothie-accent-alt) 30%, var(--smoothie-bg)) !important;
+    --t206f3fa2e01af22d: color-mix(in srgb, var(--smoothie-accent-alt) 35%, var(--smoothie-fg)) !important;
+    --t264e2c9cb87891f9: color-mix(in srgb, var(--smoothie-accent-alt) 35%, var(--smoothie-fg)) !important;
+    --t34f46f0f2c13d328: color-mix(in srgb, var(--smoothie-accent-alt) 35%, var(--smoothie-fg)) !important;
+    --tf8fd38cbdab81862: color-mix(in srgb, var(--smoothie-bg) 30%, transparent) !important;
+    --tc54fd20dab7048eb: color-mix(in srgb, var(--smoothie-bg) 60%, transparent) !important;
+    --t5978da8d584b8fe9: color-mix(in srgb, var(--smoothie-bg) 70%, transparent) !important;
+    --t25a42c37f53e50e0: color-mix(in srgb, var(--smoothie-bg) 75%, transparent) !important;
+    --ta889dfda9605a358: color-mix(in srgb, var(--smoothie-bg) 80%, transparent) !important;
+    --t5355e7dcd3a33a2f: color-mix(in srgb, var(--smoothie-bg) 85%, transparent) !important;
+    --t0a1249f7c9e82b5e: color-mix(in srgb, var(--smoothie-bg-deepest) 10%, transparent) !important;
+    --t2c3e55cb638348df: color-mix(in srgb, var(--smoothie-bg-deepest) 10%, transparent) !important;
+    --tb7d74bb3291c951d: color-mix(in srgb, var(--smoothie-bg-deepest) 10%, transparent) !important;
+    --tc04ba3e73561953c: color-mix(in srgb, var(--smoothie-bg-deepest) 10%, transparent) !important;
+    --tc34719cb72599bdf: color-mix(in srgb, var(--smoothie-bg-deepest) 20%, transparent) !important;
+    --tb736fb3cc9290c08: color-mix(in srgb, var(--smoothie-bg-deepest) 30%, transparent) !important;
+    --t432fbdbd7f2f3f71: color-mix(in srgb, var(--smoothie-bg-deepest) 5%, transparent) !important;
+    --t7d8b8e5ee291aec0: color-mix(in srgb, var(--smoothie-bg-deepest) 5%, transparent) !important;
+    --ta057e2d872f2a0d4: color-mix(in srgb, var(--smoothie-bg-deepest) 5%, transparent) !important;
+    --t0ccd1ace000d5e93: color-mix(in srgb, var(--smoothie-bg-deepest) 80%, transparent) !important;
+    --t7c4965c11f8537c0: color-mix(in srgb, var(--smoothie-fg) 10%, transparent) !important;
+    --t7f006a3165d45f92: color-mix(in srgb, var(--smoothie-fg) 10%, transparent) !important;
+    --t7f4f2c6d54836ce0: color-mix(in srgb, var(--smoothie-fg) 10%, transparent) !important;
+    --tc87f6a7f05e65fc4: color-mix(in srgb, var(--smoothie-fg) 10%, transparent) !important;
+    --tf5f050c65aebead5: color-mix(in srgb, var(--smoothie-fg) 10%, transparent) !important;
+    --t4a98c17ec97d8ef6: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --t53dda9125e8d1324: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --t57b7f229909a96c3: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --t91591a7ba22e08d8: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --t9a0b9eaee37e9b52: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --ta9b56aa666d71f06: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --taa47847c79d99d2c: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --tc4981a55027a55a7: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --tdb76da5c4d1d803c: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --ted4236536899e4b3: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --t20480717de80f555: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --t416e5931fc464589: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --t47d3098c82ccc96f: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --t7f0b376d1cadd80f: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --t9d7bdcaefc975d44: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --tbec5f42fc53db64b: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --tc48eb5c6edf0ed47: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --td009ac6ce5c83138: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --te0d9048420b3be81: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --tf3fc855af2285f5f: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --tf3fc031aaa66f63b: color-mix(in srgb, var(--smoothie-fg) 25%, transparent) !important;
+    --t544e31714f63d53c: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+    --t581a941c058c725b: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+    --t6358887963129991: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+    --t6931aa1826b373b2: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+    --tbcd9ff47c896077f: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+    --tdbbfa5571f968efd: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+    --t1aab759cd9ddbe39: color-mix(in srgb, var(--smoothie-fg) 5%, transparent) !important;
+    --taf1bdd961423c15f: color-mix(in srgb, var(--smoothie-fg) 5%, transparent) !important;
+    --ta342ea0f35bf4c3e: color-mix(in srgb, var(--smoothie-fg) 70%, transparent) !important;
+    --t2c3bbff6c15a3eb2: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --t331d13276596b01e: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --t3a480c2f814ef19c: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --t5088a11581fecd14: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --t77e217518bcd986b: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --t42381e7a43d9caf4: color-mix(in srgb, var(--smoothie-green) 35%, var(--smoothie-fg)) !important;
+    --t4d7776c28db21122: color-mix(in srgb, var(--smoothie-green) 35%, var(--smoothie-fg)) !important;
+    --t3f3bdb4140d3ead7: color-mix(in srgb, var(--smoothie-orange) 35%, var(--smoothie-fg)) !important;
+    --tb8b31ac562fbe9b5: color-mix(in srgb, var(--smoothie-purple) 30%, transparent) !important;
+    --t7a2234c5eadde886: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --ta564d8212bccb16a: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --tf69032263d26c015: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --t1f1729a8e756e8bf: color-mix(in srgb, var(--smoothie-purple) 35%, var(--smoothie-fg)) !important;
+    --ta5930fb3c4c7209c: color-mix(in srgb, var(--smoothie-purple) 35%, var(--smoothie-fg)) !important;
+    --tf8c80baf678711b8: color-mix(in srgb, var(--smoothie-purple) 35%, var(--smoothie-fg)) !important;
+    --tfaae96692cc182e4: color-mix(in srgb, var(--smoothie-purple) 35%, var(--smoothie-fg)) !important;
+    --tef70ca245445b52b: color-mix(in srgb, var(--smoothie-red) 30%, transparent) !important;
+    --t2986df03ecf88759: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --t53c1a9d86136aded: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --t5208fd177a788cfa: color-mix(in srgb, var(--smoothie-red) 35%, var(--smoothie-fg)) !important;
+    --tc2512a21369bd447: color-mix(in srgb, var(--smoothie-red) 35%, var(--smoothie-fg)) !important;
+    --te0c856964146535b: color-mix(in srgb, var(--smoothie-red) 35%, var(--smoothie-fg)) !important;
+    --tf630d2cff7da8057: color-mix(in srgb, var(--smoothie-red) 35%, var(--smoothie-fg)) !important;
+    --t124b7dafe9bc366d: color-mix(in srgb, var(--smoothie-teal) 30%, var(--smoothie-bg)) !important;
+    --t4d4f132f4712716a: color-mix(in srgb, var(--smoothie-teal) 30%, var(--smoothie-bg)) !important;
+    --t4f0922e5a3d0c20f: color-mix(in srgb, var(--smoothie-yellow) 35%, var(--smoothie-fg)) !important;
+    --t2d807bb79e75606d: var(--smoothie-accent) !important;
+    --t374de7a0f7f6b6a4: var(--smoothie-accent) !important;
+    --t53991d599b1488f5: var(--smoothie-accent) !important;
+    --t617db776af0de196: var(--smoothie-accent) !important;
+    --t8533f30445e4a126: var(--smoothie-accent) !important;
+    --t854c79338d8ca8a7: var(--smoothie-accent) !important;
+    --ta7d628facfe84d18: var(--smoothie-accent) !important;
+    --taf7bd2f2e5a02772: var(--smoothie-accent) !important;
+    --tb628117fc164ad87: var(--smoothie-accent) !important;
+    --tb927f5c0149004c6: var(--smoothie-accent) !important;
+    --td545df04e2c659d7: var(--smoothie-accent) !important;
+    --t933d7922f3158dc5: var(--smoothie-accent-alt) !important;
+    --tc58f4bf5a9869b3e: var(--smoothie-accent-alt) !important;
+    --td851cd75a8793667: var(--smoothie-accent-alt) !important;
+    --te033683f077b72fe: var(--smoothie-accent-alt) !important;
+    --te2867b13d771d055: var(--smoothie-accent-alt) !important;
+    --t3e41d7b17b187f69: var(--smoothie-bg) !important;
+    --t45b2a38314924357: var(--smoothie-bg) !important;
+    --t6216186c28b3834b: var(--smoothie-bg) !important;
+    --t858b809f8044e962: var(--smoothie-bg) !important;
+    --tdc8af6750f0dad0d: var(--smoothie-bg) !important;
+    --t08a7c6c176cbc5c2: var(--smoothie-bg-alt) !important;
+    --t518e925f61bdcb91: var(--smoothie-bg-alt) !important;
+    --tb14a10c3b43a15a3: var(--smoothie-bg-alt) !important;
+    --tbdeaf5bc17152abc: var(--smoothie-bg-alt) !important;
+    --te1b64e6971040396: var(--smoothie-bg-alt) !important;
+    --te6d2b428de68554a: var(--smoothie-bg-alt) !important;
+    --t0f59291ce5504543: var(--smoothie-bg-deepest) !important;
+    --ta08e036410c14538: var(--smoothie-bg-deepest) !important;
+    --td1cb54b6818912d6: var(--smoothie-bg-deepest) !important;
+    --t7e34d5baa4ea6277: var(--smoothie-comment) !important;
+    --tc4b26042d4cb141f: var(--smoothie-comment) !important;
+    --t02c0a2c868c14ce8: var(--smoothie-fg) !important;
+    --t0aeda4b8dc32d2ba: var(--smoothie-fg) !important;
+    --t1405e70a39276293: var(--smoothie-fg) !important;
+    --t21af08fdbf6a1406: var(--smoothie-fg) !important;
+    --t285d1cbb17921f77: var(--smoothie-fg) !important;
+    --t296c7f81dd09a9c3: var(--smoothie-fg) !important;
+    --t4fb0f67b251e1a42: var(--smoothie-fg) !important;
+    --t6eabc52017589ee0: var(--smoothie-fg) !important;
+    --t735e435a8b7ad67c: var(--smoothie-fg) !important;
+    --t7dfa6f84c9346edf: var(--smoothie-fg) !important;
+    --t7f9b7e1603e20b94: var(--smoothie-fg) !important;
+    --t832f22ce6618e99e: var(--smoothie-fg) !important;
+    --t86c44655e6eba63b: var(--smoothie-fg) !important;
+    --t87eabf113a15ac96: var(--smoothie-fg) !important;
+    --t8cdc9846a76caf1f: var(--smoothie-fg) !important;
+    --t93a9a9c8ff5bfbfc: var(--smoothie-fg) !important;
+    --tab8059236063cadb: var(--smoothie-fg) !important;
+    --tad8443faed66c111: var(--smoothie-fg) !important;
+    --tc5e0863356bf5767: var(--smoothie-fg) !important;
+    --td4ea17e4c4a20281: var(--smoothie-fg) !important;
+    --tde41338fc2bd4ba5: var(--smoothie-fg) !important;
+    --te9b0b5b330fb2a7b: var(--smoothie-fg) !important;
+    --tf4689f158df519fa: var(--smoothie-fg) !important;
+    --tffc2fd3a644f6275: var(--smoothie-fg) !important;
+    --t411713ca69f5bc16: var(--smoothie-fg-2) !important;
+    --t64cac5de9c579f0d: var(--smoothie-fg-2) !important;
+    --tb315d8832c2ef6ef: var(--smoothie-fg-2) !important;
+    --tc604113d09fee05d: var(--smoothie-fg-2) !important;
+    --t4a6da19e16bf221a: var(--smoothie-fg-3) !important;
+    --t231ac42975008fa5: var(--smoothie-green) !important;
+    --t904a88c623ca27ab: var(--smoothie-green) !important;
+    --tecbdf924b63b27fc: var(--smoothie-orange) !important;
+    --t4aeaa857de8a786b: var(--smoothie-overlay) !important;
+    --t9bc0b740242da017: var(--smoothie-overlay) !important;
+    --td9c19f4f8cecd56e: var(--smoothie-overlay) !important;
+    --t4e6df9b2b6b97e00: var(--smoothie-purple) !important;
+    --td340014d093b0821: var(--smoothie-purple) !important;
+    --t5884672004d56120: var(--smoothie-red) !important;
+    --t3410c91649e5eb8a: var(--smoothie-surface) !important;
+    --t965644ecdbe4b7b8: var(--smoothie-surface) !important;
+    --tb13ff8797829e79e: var(--smoothie-surface) !important;
+    --tbe42269534655e67: var(--smoothie-surface) !important;
+    --td8562cdc203bc683: var(--smoothie-surface) !important;
+    --te5668e6111aba0ed: var(--smoothie-surface) !important;
+  }
+  /* slots: end */
+
+  :root {
+    color-scheme: dark !important;
+    color: var(--smoothie-fg) !important;
+    background: var(--smoothie-bg) !important;
+  }
+  :root ::selection {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 30%, transparent) !important;
+  }
+  :root input::placeholder,
+  :root textarea::placeholder {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root,
+  :root [dark],
+  :root [system-icons],
+  :root [darker-dark-theme],
+  :root[dark],
+  :root[system-icons],
+  :root[darker-dark-theme] {
+    --efyt-control-bar-background-color: var(--smoothie-bg-deep) !important;
+    --dimmer-text: var(--smoothie-fg) !important;
+    --yt-sys-color-baseline--base-background: var(--smoothie-bg) !important;
+    --yt-sys-color-baseline--menu-background: var(--smoothie-bg-deep) !important;
+    --yt-sys-color-baseline--raised-background: var(--smoothie-bg-alt) !important;
+    --yt-sys-color-baseline--additive-background: var(--smoothie-bg-alt) !important;
+    --yt-sys-color-baseline--wordmark-text: var(--smoothie-fg) !important;
+    --yt-sys-color-baseline--text-primary: var(--smoothie-fg) !important;
+    --yt-sys-color-baseline--text-secondary: var(--smoothie-fg-3) !important;
+    --yt-sys-color-baseline--call-to-action: var(--smoothie-accent) !important;
+    --yt-sys-color-baseline--suggested-action: color-mix(in srgb, var(--smoothie-accent) 30%, var(--smoothie-bg)) !important;
+    --yt-sys-color-baseline--outline: var(--smoothie-bg-alt) !important;
+    --yt-sys-color-baseline--outline-opaque: var(--smoothie-surface) !important;
+    --yt-sys-color-baseline--outline-inverse-opaque: var(--smoothie-faint) !important;
+    --yt-sys-color-baseline--overlay-background-medium-light: color-mix(in srgb, var(--smoothie-bg) 60%, transparent) !important;
+    --yt-sys-color-baseline--overlay-background-heavy: color-mix(in srgb, var(--smoothie-bg) 80%, transparent) !important;
+    --yt-sys-color-baseline--overlay-background-solid: var(--smoothie-bg-deepest) !important;
+    --yt-sys-color-baseline--overlay-text-primary: var(--smoothie-fg) !important;
+    --yt-spec-white-1: var(--smoothie-fg) !important;
+    --yt-spec-white-2: var(--smoothie-fg-3) !important;
+    --yt-spec-white-3: var(--smoothie-fg-2) !important;
+    --yt-spec-white-4: color-mix(in srgb, var(--smoothie-fg-2) 92%, black) !important;
+    --yt-spec-black-1: var(--smoothie-comment) !important;
+    --yt-spec-black-2: var(--smoothie-faint) !important;
+    --yt-spec-black-3: var(--smoothie-overlay) !important;
+    --yt-spec-black-4: var(--smoothie-surface) !important;
+    --yt-spec-black-pure: var(--smoothie-bg-alt) !important;
+    --yt-spec-grey-1: var(--smoothie-fg) !important;
+    --yt-spec-grey-2: var(--smoothie-fg-3) !important;
+    --yt-spec-grey-3: var(--smoothie-fg-2) !important;
+    --yt-spec-grey-4: var(--smoothie-fg-4) !important;
+    --yt-spec-grey-5: var(--smoothie-comment) !important;
+    --yt-brand-youtube-red: var(--smoothie-accent) !important;
+    --yt-brand-medium-red: var(--smoothie-accent) !important;
+    --yt-brand-light-red: var(--smoothie-accent) !important;
+    --yt-spec-red-30: var(--smoothie-orange) !important;
+    --yt-spec-red-70: var(--smoothie-red) !important;
+    --yt-spec-red-indicator: var(--smoothie-accent) !important;
+    --yt-spec-pale-blue: var(--smoothie-accent) !important;
+    --yt-spec-light-blue: var(--smoothie-accent) !important;
+    --yt-spec-dark-blue: var(--smoothie-accent-alt) !important;
+    --yt-spec-navy-blue: var(--smoothie-teal) !important;
+    --yt-spec-light-green: var(--smoothie-green) !important;
+    --yt-spec-dark-green: var(--smoothie-green) !important;
+    --yt-spec-yellow: var(--smoothie-orange) !important;
+    --yt-spec-black-pure-alpha-5: var(--smoothie-fg-3) !important;
+    --yt-spec-black-pure-alpha-10: var(--smoothie-fg-4) !important;
+    --yt-spec-black-pure-alpha-15: color-mix(in srgb, var(--smoothie-bg-deepest) 85%, transparent) !important;
+    --yt-spec-black-pure-alpha-30: color-mix(in srgb, var(--smoothie-bg-deepest) 70%, transparent) !important;
+    --yt-spec-black-pure-alpha-60: color-mix(in srgb, var(--smoothie-bg-deepest) 40%, transparent) !important;
+    --yt-spec-black-pure-alpha-80: color-mix(in srgb, var(--smoothie-bg-deepest) 20%, transparent) !important;
+    --yt-spec-black-1-alpha-98: color-mix(in srgb, var(--smoothie-bg-deepest) 2%, transparent) !important;
+    --yt-spec-black-1-alpha-95: color-mix(in srgb, var(--smoothie-bg-deepest) 5%, transparent) !important;
+    --yt-spec-white-1-alpha-10: color-mix(in srgb, var(--smoothie-fg) 90%, transparent) !important;
+    --yt-spec-white-1-alpha-20: color-mix(in srgb, var(--smoothie-fg) 80%, transparent) !important;
+    --yt-spec-white-1-alpha-25: color-mix(in srgb, var(--smoothie-fg) 75%, transparent) !important;
+    --yt-spec-white-1-alpha-30: color-mix(in srgb, var(--smoothie-fg) 70%, transparent) !important;
+    --yt-spec-white-1-alpha-70: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+    --yt-spec-white-1-alpha-95: color-mix(in srgb, var(--smoothie-fg) 5%, transparent) !important;
+    --yt-spec-white-1-alpha-98: color-mix(in srgb, var(--smoothie-fg) 2%, transparent) !important;
+    --yt-brand-medium-red-alpha-90: color-mix(in srgb, var(--smoothie-accent) 10%, transparent) !important;
+    --yt-brand-medium-red-alpha-30: color-mix(in srgb, var(--smoothie-accent) 70%, transparent) !important;
+    --yt-brand-light-red-alpha-30: color-mix(in srgb, var(--smoothie-accent) 70%, transparent) !important;
+    --yt-spec-light-blue-alpha-30: color-mix(in srgb, var(--smoothie-accent-alt) 70%, transparent) !important;
+    --yt-spec-dark-blue-alpha-30: color-mix(in srgb, var(--smoothie-accent-alt) 70%, transparent) !important;
+    --yt-spec-base-background: var(--smoothie-bg) !important;
+    --yt-spec-raised-background: var(--smoothie-bg-alt) !important;
+    --yt-spec-menu-background: var(--smoothie-bg-deep) !important;
+    --yt-spec-inverted-background: var(--smoothie-fg) !important;
+    --yt-spec-additive-background: var(--smoothie-bg-alt) !important;
+    --yt-spec-outline: var(--smoothie-bg-alt) !important;
+    --yt-spec-shadow: color-mix(in srgb, var(--smoothie-bg-deepest) 75%, transparent) !important;
+    --yt-spec-text-primary: var(--smoothie-fg) !important;
+    --yt-spec-text-secondary: var(--smoothie-fg-3) !important;
+    --yt-spec-text-disabled: var(--smoothie-fg-2) !important;
+    --yt-spec-text-primary-inverse: var(--smoothie-bg-deepest) !important;
+    --yt-spec-call-to-action: var(--smoothie-accent) !important;
+    --yt-spec-call-to-action-inverse: var(--smoothie-accent) !important;
+    --yt-spec-suggested-action: color-mix(in srgb, var(--smoothie-accent) 20%, transparent) !important;
+    --yt-spec-suggested-action-inverse: var(--smoothie-fg) !important;
+    --yt-spec-icon-active-other: var(--smoothie-fg) !important;
+    --yt-spec-button-chip-background-hover: var(--smoothie-surface) !important;
+    --yt-spec-touch-response: var(--smoothie-bg-alt) !important;
+    --yt-spec-touch-response-inverse: var(--smoothie-accent) !important;
+    --yt-spec-brand-icon-active: var(--smoothie-accent) !important;
+    --yt-spec-brand-button-background: var(--smoothie-accent) !important;
+    --yt-spec-brand-link-text: var(--smoothie-accent-alt) !important;
+    --yt-spec-wordmark-text: var(--smoothie-fg) !important;
+    --yt-spec-error-indicator: var(--smoothie-red) !important;
+    --yt-spec-themed-blue: var(--smoothie-accent) !important;
+    --yt-spec-themed-green: var(--smoothie-green) !important;
+    --yt-spec-ad-indicator: var(--smoothie-teal) !important;
+    --yt-spec-themed-overlay-background: color-mix(in srgb, var(--smoothie-bg-deepest) 80%, transparent) !important;
+    --yt-spec-commerce-badge-background: var(--smoothie-green) !important;
+    --yt-spec-static-brand-red: var(--smoothie-accent) !important;
+    --yt-spec-static-brand-white: var(--smoothie-fg) !important;
+    --yt-spec-static-brand-black: var(--smoothie-bg) !important;
+    --yt-spec-static-clear-color: var(--smoothie-bg-deepest) !important;
+    --yt-spec-static-clear-black: var(--smoothie-bg) !important;
+    --yt-spec-static-ad-yellow: var(--smoothie-orange) !important;
+    --yt-spec-static-grey: var(--smoothie-fg-3) !important;
+    --yt-spec-static-overlay-background-solid: var(--smoothie-bg-deepest) !important;
+    --yt-spec-static-overlay-background-heavy: var(--smoothie-bg-deepest) !important;
+    --yt-spec-static-overlay-background-medium: color-mix(in srgb, var(--smoothie-bg-deepest) 50%, transparent) !important;
+    --yt-spec-static-overlay-background-light: color-mix(in srgb, var(--smoothie-bg-deepest) 90%, transparent) !important;
+    --yt-spec-static-overlay-text-primary: var(--smoothie-fg) !important;
+    --yt-spec-static-overlay-text-secondary: color-mix(in srgb, var(--smoothie-fg-3) 30%, transparent) !important;
+    --yt-spec-static-overlay-text-disabled: color-mix(in srgb, var(--smoothie-fg-3) 70%, transparent) !important;
+    --yt-spec-static-overlay-call-to-action: var(--smoothie-accent) !important;
+    --yt-spec-static-overlay-icon-active-other: var(--smoothie-bg-deepest) !important;
+    --yt-spec-static-overlay-icon-inactive: var(--smoothie-surface) !important;
+    --yt-spec-static-overlay-icon-disabled: var(--smoothie-overlay) !important;
+    --yt-spec-static-overlay-button-primary: var(--smoothie-accent) !important;
+    --yt-spec-static-overlay-touch-response: var(--smoothie-comment) !important;
+    --yt-spec-static-overlay-touch-response-inverse: var(--smoothie-surface) !important;
+    --yt-spec-static-overlay-background-brand: var(--smoothie-accent) !important;
+    --yt-spec-assistive-feed-themed-gradient-1: var(--smoothie-fg-3) !important;
+    --yt-spec-assistive-feed-themed-gradient-2: var(--smoothie-accent-alt) !important;
+    --yt-spec-assistive-feed-themed-gradient-3: var(--smoothie-red) !important;
+    --yt-spec-brand-background-solid: var(--smoothie-bg) !important;
+    --yt-spec-brand-background-primary: var(--smoothie-bg) !important;
+    --yt-spec-brand-background-secondary: var(--smoothie-bg-deep) !important;
+    --yt-spec-general-background-a: var(--smoothie-bg) !important;
+    --yt-spec-general-background-b: var(--smoothie-bg) !important;
+    --yt-spec-general-background-c: var(--smoothie-bg-deepest) !important;
+    --yt-spec-error-background: var(--smoothie-bg) !important;
+    --yt-spec-10-percent-layer: var(--smoothie-surface) !important;
+    --yt-spec-snackbar-background: var(--smoothie-bg-deep) !important;
+    --yt-spec-snackbar-background-updated: var(--smoothie-bg-deep) !important;
+    --yt-spec-badge-chip-background: var(--smoothie-bg-alt) !important;
+    --yt-spec-verified-badge-background: var(--smoothie-faint) !important;
+    --yt-spec-call-to-action-fadeoutd: color-mix(in srgb, var(--smoothie-accent-alt) 70%, transparent) !important;
+    --yt-spec-call-to-action-hover: var(--smoothie-accent) !important;
+    --yt-spec-brand-button-background-hover: var(--smoothie-accent) !important;
+    --yt-spec-brand-link-text-fadeoutd: color-mix(in srgb, var(--smoothie-accent) 70%, transparent) !important;
+    --yt-spec-filled-button-focus-outline: var(--smoothie-bg-alt) !important;
+    --yt-spec-static-overlay-button-hover: var(--smoothie-surface) !important;
+    --yt-spec-mono-filled-hover: var(--smoothie-surface) !important;
+    --yt-spec-commerce-filled-hover: var(--smoothie-accent) !important;
+    --yt-spec-mono-tonal-hover: var(--smoothie-surface) !important;
+    --yt-spec-commerce-tonal-hover: var(--smoothie-overlay) !important;
+    --yt-spec-static-overlay-filled-hover: var(--smoothie-comment) !important;
+    --yt-spec-static-overlay-tonal-hover: var(--smoothie-surface) !important;
+    --yt-spec-paper-tab-ink: color-mix(in srgb, var(--smoothie-fg) 70%, transparent) !important;
+    --yt-spec-filled-button-text: var(--smoothie-fg) !important;
+    --yt-spec-selected-nav-text: var(--smoothie-fg) !important;
+    --iron-icon-fill-color: var(--smoothie-fg) !important;
+    --yt-spec-overlay-text-primary: var(--smoothie-fg) !important;
+    --yt-spec-overlay-background-medium-light: color-mix(in srgb, var(--smoothie-bg) 60%, transparent) !important;
+    --yt-spec-overlay-background-heavy: color-mix(in srgb, var(--smoothie-bg) 80%, transparent) !important;
+    --yt-spec-overlay-background-solid: var(--smoothie-bg) !important;
+    --ytd-searchbox-border-color: var(--smoothie-bg-alt) !important;
+    --ytd-searchbox-legacy-border-color: var(--smoothie-bg-alt) !important;
+    --ytd-searchbox-legacy-border-shadow-color: var(--smoothie-bg-deepest) !important;
+    --ytd-searchbox-legacy-button-color: var(--smoothie-bg-deep) !important;
+    --ytd-searchbox-legacy-button-border-color: var(--smoothie-bg-alt) !important;
+    --ytd-searchbox-legacy-button-focus-color: var(--smoothie-accent) !important;
+    --ytd-searchbox-legacy-button-hover-color: var(--smoothie-bg-deep) !important;
+    --ytd-searchbox-legacy-button-hover-border-color: var(--smoothie-bg-alt) !important;
+    --ytd-searchbox-legacy-button-icon-color: var(--smoothie-accent) !important;
+    --ytd-searchbox-background: var(--smoothie-bg) !important;
+    --ytd-searchbox-text-color: var(--smoothie-fg) !important;
+    --yt-spec-icon-inactive: var(--smoothie-fg) !important;
+    --yt-spec-icon-disabled: var(--smoothie-comment) !important;
+    --yt-spec-brand-icon-inactive: var(--smoothie-fg-4) !important;
+    --yt-live-chat-background-color: var(--smoothie-bg) !important;
+    --yt-live-chat-primary-text-color: var(--smoothie-fg) !important;
+    --yt-live-chat-action-panel-background-color: var(--smoothie-bg) !important;
+    --yt-live-chat-secondary-background-color: var(--smoothie-surface) !important;
+    --yt-live-chat-toast-background-color: var(--smoothie-overlay) !important;
+    --yt-live-chat-mode-change-background-color: var(--smoothie-bg) !important;
+    --yt-live-chat-secondary-text-color: var(--smoothie-fg-3) !important;
+    --yt-live-chat-tertiary-text-color: color-mix(in srgb, var(--smoothie-fg) 46%, transparent) !important;
+    --yt-live-chat-text-input-field-inactive-underline-color: var(--smoothie-fg-3) !important;
+    --yt-live-chat-text-input-field-placeholder-color: var(--smoothie-fg-3) !important;
+    --yt-live-chat-enabled-send-button-color: var(--smoothie-fg) !important;
+    --yt-live-chat-disabled-icon-button-color: var(--smoothie-fg-2) !important;
+    --yt-live-chat-picker-button-hover-color: var(--smoothie-accent) !important;
+    --yt-live-chat-mention-background-color: var(--smoothie-accent) !important;
+    --yt-live-chat-mention-text-color: var(--smoothie-fg) !important;
+    --yt-live-chat-deleted-message-color: var(--smoothie-fg-3) !important;
+    --yt-live-chat-deleted-message-bar-color: var(--smoothie-fg-2) !important;
+    --yt-live-chat-reconnect-message-color: var(--smoothie-fg) !important;
+    --yt-live-chat-disabled-button-background-color: var(--smoothie-faint) !important;
+    --yt-live-chat-sub-panel-background-color: var(--smoothie-bg) !important;
+    --yt-live-chat-sub-panel-background-color-transparent: var(--smoothie-bg-deep) !important;
+    --yt-live-chat-moderator-color: var(--smoothie-accent-alt) !important;
+    --yt-live-chat-owner-color: var(--smoothie-orange) !important;
+    --yt-live-chat-message-highlight-background-color: var(--smoothie-bg) !important;
+    --yt-live-chat-sponsor-color: var(--smoothie-green) !important;
+    --yt-live-chat-overlay-color: color-mix(in srgb, var(--smoothie-bg-deep) 50%, transparent) !important;
+    --yt-live-chat-dialog-background-color: var(--smoothie-bg) !important;
+    --yt-emoji-picker-variant-selector-bg-color: var(--smoothie-bg) !important;
+    --yt-live-chat-moderation-mode-hover-background-color: color-mix(in srgb, var(--smoothie-bg-deep) 70%, transparent) !important;
+    --yt-grey: var(--smoothie-fg-3) !important;
+    --yt-live-chat-text-input-field-suggestion-background-color: var(--smoothie-fg-3) !important;
+    --yt-live-chat-text-input-field-suggestion-background-color-hover: var(--smoothie-fg-2) !important;
+    --yt-emoji-picker-search-background-color: var(--smoothie-bg-alt) !important;
+    --yt-emoji-picker-search-color: var(--smoothie-fg) !important;
+    --yt-emoji-picker-search-placeholder-color: var(--smoothie-accent) !important;
+    --yt-live-chat-slider-active-color: var(--smoothie-accent) !important;
+    --yt-live-chat-slider-container-color: var(--smoothie-bg-alt) !important;
+    --yt-live-chat-slider-markers-color: var(--smoothie-fg) !important;
+    --yt-live-chat-banner-gradient-scrim: linear-gradient(var(--smoothie-bg-deep), transparent) !important;
+    --yt-live-chat-action-panel-gradient-scrim: linear-gradient(to top, var(--smoothie-bg-deep), transparent) !important;
+    --yt-live-chat-automod-button-background-color-hover: color-mix(in srgb, var(--smoothie-bg-deepest) 50%, transparent) !important;
+    --yt-live-chat-automod-button-explanation-color: color-mix(in srgb, var(--smoothie-accent) 30%, transparent) !important;
+    --yt-live-chat-shimmer-background-color: color-mix(in srgb, var(--smoothie-bg-deepest) 60%, transparent) !important;
+    --yt-live-chat-shimmer-linear-gradient: linear-gradient(0deg, color-mix(in srgb, var(--smoothie-fg) 90%, transparent) 40%, color-mix(in srgb, var(--smoothie-bg) 70%, transparent) 50%, color-mix(in srgb, var(--smoothie-fg) 90%, transparent) 60%) !important;
+    --yt-live-chat-vem-background-color: var(--smoothie-bg-deep) !important;
+    --yt-live-chat-product-picker-icon-color: color-mix(in srgb, var(--smoothie-fg) 50%, transparent) !important;
+    --yt-live-chat-product-picker-hover-color: var(--smoothie-faint) !important;
+    --yt-live-chat-product-picker-disabled-icon-color: color-mix(in srgb, var(--smoothie-fg) 70%, transparent) !important;
+    --yt-live-chat-action-panel-background-color-transparent: (null) !important;
+    --paper-tooltip-background: var(--smoothie-overlay) !important;
+    --paper-tooltip-text-color: var(--smoothie-fg) !important;
+    --yt-endpoint-color: var(--smoothie-fg) !important;
+    --yt-endpoint-visited-color: var(--smoothie-fg) !important;
+    --yt-endpoint-hover-color: var(--smoothie-accent) !important;
+    --sb-dark-red-outline: var(--smoothie-accent) !important;
+    --sb-main-bg-color: var(--smoothie-bg) !important;
+    --sb-main-fg-color: var(--smoothie-fg) !important;
+    --sb-grey-bg-color: var(--smoothie-bg) !important;
+    --sb-grey-fg-color: var(--smoothie-fg-3) !important;
+    --sb-red-bg-color: var(--smoothie-accent) !important;
+    --sb-category-sponsor: var(--smoothie-green) !important;
+    --sb-category-selfpromo: var(--smoothie-yellow) !important;
+    --sb-category-exclusive_access: var(--smoothie-teal) !important;
+    --sb-category-interaction: var(--smoothie-purple) !important;
+    --sb-category-poi_highlight: var(--smoothie-purple) !important;
+    --sb-category-intro: var(--smoothie-accent) !important;
+    --sb-category-outro: var(--smoothie-accent-dim) !important;
+    --sb-category-preview: var(--smoothie-accent-alt) !important;
+    --sb-category-filler: var(--smoothie-accent-alt) !important;
+    --sb-category-music_offtopic: var(--smoothie-orange) !important;
+  }
+  :root .ytTooltipContainerDefaultTooltipContent,
+  :root [dark] .ytTooltipContainerDefaultTooltipContent,
+  :root [system-icons] .ytTooltipContainerDefaultTooltipContent,
+  :root [darker-dark-theme] .ytTooltipContainerDefaultTooltipContent,
+  :root[dark] .ytTooltipContainerDefaultTooltipContent,
+  :root[system-icons] .ytTooltipContainerDefaultTooltipContent,
+  :root[darker-dark-theme] .ytTooltipContainerDefaultTooltipContent {
+    background: var(--paper-tooltip-background) !important;
+    color: var(--paper-tooltip-text-color) !important;
+  }
+  :root:not(.style-scope) {
+    --primary-text-color: var(--smoothie-fg) !important;
+    --primary-background-color: var(--smoothie-bg) !important;
+    --secondary-text-color: var(--smoothie-fg-3) !important;
+    --disabled-text-color: var(--smoothie-fg-2) !important;
+    --divider-color: var(--smoothie-faint) !important;
+    --error-color: var(--smoothie-red) !important;
+    --primary-color: var(--smoothie-accent) !important;
+    --light-primary-color: var(--smoothie-accent) !important;
+    --dark-primary-color: var(--smoothie-accent-dim) !important;
+    --accent-color: var(--smoothie-accent) !important;
+    --light-accent-color: var(--smoothie-accent) !important;
+    --dark-accent-color: var(--smoothie-accent) !important;
+    --light-theme-background-color: var(--smoothie-bg) !important;
+    --light-theme-base-color: var(--smoothie-fg) !important;
+    --light-theme-text-color: var(--smoothie-fg) !important;
+    --light-theme-secondary-color: var(--smoothie-fg-3) !important;
+    --light-theme-disabled-color: var(--smoothie-fg-2) !important;
+    --light-theme-divider-color: var(--smoothie-faint) !important;
+    --dark-theme-background-color: var(--smoothie-bg) !important;
+    --dark-theme-base-color: var(--smoothie-fg) !important;
+    --dark-theme-text-color: var(--smoothie-fg) !important;
+    --dark-theme-secondary-color: var(--smoothie-fg-3) !important;
+    --dark-theme-disabled-color: var(--smoothie-fg-2) !important;
+    --dark-theme-divider-color: var(--smoothie-faint) !important;
+  }
+  :root #progress.yt-page-navigation-progress {
+    background: var(--smoothie-accent) !important;
+  }
+  :root ytd-macro-markers-list-item-renderer {
+    --ytd-macro-markers-list-item-background-color: var(--smoothie-bg-alt) !important;
+    --ytd-macro-markers-list-item-title-color: var(--smoothie-fg) !important;
+    --ytd-macro-markers-list-item-secondary-color: var(--smoothie-fg-2) !important;
+    --ytd-macro-markers-list-item-timestamp-background-color: var(--smoothie-surface) !important;
+  }
+  :root ytd-playlist-panel-video-renderer {
+    --yt-lightsource-section2-color: var(--smoothie-surface) !important;
+    --yt-lightsource-section4-color: var(--smoothie-overlay) !important;
+    --yt-lightsource-primary-title-color: var(--smoothie-fg) !important;
+    --yt-lightsource-secondary-title-color: var(--smoothie-fg) !important;
+    --yt-active-playlist-panel-background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root ytd-playlist-panel-renderer[collapsible][collapsed][use-color-palette] .header.ytd-playlist-panel-renderer {
+    --iron-icon-fill-color: var(--smoothie-fg) !important;
+    background-color: var(--smoothie-bg) !important;
+  }
+  :root #container.ytd-masthead {
+    --iron-icon-fill-color: var(--smoothie-fg) !important;
+  }
+  :root #background.ytd-masthead,
+  :root #frosted-glass {
+    --yt-frosted-glass-desktop: var(--smoothie-bg) !important;
+    --yt-spec-frosted-glass-desktop: var(--smoothie-bg) !important;
+  }
+  :root ytd-feed-filter-chip-bar-renderer[expand-instead-of-scroll] #chips-wrapper.ytd-feed-filter-chip-bar-renderer {
+    --iron-icon-fill-color: var(--smoothie-fg) !important;
+    background-color: var(--smoothie-bg) !important;
+  }
+  :root .ytp-progress-list {
+    background: color-mix(in srgb, var(--smoothie-bg-alt) 80%, transparent) !important;
+  }
+  :root .ytp-load-progress {
+    background: var(--smoothie-faint) !important;
+  }
+  :root ytd-expandable-metadata-renderer {
+    --yt-lightsource-section1-color: var(--smoothie-bg) !important;
+    --yt-lightsource-section2-color: var(--smoothie-bg-alt) !important;
+    --yt-lightsource-section3-color: var(--smoothie-surface) !important;
+    --yt-lightsource-section4-color: var(--smoothie-overlay) !important;
+    --yt-lightsource-primary-title-color: var(--smoothie-fg) !important;
+    --yt-lightsource-secondary-title-color: var(--smoothie-fg-3) !important;
+  }
+  :root yt-live-chat-renderer {
+    --yt-button-default-text-color: var(--smoothie-fg) !important;
+    --yt-button-default-background-color: var(--smoothie-bg) !important;
+    --yt-button-dark-text-color: var(--smoothie-bg) !important;
+    --yt-button-dark-background-color: var(--smoothie-accent) !important;
+    --yt-button-payment-background-color: var(--smoothie-accent) !important;
+  }
+  :root yt-icon-button.yt-live-chat-item-list-renderer {
+    background-color: var(--smoothie-accent) !important;
+    color: var(--smoothie-bg) !important;
+  }
+  :root yt-icon-button.yt-live-chat-item-list-renderer:hover {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 90%, black) !important;
+  }
+  :root #guide-skeleton,
+  :root #home-container-skeleton,
+  :root #home-chips {
+    background-color: var(--smoothie-bg) !important;
+    z-index: -1 !important;
+  }
+  :root ytd-app[is-shorts-page] {
+    background: var(--yt-spec-base-background) !important;
+  }
+  :root #guide-skeleton .guide-ghost-icon,
+  :root #guide-skeleton .guide-ghost-text,
+  :root .masthead-skeleton-icon,
+  :root #home-page-skeleton .skeleton-bg-color,
+  :root .watch-skeleton .skeleton-bg-color {
+    background-color: var(--smoothie-surface) !important;
+  }
+  :root #cinematics,
+  :root #cinematic-container {
+    display: none !important;
+  }
+  :root .ytp-settings-button.ytp-hd-quality-badge::after,
+  :root .ytp-settings-button.ytp-hdr-quality-badge::after,
+  :root .ytp-settings-button.ytp-4k-quality-badge::after,
+  :root .ytp-settings-button.ytp-5k-quality-badge::after,
+  :root .ytp-settings-button.ytp-8k-quality-badge::after,
+  :root .ytp-settings-button.ytp-3d-badge-grey::after,
+  :root .ytp-settings-button.ytp-3d-badge::after {
+    background-color: var(--smoothie-accent) !important;
+  }
+  :root [fill="red"],
+  :root [fill="#F00"],
+  :root [fill="#FF0000"],
+  :root [fill="#f03"],
+  :root [fill="#FF0033"] {
+    fill: var(--smoothie-accent) !important;
+  }
+  :root [fill="white"] {
+    fill: var(--smoothie-fg) !important;
+  }
+  :root yt-icon.ytd-logo [fill="white"] {
+    fill: var(--smoothie-bg-deepest) !important;
+  }
+  :root .yt-spec-icon-shape [fill="#FAFAFA"],
+  :root .yt-spec-icon-shape [fill="#000"],
+  :root .yt-spec-icon-shape [fill="#fff"],
+  :root .yt-spec-icon-shape [fill="#FFF"],
+  :root .yt-spec-icon-shape [fill="#FFFFFF"] {
+    fill: var(--smoothie-bg-deepest) !important;
+  }
+  :root .ytSpecIconBadgeShapeStyleOverlay .ytSpecIconBadgeShapeIcon,
+  :root .ytSpecIconBadgeShapeBadge {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytSpecIconBadgeShapeTypeNotification .ytSpecIconBadgeShapeBadge {
+    background-color: var(--smoothie-accent) !important;
+    color: var(--smoothie-bg) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--tonal {
+    color: var(--smoothie-fg) !important;
+    background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--tonal [fill="rgb(3,3,3)"],
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--tonal [fill="rgb(0,0,0)"],
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--tonal [fill="rgb(255,255,255)"] {
+    fill: var(--smoothie-fg) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--tonal [stroke="rgb(0,0,0)"],
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--tonal [stroke="rgb(255,255,255)"] {
+    stroke: var(--smoothie-fg) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--tonal [animated-icon-type="LIKE"] g path[fill] {
+    fill: var(--smoothie-accent) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--tonal [animated-icon-type="LIKE"] g path[fill] + [stroke] {
+    stroke: var(--smoothie-accent) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--tonal:hover {
+    background-color: var(--smoothie-surface) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--outline {
+    color: var(--smoothie-fg) !important;
+    border-color: var(--smoothie-overlay) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--outline:hover {
+    background-color: var(--smoothie-overlay) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--text {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--text path[d="M3,11h3v10H3V11z M18.77,11h-4.23l1.52-4.94C16.38,5.03,15.54,4,14.38,4c-0.58,0-1.14,0.24-1.52,0.65L7,11v10h10.43 c1.06,0,1.98-0.67,2.19-1.61l1.34-6C21.23,12.15,20.18,11,18.77,11z"] {
+    fill: var(--smoothie-accent) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--text:hover {
+    background-color: var(--smoothie-surface) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--filled {
+    color: var(--smoothie-bg) !important;
+    background-color: var(--smoothie-accent) !important;
+  }
+  :root .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--filled:hover {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 90%, black) !important;
+  }
+  :root .yt-spec-button-shape-next--disabled {
+    color: var(--smoothie-comment) !important;
+  }
+  :root .yt-spec-button-shape-next--overlay.yt-spec-button-shape-next--tonal {
+    color: var(--smoothie-fg) !important;
+    background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .yt-spec-button-shape-next--overlay.yt-spec-button-shape-next--tonal:hover {
+    background-color: var(--smoothie-surface) !important;
+  }
+  :root .yt-spec-button-shape-next--overlay.yt-spec-button-shape-next--text {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .yt-spec-button-shape-next--overlay.yt-spec-button-shape-next--text:hover {
+    background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .yt-spec-button-shape-next--overlay.yt-spec-button-shape-next--filled {
+    color: var(--smoothie-bg) !important;
+    background-color: var(--smoothie-accent) !important;
+  }
+  :root .yt-spec-button-shape-next--overlay.yt-spec-button-shape-next--outline {
+    color: var(--smoothie-fg) !important;
+    border-color: var(--smoothie-surface) !important;
+  }
+  :root .yt-spec-button-shape-next--overlay.yt-spec-button-shape-next--outline:hover {
+    background: var(--smoothie-bg-alt) !important;
+  }
+  :root .yt-spec-button-shape-next--call-to-action.yt-spec-button-shape-next--outline {
+    color: var(--smoothie-accent) !important;
+    border-color: var(--smoothie-overlay) !important;
+  }
+  :root .yt-spec-button-shape-next--call-to-action.yt-spec-button-shape-next--outline:hover {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 30%, transparent) !important;
+    color: var(--smoothie-accent) !important;
+  }
+  :root .yt-spec-button-shape-next--call-to-action.yt-spec-button-shape-next--text {
+    color: var(--smoothie-accent) !important;
+  }
+  :root .yt-spec-button-shape-next--call-to-action.yt-spec-button-shape-next--text:hover {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 30%, transparent) !important;
+  }
+  :root .yt-spec-button-shape-next--call-to-action.yt-spec-button-shape-next--filled {
+    color: var(--smoothie-bg) !important;
+    background-color: var(--smoothie-accent) !important;
+  }
+  :root .yt-spec-button-shape-next--call-to-action.yt-spec-button-shape-next--filled:hover {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 90%, white) !important;
+  }
+  :root .yt-spec-button-shape-next--disabled.yt-spec-button-shape-next--filled {
+    color: var(--smoothie-fg-3) !important;
+    background-color: color-mix(in srgb, var(--smoothie-surface) 70%, transparent) !important;
+  }
+  :root .ytSearchboxComponentInputBox,
+  :root .ytSearchboxComponentInputBoxDark {
+    background: var(--ytd-searchbox-background) !important;
+    color: var(--ytd-searchbox-text-color) !important;
+    border-color: var(--ytd-searchbox-border-color) !important;
+    box-shadow: none !important;
+  }
+  :root .ytSearchboxComponentInputBoxHasFocus,
+  :root .ytSearchboxComponentInputBoxHasFocusDark {
+    border-color: var(--smoothie-accent) !important;
+  }
+  :root .ytSuggestionComponentPersonalizedSuggestion {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytSuggestionComponentHighlighted {
+    background: var(--smoothie-surface) !important;
+  }
+  :root .ytSuggestionComponentLargerRemovedText {
+    color: var(--smoothie-comment) !important;
+  }
+  :root .ytSearchboxComponentSuggestionsContainer,
+  :root .ytSearchboxComponentSuggestionsContainerDark {
+    background: var(--yt-spec-raised-background) !important;
+    border-color: var(--yt-spec-raised-background) !important;
+  }
+  :root .ytSuggestionComponentSuggestion,
+  :root .ytSuggestionComponentSuggestionDark {
+    color: var(--ytd-searchbox-text-color) !important;
+  }
+  :root .ytSearchboxComponentSearchButton,
+  :root .ytSearchboxComponentSearchButtonDark {
+    color: var(--ytd-searchbox-text-color) !important;
+    background: var(--yt-spec-raised-background) !important;
+    border-color: var(--ytd-searchbox-border-color) !important;
+  }
+  :root .ytSearchboxComponentClearButtonIcon,
+  :root .ytSearchboxComponentClearButtonIconDark {
+    color: var(--ytd-searchbox-text-color) !important;
+  }
+  :root ytd-watch-metadata {
+    --yt-saturated-raised-background: var(--smoothie-surface) !important;
+    --yt-saturated-text-primary: var(--smoothie-fg) !important;
+    --yt-saturated-text-secondary: var(--smoothie-fg-2) !important;
+  }
+  :root ytd-text-inline-expander .ytAttributedStringLinkInheritColor:not(
+        .ytAttributedStringLink
+      ) {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytAttributedStringHighlightTextDecorator {
+    background-color: var(--smoothie-overlay) !important;
+  }
+  :root .ytAttributedStringLinkCallToActionColor {
+    color: var(--smoothie-accent) !important;
+  }
+  :root .ytwCourseProgressViewModelHostProgressTitle,
+  :root .ytwCourseProgressViewModelHostProgressSubtitle {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytwCourseProgressViewModelHostProgressBar {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+  }
+  :root .ytwCourseProgressViewModelHostProgressBar .ytwCourseProgressViewModelHostProgressBarFill {
+    background-color: var(--smoothie-fg) !important;
+  }
+  :root .ytwHowThisWasMadeSectionViewModelSectionTitle,
+  :root .ytwHowThisWasMadeSectionViewModelBodyHeader {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytwHowThisWasMadeSectionViewModelBodyText {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ytVideoDescriptionYouchatSectionViewModelSectionTitle {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytVideoDescriptionYouchatSectionViewModelSubHeaderText {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ytwYouChatItemViewModelHost {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytwYouChatChipsDataChip {
+    color: var(--smoothie-fg) !important;
+    border-color: var(--smoothie-overlay) !important;
+  }
+  :root .ytwYouChatChipsDataChip:hover {
+    background-color: var(--smoothie-surface) !important;
+  }
+  :root .chatInputViewModelChatDisclaimer {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ytwTimelineChapterViewModelTitle,
+  :root .ytShelfHeaderLayoutTitle {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytwTranscriptSegmentViewModelHost {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ytwTranscriptSegmentViewModelTimestamp {
+    background-color: var(--smoothie-overlay) !important;
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root .ytwTranscriptSegmentViewModelTimestampActive {
+    background-color: var(--smoothie-faint) !important;
+    color: var(--smoothie-fg) !important;
+  }
+  :root .videoAttributesSectionViewModelTitle,
+  :root .ytVideoAttributeViewModelTitle {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytVideoAttributeViewModelSubtitle,
+  :root .ytVideoAttributeViewModelSecondarySubtitle {
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root .ytp-sb-unsubscribe {
+    background-color: var(--smoothie-overlay) !important;
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytp-sb-subscribe {
+    background-color: var(--smoothie-accent) !important;
+    color: var(--smoothie-bg) !important;
+  }
+  :root .ytThumbnailOverlayProgressBarHostWatchedProgressBar {
+    background-color: var(--smoothie-overlay) !important;
+  }
+  :root .ytThumbnailOverlayProgressBarHostWatchedProgressBarSegment {
+    background: var(--smoothie-accent) !important;
+  }
+  :root ytd-thumbnail-overlay-resume-playback-renderer {
+    background-color: var(--smoothie-overlay) !important;
+  }
+  :root ytd-thumbnail-overlay-resume-playback-renderer #progress.ytd-thumbnail-overlay-resume-playback-renderer {
+    background: var(--smoothie-accent) !important;
+  }
+  :root .ytp-tooltip-bottom-text {
+    background: color-mix(in srgb, var(--smoothie-bg-alt) 90%, transparent) !important;
+    color: var(--smoothie-fg) !important;
+    text-shadow: none !important;
+  }
+  :root .ytp-popup {
+    background: color-mix(in srgb, var(--smoothie-bg-alt) 90%, transparent) !important;
+    text-shadow: none !important;
+  }
+  :root .ytp-panel-menu,
+  :root .ytp-panel-header,
+  :root .ytp-panel-footer,
+  :root .ytp-menuitem-label,
+  :root .ytp-premium-label,
+  :root .ytp-menuitem-content,
+  :root .ytp-menuitem-label-count,
+  :root .ytp-menu-label-secondary,
+  :root .ytd-menu-title-renderer {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytp-panel-footer-content-link {
+    color: var(--smoothie-accent) !important;
+  }
+  :root .ytp-panel-back-button {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20viewBox%3D%220%200%2032%2032%22%20version%3D%221.1%22%3E%3Cpath%20d%3D%22m19.41%2020.09-4.58-4.59%204.58-4.59L18%209.5l-6%206%206%206z%22%20fill%3D%22%23{{fg.strip}}%22/%3E%3C/svg%3E") !important;
+  }
+  :root .ytp-menuitem[aria-checked="false"] .ytp-menuitem-toggle-checkbox::after {
+    background-color: var(--smoothie-comment) !important;
+  }
+  :root .ytp-menuitem[aria-checked="true"] .ytp-menuitem-toggle-checkbox {
+    background-color: var(--smoothie-overlay) !important;
+  }
+  :root .ytp-menuitem[aria-checked="true"] .ytp-menuitem-toggle-checkbox::after {
+    background-color: var(--smoothie-fg) !important;
+  }
+  :root .ytp-menuitem:not([aria-disabled="true"]):hover {
+    background-color: var(--smoothie-surface) !important;
+  }
+  :root yt-progress-bar .ytProgressBarLineProgressBarPlayed,
+  :root yt-progress-bar .ytProgressBarPlayheadProgressBarPlayheadDot {
+    background: var(--smoothie-accent) !important;
+  }
+  :root yt-progress-bar .ytProgressBarLineProgressBarHovered,
+  :root yt-progress-bar .ytProgressBarLineProgressBarBackground {
+    background: var(--smoothie-fg) !important;
+  }
+  :root .ytp-cards-button .ytp-cards-button-icon use {
+    fill: var(--smoothie-bg) !important;
+  }
+  :root .ytp-cards-button .ytp-cards-button-icon path {
+    fill: var(--smoothie-fg) !important;
+  }
+  :root .ytp-cards-teaser .ytp-cards-teaser-box {
+    background-color: var(--smoothie-overlay) !important;
+    border-bottom-color: var(--smoothie-overlay) !important;
+  }
+  :root .ytp-cards-teaser .ytp-cards-teaser-text {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .html5-video-player {
+    color: var(--smoothie-fg) !important;
+    background-color: var(--smoothie-bg-deepest) !important;
+  }
+  :root .html5-video-player .ytp-swatch-background-color,
+  :root .html5-video-player .ytp-play-progress {
+    background: var(--smoothie-accent) !important;
+  }
+  :root .html5-video-player .ytp-svg-fill,
+  :root .html5-video-player [fill="#fff"] {
+    fill: var(--smoothie-fg) !important;
+  }
+  :root .html5-video-player .ytp-volume-slider-handle,
+  :root .html5-video-player .ytp-volume-slider-handle::before {
+    background-color: var(--smoothie-fg) !important;
+  }
+  :root .html5-video-player .ytp-volume-slider-handle::after {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+  }
+  :root .html5-video-player .ytp-time-current,
+  :root .html5-video-player .ytp-time-separator,
+  :root .html5-video-player .ytp-time-duration {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .html5-video-player .ytp-live-badge[disabled]::before {
+    background: var(--smoothie-accent) !important;
+  }
+  :root .html5-video-player .ytp-live-badge::before {
+    background: var(--smoothie-faint) !important;
+  }
+  :root .html5-video-player .ytp-button[aria-pressed]::after,
+  :root .html5-video-player .ytp-subtitles-button[aria-pressed]::after {
+    background-color: var(--smoothie-accent) !important;
+  }
+  :root .html5-video-player .ytp-sfn {
+    background: color-mix(in srgb, var(--smoothie-bg) 80%, transparent) !important;
+    color: var(--smoothie-fg) !important;
+  }
+  :root .html5-video-player .ytp-autonav-toggle-button {
+    background-color: var(--smoothie-overlay) !important;
+  }
+  :root .html5-video-player .ytp-autonav-toggle-button::after {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2236%22%20height%3D%2236%22%20viewBox%3D%220%200%2036%2036%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M12.75%204.5h-3c-.6%200-1.17.23-1.6.65-.42.43-.65%201-.65%201.6v22.5c0%20.59.23%201.16.65%201.59.43.42%201%20.66%201.6.66h3c.59%200%201.16-.24%201.59-.66.42-.43.66-1%20.66-1.59V6.75c0-.6-.24-1.17-.66-1.6-.43-.42-1-.65-1.59-.65m13.5%200h-3c-.6%200-1.17.23-1.6.65-.42.43-.65%201-.65%201.6v22.5c0%20.59.23%201.16.65%201.59.43.42%201%20.66%201.6.66h3c.59%200%201.16-.24%201.59-.66.42-.43.66-1%20.66-1.59V6.75c0-.6-.24-1.17-.66-1.6-.43-.42-1-.65-1.59-.65%22%20fill%3D%22%23{{fg.strip}}%22/%3E%3C/svg%3E") !important;
+    background-color: var(--smoothie-comment) !important;
+  }
+  :root .html5-video-player .ytp-autonav-toggle-button[aria-checked="true"]::after {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2236%22%20height%3D%2236%22%20viewBox%3D%220%200%2036%2036%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22m17%208.6-6.11-3.61c-1.5-.88-3.39.2-3.39%201.94v22.13c0%201.74%201.89%202.82%203.39%201.94L17%2027.4zm0%200v18.8L33%2018z%22%20fill%3D%22%23{{bg.strip}}%22/%3E%3C/svg%3E") !important;
+    background-color: var(--smoothie-fg) !important;
+  }
+  :root ytd-rich-item-renderer.ytd-rich-item-renderer-highlight {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 10%, transparent) !important;
+    box-shadow: color-mix(in srgb, var(--smoothie-accent) 10%, transparent) 0 0 0 10px !important;
+  }
+  :root #shorts-container {
+    --yt-spec-static-overlay-text-primary: var(--smoothie-fg) !important;
+  }
+  :root #shorts-container .YtwFactoidRendererLabel {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root #shorts-container .YtwFactoidRendererValue {
+    color: var(--smoothie-fg) !important;
+  }
+  :root #shorts-container ytd-reel-video-renderer:not([is-watch-while-mode]) .ytSpecButtonShapeWithLabelLabel {
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root #shorts-container ytd-reel-video-renderer[is-watch-while-mode] .ytSpecButtonShapeWithLabelLabel {
+    color: var(--smoothie-fg) !important;
+  }
+  :root #shorts-container .ytdVolumeControlsMuteIcon {
+    color: var(--smoothie-fg) !important;
+  }
+  :root #shorts-container .YtdShortsSuggestedActionStaticHostContainer {
+    background-color: color-mix(in srgb, var(--smoothie-bg) 60%, transparent) !important;
+  }
+  :root #shorts-container .YtdShortsSuggestedActionStaticHostContainer .YtdShortsSuggestedActionStaticHostLeadingIcon,
+  :root #shorts-container .YtdShortsSuggestedActionStaticHostContainer .YtdShortsSuggestedActionStaticHostPrimaryText {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytBadgeShapeThumbnailDefaultRedesign,
+  :root .yt-spec-button-shape-next--overlay-dark.yt-spec-button-shape-next--tonal[style="background-color: rgba(0, 0, 0, 0.3);"],
+  :root .ytdVolumeControlsBackgroundScrim,
+  :root .ytInlinePlayerControlsTopRightControlsCircleButton {
+    background: color-mix(in srgb, var(--smoothie-bg) 60%, transparent) !important;
+    color: var(--smoothie-fg) !important;
+  }
+  :root .yt-spec-button-shape-next--overlay-dark.yt-spec-button-shape-next--filled {
+    background: var(--smoothie-accent) !important;
+    color: var(--smoothie-bg) !important;
+  }
+  :root .ytSpecTouchFeedbackShapeHoverEffect {
+    background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .ytLockupMetadataViewModelTitle {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytLockupMetadataViewModelMetadata {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ytBadgeShapeThumbnailSpecial,
+  :root .ytBadgeShapeDefault {
+    color: var(--smoothie-bg) !important;
+    background: var(--smoothie-accent) !important;
+  }
+  :root .ytBadgeShapeCommerce {
+    color: var(--smoothie-green) !important;
+  }
+  :root .ytBadgeShapeThumbnailLive {
+    background: var(--smoothie-accent) !important;
+    color: var(--smoothie-bg) !important;
+  }
+  :root .shortsLockupViewModelHostOutsideMetadataEndpoint {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .shortsLockupViewModelHostOutsideMetadataSubhead {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root #progressContainer.tp-yt-paper-progress {
+    background-color: var(--smoothie-bg-deep) !important;
+  }
+  :root #comment-chip-container.yt-pdg-comment-chip-renderer,
+  :root .slider-knob-inner.tp-yt-paper-slider {
+    background: var(--smoothie-accent) !important;
+  }
+  :root #primaryProgress.tp-yt-paper-progress {
+    background: linear-gradient(139deg, var(--smoothie-orange), var(--smoothie-red), var(--smoothie-red), var(--smoothie-purple)) !important;
+  }
+  :root #container.ytd-pdg-comment-preview-renderer {
+    background-color: var(--smoothie-bg-deep) !important;
+  }
+  :root #comment-chip-price.yt-pdg-comment-chip-renderer,
+  :root yt-icon.yt-pdg-comment-chip-renderer {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root .ytSpecAvatarShapeLiveRing::after {
+    background: var(--smoothie-accent) !important;
+  }
+  :root .ytSpecAvatarShapeLiveBadge {
+    background-color: var(--smoothie-accent) !important;
+  }
+  :root .ytSpecAvatarShapeLiveBadgeText {
+    color: var(--smoothie-bg) !important;
+  }
+  :root .ytPageHeaderViewModelHost .ytPageHeaderViewModelTitle {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytPageHeaderViewModelHost .ytPageHeaderViewModelContentMetadata {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ytPageHeaderViewModelHost [style$="color: rgb(255, 255, 255);"] {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytTruncatedTextHost {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ytAttributionViewModelSuffix .ytAttributedStringLinkCallToActionColor,
+  :root .ytTruncatedTextAbsoluteButton {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytTabShapeTab {
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root .ytTabShapeTabSelected {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .tabGroupShapeSlider {
+    background-color: var(--smoothie-fg) !important;
+  }
+  :root .ytTabShapeHost:hover .ytTabShapeTabBar {
+    background-color: var(--smoothie-fg-2) !important;
+  }
+  :root .ytContextualSheetLayoutHost,
+  :root ytd-menu-popup-renderer {
+    background-color: var(--smoothie-bg-deep) !important;
+  }
+  :root .ytListItemViewModelTappable:hover {
+    background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .ytPanelHeaderViewModelTitle,
+  :root .ytListItemViewModelTitle,
+  :root .ytListItemViewModelAccessory {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytListItemViewModelSubtitle {
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root .ytSpecDialogLayoutHost {
+    background-color: var(--smoothie-bg-deep) !important;
+  }
+  :root .ytSpecDialogLayoutHost .ytDialogHeaderViewModelText {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytDropdownViewModelTitle {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytDropdownViewModelLabel {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ytDropdownViewModelSupportError {
+    color: var(--smoothie-red) !important;
+  }
+  :root .ytDropdownViewModelDropdownContainerErrorBorder {
+    border-color: var(--smoothie-red) !important;
+  }
+  :root .ytStandardsTextareaShapeTextareaContainerOutline:focus-within {
+    border-color: var(--smoothie-fg) !important;
+  }
+  :root .ytSwitchShapeTrack {
+    background-color: var(--smoothie-overlay) !important;
+  }
+  :root .ytSwitchShapeKnob {
+    background-color: var(--smoothie-bg-deep) !important;
+  }
+  :root .ytSwitchShapeTrackActive {
+    background-color: var(--smoothie-accent) !important;
+  }
+  :root .ytStandardsTextareaShapeTextarea {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytStandardsTextareaShapePlaceholder {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ytStandardsTextareaShapeTextarea::placeholder {
+    color: transparent !important;
+  }
+  :root .ytSubThreadConnection,
+  :root .ytSubThreadContinuation {
+    border-left-color: var(--smoothie-surface) !important;
+  }
+  :root .ytSubThreadConnection {
+    border-bottom-color: var(--smoothie-surface) !important;
+  }
+  :root .ytSubThreadHovered > .ytSubThreadThreadline .ytSubThreadConnection,
+  :root .ytSubThreadHovered > .ytSubThreadThreadline .ytSubThreadContinuation {
+    border-left-color: var(--smoothie-faint) !important;
+  }
+  :root .ytSubThreadHovered > .ytSubThreadThreadline .ytSubThreadConnection {
+    border-bottom-color: var(--smoothie-faint) !important;
+  }
+  :root .ytProfileCardViewModelHost {
+    background-color: var(--smoothie-bg-deep) !important;
+  }
+  :root .ytProfileCardViewModelHost .ytProfileIdentityInfoViewModelChannelName,
+  :root .ytProfileCardViewModelHost .ytProfileIdentityInfoViewModelMetadataHandleWithBoldFont {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytProfileCardViewModelHost .ytProfileIdentityInfoViewModelBadge {
+    filter: brightness(0) invert(0.86) !important;
+  }
+  :root .ytProfileCardViewModelHost .ytProfileIdentityInfoViewModelMetadataContent {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ytProfileCardViewModelHost .ytProfileInfoViewModelSectionTitle {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytProfileCardViewModelHost .ytProfileInfoViewModelSectionSubtitle {
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root .ytProfileCardViewModelHost .ytProfileInfoViewModelSectionHeartIcon {
+    filter: brightness(0) invert(0.7) !important;
+  }
+  :root .ytProfileCardViewModelHost .ytCommentInteractionViewModelVideoTitle {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytProfileCardViewModelHost .ytCommentInteractionViewModelCommentContent {
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root .ytVideoMetadataCarouselViewModelHost,
+  :root .YtVideoMetadataCarouselViewModelHost {
+    background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .ytVideoMetadataCarouselViewModelHost .ytCarouselTitleViewModelTitle,
+  :root .YtVideoMetadataCarouselViewModelHost .ytCarouselTitleViewModelTitle,
+  :root .ytVideoMetadataCarouselViewModelHost .YtCarouselTitleViewModelTitle,
+  :root .YtVideoMetadataCarouselViewModelHost .YtCarouselTitleViewModelTitle,
+  :root .ytVideoMetadataCarouselViewModelHost .yt-core-attributed-string,
+  :root .YtVideoMetadataCarouselViewModelHost .yt-core-attributed-string,
+  :root .ytVideoMetadataCarouselViewModelHost .yt-icon-shape,
+  :root .YtVideoMetadataCarouselViewModelHost .yt-icon-shape {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytVideoMetadataCarouselViewModelHost .ytTextCarouselItemViewModelHost,
+  :root .YtVideoMetadataCarouselViewModelHost .ytTextCarouselItemViewModelHost {
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root .ytChipShapeInactive {
+    background-color: var(--smoothie-bg-alt) !important;
+    color: var(--smoothie-fg) !important;
+  }
+  :root .ytChipShapeActive {
+    background-color: var(--smoothie-accent) !important;
+    color: var(--smoothie-bg) !important;
+  }
+}

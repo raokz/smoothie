@@ -1,0 +1,320 @@
+use std::collections::HashMap;
+use std::fs;
+use std::future;
+use std::path::PathBuf;
+use std::time::Duration;
+
+use serde_json::Value;
+use smoothie_ext::Answer;
+use smoothie_ext::Core;
+use smoothie_ext::Event;
+use smoothie_ext::Events;
+use smoothie_ext::util::inotify;
+use smoothie_ext::util::inotify::Inotify;
+use smoothie_ext::util::inotify::dir_changes;
+use tokio::sync::mpsc;
+use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::mpsc::UnboundedSender;
+use tokio::task::JoinHandle;
+use tokio::time;
+use tokio::time::Instant;
+use tokio::time::Interval;
+
+use super::awake::{Awake, LID_TOPIC};
+use super::core_topics::CoreTopics;
+use super::files;
+use super::jump::CLIENTS_TOPIC;
+use super::paths::Paths;
+use super::places::Places;
+use super::popup::Incoming;
+use super::popup::KnownKinds;
+use super::popup::Popup;
+use super::remotes::Effect;
+use super::remotes::Remotes;
+use super::session::Session;
+use super::session::Status;
+use crate::util::desktop;
+
+const RESCAN_SETTLE: Duration = Duration::from_millis(40);
+const STEP_SETTLE: Duration = Duration::from_millis(400);
+const TIMES_REFRESH: Duration = Duration::from_secs(30);
+const WATCH_RETRY: Duration = Duration::from_secs(30);
+const VSCODE_DESKTOP_IDS: [&str; 4] = [
+    "com.microsoft.VSCode.desktop",
+    "code.desktop",
+    "code-oss.desktop",
+    "visual-studio-code.desktop",
+];
+const VSCODE_FALLBACK_ICON: &str = "com.visualstudio.code";
+const PANEL: &str = "ext.claude.panel";
+const TOOLTIP: &str = "ext.claude.tooltip";
+const NOTIFY_INCOMING: &str = "notify.incoming";
+
+pub(super) struct Watcher {
+    pub(super) core: Core,
+    pub(super) paths: Paths,
+    pub(super) core_topics: CoreTopics,
+    pub(super) dir_watches: Inotify,
+    pub(super) sessions_watch: Option<i32>,
+    pub(super) awake: Awake,
+    pub(super) transcript_watches: Inotify,
+    pub(super) followed: HashMap<PathBuf, i32>,
+    pub(super) exits_tx: UnboundedSender<i32>,
+    pub(super) exits: UnboundedReceiver<i32>,
+    pub(super) exit_waits: HashMap<i32, JoinHandle<()>>,
+    pub(super) list: Vec<Session>,
+    pub(super) last_status: HashMap<String, Status>,
+    pub(super) seen: HashMap<String, f64>,
+    pub(super) auto_seen: HashMap<String, f64>,
+    pub(super) needed_you: u64,
+    pub(super) questions: u64,
+    pub(super) titles: files::Titles,
+    pub(super) remotes: Remotes,
+    pub(super) vscode_icons: Vec<String>,
+    pub(super) shown: bool,
+    pub(super) panel_open: bool,
+    pub(super) popup: Popup,
+    front: Option<JoinHandle<()>>,
+    pub(super) times: Interval,
+    pub(super) rescan_at: Option<Instant>,
+    pub(super) step_at: Option<Instant>,
+}
+
+impl Watcher {
+    pub(super) fn new(core: Core, places: &Places) -> anyhow::Result<Watcher> {
+        let (exits_tx, exits) = mpsc::unbounded_channel();
+        if let Err(error) = fs::create_dir_all(&places.state) {
+            log::warn!("claude: {}: {error}", places.state.display());
+        }
+        Ok(Watcher {
+            paths: Paths::of(places),
+            core_topics: CoreTopics::default(),
+            dir_watches: Inotify::new()?,
+            sessions_watch: None,
+            awake: Awake::new(places.state.clone(), core.clone()),
+            transcript_watches: Inotify::new()?,
+            followed: HashMap::new(),
+            exits_tx,
+            exits,
+            exit_waits: HashMap::new(),
+            list: Vec::new(),
+            last_status: HashMap::new(),
+            seen: HashMap::new(),
+            auto_seen: HashMap::new(),
+            needed_you: 0,
+            questions: 0,
+            titles: files::Titles::default(),
+            remotes: Remotes::default(),
+            vscode_icons: vscode_icons(places),
+            shown: false,
+            panel_open: false,
+            popup: Popup::default(),
+            front: None,
+            times: time::interval_at(Instant::now() + TIMES_REFRESH, TIMES_REFRESH),
+            rescan_at: None,
+            step_at: None,
+            core,
+        })
+    }
+
+    pub(super) async fn run(mut self, events: Events) -> anyhow::Result<()> {
+        let (front, mut events) =
+            answering_hooks_at_once(events, self.core.clone(), self.popup.known_kinds());
+        self.front = Some(front);
+        self.first_scan().await;
+        let mut watch_retry = time::interval_at(Instant::now() + WATCH_RETRY, WATCH_RETRY);
+        loop {
+            let watching = self.sessions_watch.is_some();
+            tokio::select! {
+                event = events.recv() => match event {
+                    Some(event) => self.took(event).await,
+                    None => return Ok(()),
+                },
+                changes = self.dir_watches.events() => self.dirs_changed(&changes?),
+                Some(_) = self.exits.recv() => self.rescan_soon(),
+                () = sleep_until(self.rescan_at) => {
+                    self.rescan_at = None;
+                    self.rescan().await;
+                }
+                changes = self.transcript_watches.events(), if !self.followed.is_empty() => {
+                    changes?;
+                    self.step_at.get_or_insert(Instant::now() + STEP_SETTLE);
+                }
+                Some(message) = self.remotes.messages.recv() => {
+                    let effect = self.remotes.apply(message);
+                    self.remote_changed(&effect);
+                }
+                () = sleep_until(self.step_at) => {
+                    self.step_at = None;
+                    self.publish().await;
+                }
+                _ = self.times.tick(), if self.shown => self.publish().await,
+                _ = watch_retry.tick(), if !watching => {
+                    self.watch_dirs();
+                    if self.sessions_watch.is_some() {
+                        self.rescan().await;
+                    }
+                }
+            }
+        }
+    }
+
+    async fn took(&mut self, event: Event) {
+        match event {
+            Event::Call { id, op, args } => {
+                let reply = self.command(&op, &args).await;
+                self.core.reply(id, reply);
+            }
+            Event::Hook { id, hook, event } => {
+                let answer = hook_answer(&self.popup.known_kinds(), &hook, &event);
+                self.core.answer(id, answer);
+            }
+            Event::Shown(surfaces) => self.shown_changed(&surfaces).await,
+            Event::Topic { topic, value } => self.topic_changed(topic, value).await,
+        }
+    }
+
+    async fn shown_changed(&mut self, surfaces: &[String]) {
+        let showing = |surface: &str| surfaces.iter().any(|shown| shown == surface);
+        self.panel_shown(showing(PANEL));
+        let now_shown = showing(PANEL) || showing(TOOLTIP);
+        if now_shown != self.shown {
+            self.shown = now_shown;
+            self.times.reset();
+            self.publish().await;
+        }
+    }
+
+    async fn topic_changed(&mut self, topic: String, value: Value) {
+        let windows = topic == CLIENTS_TOPIC;
+        let lid = topic == LID_TOPIC;
+        self.core_topics.set(topic, value);
+        if windows {
+            self.windows_changed();
+        }
+        if lid {
+            self.lid_changed().await;
+        }
+    }
+
+    async fn first_scan(&mut self) {
+        self.watch_dirs();
+        self.reload_seen().await;
+        self.rescan().await;
+    }
+
+    fn windows_changed(&mut self) {
+        let clients = self.core_topics.get(CLIENTS_TOPIC).unwrap_or(&Value::Null);
+        let effect = self.remotes.look(clients);
+        self.remote_changed(&effect);
+    }
+
+    pub(super) fn panel_shown(&mut self, open: bool) {
+        if open && !self.panel_open {
+            self.popup.later();
+            self.publish_popup();
+        }
+        self.panel_open = open;
+    }
+
+    pub(super) fn publish_popup(&self) {
+        self.core.publish("popup", self.popup.topic(&self.list));
+    }
+
+    pub(super) fn rescan_soon(&mut self) {
+        self.rescan_at.get_or_insert(Instant::now() + RESCAN_SETTLE);
+    }
+
+    pub(super) fn remote_changed(&mut self, effect: &Effect) {
+        match effect {
+            Effect::Nothing => {}
+            Effect::SessionsChanged => self.rescan_soon(),
+            Effect::TailChanged => {
+                if self.shown {
+                    self.step_at.get_or_insert(Instant::now() + STEP_SETTLE);
+                }
+            }
+        }
+    }
+
+    pub(super) fn dirs_changed(&mut self, changes: &[inotify::Event]) {
+        if changes
+            .iter()
+            .any(|change| Some(change.wd) == self.sessions_watch)
+        {
+            self.rescan_soon();
+        }
+    }
+
+    pub(super) fn watch_dirs(&mut self) {
+        if self.sessions_watch.is_none() {
+            if !self.paths.sessions.exists() {
+                fs::create_dir_all(&self.paths.sessions).ok();
+            }
+            self.sessions_watch = self
+                .dir_watches
+                .add(&self.paths.sessions, dir_changes())
+                .ok();
+        }
+    }
+}
+
+pub(super) async fn sleep_until(at: Option<Instant>) {
+    match at {
+        Some(at) => time::sleep_until(at).await,
+        None => future::pending().await,
+    }
+}
+
+fn vscode_icons(places: &Places) -> Vec<String> {
+    let mut icons: Vec<String> =
+        desktop::icon_of(&VSCODE_DESKTOP_IDS, &places.data_dirs, &places.program_dirs)
+            .into_iter()
+            .collect();
+    if !icons.iter().any(|icon| icon == VSCODE_FALLBACK_ICON) {
+        icons.push(VSCODE_FALLBACK_ICON.into());
+    }
+    icons
+}
+
+fn hook_answer(known_kinds: &KnownKinds, hook: &str, event: &Value) -> Answer {
+    if hook == NOTIFY_INCOMING {
+        known_kinds.answer_to(&Incoming::of(event))
+    } else {
+        Answer::Pass
+    }
+}
+
+fn answering_hooks_at_once(
+    mut events: Events,
+    core: Core,
+    known_kinds: KnownKinds,
+) -> (JoinHandle<()>, UnboundedReceiver<Event>) {
+    let (to_watcher, rest) = mpsc::unbounded_channel();
+    let front = tokio::spawn(async move {
+        while let Some(event) = events.next().await {
+            match event {
+                Event::Hook { id, hook, event } => {
+                    core.answer(id, hook_answer(&known_kinds, &hook, &event));
+                }
+                other => {
+                    if to_watcher.send(other).is_err() {
+                        return;
+                    }
+                }
+            }
+        }
+    });
+    (front, rest)
+}
+
+impl Drop for Watcher {
+    fn drop(&mut self) {
+        for wait in self.exit_waits.values() {
+            wait.abort();
+        }
+        if let Some(front) = &self.front {
+            front.abort();
+        }
+    }
+}

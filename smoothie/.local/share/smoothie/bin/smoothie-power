@@ -1,0 +1,20 @@
+#!/bin/sh
+# Battery and power: smoothie-shell's power module (src/smoothie-shell/core/daemon/src/modules/power),
+# which also keeps the modes, the charge limit, battery saver and the sleep report.
+# learn: Power: Power modes and the charge limit
+#   smoothie-power              open or close the battery panel
+#   smoothie-power mode NAME    low-power, quiet, balanced or performance
+#   smoothie-power limit N      stop charging at N% (50-100, in steps of 5)
+#   smoothie-power full-once    charge to 100% this time; the limit comes back on unplug
+here="$(dirname "$(readlink -f "$0")")"
+[ $# -eq 0 ] && exec "$here/smoothie-shell" toggle power
+call() { "${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-core-ctl" call "$@" >/dev/null; }
+case "$1 $#" in
+  "mode 2") call power.mode name="$2" ;;
+  "limit 2") call power.limit value="$2" ;;
+  "full-once 1") call power.full_once on=true ;;
+  *)
+    sed -n '5,8p' "$0" | sed 's/^# *//' >&2
+    exit 2
+    ;;
+esac

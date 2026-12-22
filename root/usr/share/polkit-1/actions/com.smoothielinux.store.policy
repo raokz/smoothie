@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<!-- The Store's root helper (/usr/lib/smoothie/root/store-helper VERB ...), one action per verb: pkexec picks
+     the action whose argv1 is the verb. One password covers the next few minutes, except for
+     install-built, which runs AUR builds as root, install-starting, which starts services, and
+     remove and replace, which take software out: they ask every time. -->
+<policyconfig>
+  <action id="com.smoothielinux.store.install">
+    <description>Install apps</description>
+    <message>The Store needs your password to install apps.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/smoothie/root/store-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install</annotate>
+  </action>
+  <action id="com.smoothielinux.store.install-starting">
+    <description>Install apps and start their services</description>
+    <message>The Store needs your password to install apps and start their background services.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/smoothie/root/store-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install-starting</annotate>
+  </action>
+  <action id="com.smoothielinux.store.remove">
+    <description>Remove apps</description>
+    <message>The Store needs your password to remove apps.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/smoothie/root/store-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">remove</annotate>
+  </action>
+  <action id="com.smoothielinux.store.update">
+    <description>Update the system</description>
+    <message>The Store needs your password to update the system.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/smoothie/root/store-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">update</annotate>
+  </action>
+  <action id="com.smoothielinux.store.install-built">
+    <description>Install apps built on this computer</description>
+    <message>The Store needs your password to install apps it built on this computer.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/smoothie/root/store-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install-built</annotate>
+  </action>
+  <action id="com.smoothielinux.store.replace">
+    <description>Replace software</description>
+    <message>The Store needs your password to replace software that's installed.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/smoothie/root/store-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">replace</annotate>
+  </action>
+  <action id="com.smoothielinux.store.repair">
+    <description>Repair the system</description>
+    <message>The Store needs your password to finish an install that stopped partway.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/smoothie/root/store-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">repair</annotate>
+  </action>
+</policyconfig>

@@ -1,0 +1,1259 @@
+#!/usr/bin/python3 -I
+"""The Store's root half: smoothie-store runs it through pkexec, and the verb picks the polkit action.
+
+  store-helper install PKG...   download, then install from the repos
+  store-helper install-starting PKG... [--start UNIT...] [--join GROUP...] [--system-first]
+                                the upgrade (and cache trim) if --system-first, install as install
+                                does, then start the app's services and join its groups (SERVICES)
+  store-helper remove PKG...    stop and disable the PKGs' own enabled units, remove them with the
+                                dependencies nothing else needs, then leave their own groups;
+                                refused when a PKG is in KEPT
+  store-helper update [PKG...]  sync, Smoothie's repo packages and the keyring first, upgrade
+                                everything (and install PKG...), then the hardware fixes, then
+                                trim pacman's package cache
+  store-helper update --anyway PKG...
+                                the same, with the hold on each PKG ended first ("Install Anyway")
+  store-helper replace PKG... --replacing OLD... [--system-first]
+                                the upgrade (and cache trim) if --system-first, then install PKG...
+                                in a transaction of its own where pacman may take out a package
+                                that conflicts, but only an installed OLD that conflicts with it
+                                (a driver for the standard one, or back)
+  store-helper repair           finish a half-done job: a stale lock, a replace cut off, the
+                                upgrade, what an update cut off left unfinished, then packages
+                                with files missing
+  store-helper install-built BASE@COMMIT/PKG[,PKG]... [--repo PKG...] --target PKG...
+                             [--start UNIT...] [--join GROUP...] [--system-first]
+                                the upgrade (and cache trim) if --system-first, the repo PKGs as
+                                dependencies, each AUR build in order (--target PKGs explicit, other
+                                new ones as dependencies, the rest keep their reason), then removes
+                                what the job added that nothing needs, whatever the end. A repo PKG
+                                that is also a --target (an app installed with an AUR one it comes
+                                with) is made explicit before the builds, so it stays if one fails
+
+replace's --replacing is required, comes once and names at least one OLD, none of them a PKG;
+--system-first, if given, comes last.
+Flags come in that order, once each; --target is required and names built PKGs, and may also name
+--repo PKGs. update never builds, as its password is kept. Names are package names, commits 40 hex digits, at most 500 names and bases in
+all. UNITs are plain system unit names (.service, .socket, .timer or .path, no template), GROUPs
+group names, each once; install-starting names at least one of them. Anything else exits 2 before
+acting.
+
+SERVICES: install-starting and install-built start each UNIT (systemctl enable --now) once the
+install has succeeded, only where its file in UNITS belongs to a package of the call or one the
+job installed; another is logged and not started. The person who typed the password (pkexec's
+PKEXEC_UID, a uid from 1000 to 59999) joins each GROUP through tripwire add, so the tripwire asks
+nothing, only where a sysusers.d file of such a package declares it, no other sysusers.d file
+does (systemd's basic.conf declares wheel, input, kvm...) and it isn't in NEVER_JOINED (groups
+that are root by another name). done then says {"started", "not_started"} and {"joined"}. Starting
+a daemon can weaken the machine, so install-starting has a polkit action of its own that asks every
+time: install's kept password never starts anything. remove takes nothing from the caller for
+this: it finds the units and groups of the PKGs itself, stops and disables those enabled before
+the transaction (enabled again if it fails) and takes the person out of those groups after it.
+
+A build runs as a throwaway user in a unit of its own (BUILD_UNIT) that sees no home, writes
+only its cache folder and reaches the internet but no local address except the DNS servers: it clones the AUR repo of BASE, checks out COMMIT and runs makepkg, with
+no check() and no debug packages. PGP signatures of sources are not checked: the build user has
+no keyring, and the sources are pinned by the commit and its checksums. The helper installs only
+files named for the PKGs asked for, each checked to be that package, straight from the cache
+folder (under /var/cache/private, root's alone once the unit has ended), and removes the build
+folders when the job ends.
+
+Output is JSON lines: {"started": true} first, then {"stage"}, {"bytes_done"}, {"step"},
+{"changing": true}, {"log"} (a build's own output as "build: LINE"), and last {"done": {...}} or
+{"failed": {"code", "msg", "unchanged"}}.
+The job runs in a scope of its own (SCOPE-PID, so nothing in the session can end it) with sleep
+and shutdown held off, and holds a flock on JOB_LOCK until it ends: a second job is refused, and
+the pacman hook stops any other pacman while it is held. "cancel" on stdin stops it while nothing
+has changed yet; after that it's ignored, and stdin closing never cancels.
+
+replace runs pacman with --ask=4 (ALPM_QUESTION_CONFLICT_PKG: "X and Y are in conflict. Remove
+Y?" answered yes) and writes the OLDs it may take out to REPLACING for that transaction alone.
+Those are worked out here, after any upgrade, not taken from the caller: the packages the
+transaction would install (pacman -Sp: each PKG and its new dependencies) and the installed OLDs
+are read from pacman (-Si, -Qi), and an OLD goes in REPLACING only where one of them conflicts with
+the other (by name or a provide, versions compared with vercmp). An installed OLD that isn't such a
+conflict refuses the replace. pacman's answer can't name packages, so its PreTransaction hook
+(00-smoothie-store-conflicts.hook, store-lock-check replacing) gets every package the transaction would
+remove and stops it, before anything changes, unless each is in REPLACING: a conflict with
+anything else still fails. Without that hook or the lock hook (which tells when the transaction
+began), or with a store-lock-check that doesn't answer
+`replacing --probe` with PROBE_ANSWER (an older one would let every removal through), replace
+fails before acting. Its polkit action asks for the password every time: it takes software out;
+the polkit prompt can't name OLD, which the Store's sheet does ("Replaces OLD").
+
+A replace that fails before its transaction began (the hook's refusal, a cancel, a download) has
+replaced nothing, says so, and leaves nothing for repair. One cut off once it began (alpm removes
+OLD before it installs PKG) can leave neither: JOB keeps PKG and the OLDs in REPLACING ("replace"), written just
+before that transaction starts and taken out again when it ends without beginning, so repair
+never carries out a replace that didn't begin. Repair runs the same transaction again under the
+same checks, before its upgrade (with OLD gone and PKG not there, what needed OLD can't upgrade;
+the packages are still in the cache and the databases are the ones the replace was planned
+against), or, when that can't work, says the replace didn't happen and what is no longer
+installed, and stops carrying it. Until repair has done that, every other verb is refused before
+acting, JOB left as it was: its own record would drop the replace.
+
+Every upgrade brings Smoothie's repo packages (REPO_PACKAGES: its keyring, its mirror list and the
+Arch Archive day smoothie-snapshot names) first, in a transaction of their own, where any is installed
+and not held (named with -S, a held one would be installed anyway; the holds that have ended are
+dropped before, and again against the new day)
+(none on a machine run from a checkout): Smoothie's packages pin the versions of that day, so the rest
+upgrades only from the day the new smoothie-snapshot names, read by syncing again with -yy. When that
+first transaction changes anything, the undo point smoothie-undo makes before it covers the upgrade
+too: the updated system is unproven then, and its PreTransaction hook makes no point for the second.
+
+Once the upgrade is done, a system installed from packages (smoothie-system) gets the hardware fixes
+the upgraded match table names (hw plan, src/smoothie-hw): each smoothie-hw-ID package that fits and is
+missing installed, each one installed that no longer fits removed with what only it needed. Only
+smoothie-hw-ID names are taken from it; the fixes' own packages come as their dependencies. Each fix
+installs or goes in a transaction of its own, so one that can't holds back no other, and a cancel
+once the upgrade is done only skips the fixes left; one that doesn't
+install or remove is logged and left for the next update: the upgrade before it stands.
+
+Where smoothie-undo is installed, the packages an undone update brought stay out of every upgrade
+until the repositories offer a newer version: pacman skips them (smoothie-undo's IgnorePkg file, which
+Smoothie's pacman.conf includes), and each upgrade, once it has synced, has smoothie-undo drop the holds
+that have ended. update --anyway has smoothie-undo end the hold on each PKG once the upgrade has
+succeeded, so a cancel or a failure anywhere before keeps every hold and the IgnorePkg file as
+they were. PKG is named to pacman either way, and pacman installs a named package even while
+IgnorePkg lists it (--noconfirm takes its question's yes), so the flag only ends the hold: it lets
+through nothing update PKG doesn't.
+
+Where smoothie-undo is installed, repair runs its unlock before the upgrade (pacman's lock goes, the
+cut-off stays noted, and what the cut-off update was writing goes back into pacman's database)
+and its redo after it, as smoothie-update does; smoothie-undo's own pacman counts as the Store's. An unlock
+that fails stops the repair only when another package manager holds the lock or the lock is still
+there; a redo that fails, unless canceled, still lets the missing files be put back before the
+repair fails.
+
+Changing starts in pacman's PreTransaction hook (/usr/lib/smoothie/root/store-lock-check), which writes the
+pid of the pacman it ran for to CHANGING under a flock. A cancel takes that flock before it
+signals pacman, so it can never land once a transaction has begun. Before a build's app itself
+installs, installing only packages that weren't there (its dependencies and build tools) doesn't
+count as changing, so a cancel still stops the job. A job is unchanged when nothing counted as
+changing and the installed packages are the ones it started with.
+"""
+
+import collections
+import contextlib
+import fcntl
+import functools
+import ipaddress
+import json
+import os
+import pwd
+import grp
+import re
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from smoothie_files import written  # noqa: E402
+
+SELF = "/usr/lib/smoothie/root/store-helper"
+SCOPE = "smoothie-store-job"
+RUN = Path("/run/smoothie-store")
+JOB_LOCK = RUN / "job.lock"
+PACMAN_PID = RUN / "pacman.pid"
+CHANGING = RUN / "changing"
+REPLACING = RUN / "replacing"
+STATE = Path("/var/lib/smoothie-store")
+JOB = STATE / "job"
+REMOVED = STATE / "removed"
+BUILDS = Path("/var/cache/private/smoothie-store-build")
+BUILD_LINKS = Path("/var/cache/smoothie-store-build")
+BUILD_UNIT = "smoothie-store-build"
+AUR = "https://aur.archlinux.org"
+# the packaged hook, then a checkout's copy (apply.sh puts root/ in /etc)
+HOOKS = (Path("/usr/share/libalpm/hooks/00-smoothie-store-lock.hook"),
+         Path("/etc/pacman.d/hooks/00-smoothie-store-lock.hook"))
+CONFLICT_HOOKS = (Path("/usr/share/libalpm/hooks/00-smoothie-store-conflicts.hook"),
+                  Path("/etc/pacman.d/hooks/00-smoothie-store-conflicts.hook"))
+ASK_REMOVE_CONFLICTING = 4
+LOCK_CHECK = "/usr/lib/smoothie/root/store-lock-check"
+PROBE_ANSWER = 3
+INFO_FIELDS = {"Name": "name", "Version": "version", "Provides": "provides",
+               "Conflicts With": "conflicts"}
+RELATION = re.compile(r"(.+?)(?:(<=|>=|=|<|>)(.*))?")
+REPLACING_FLAG = "--replacing"
+DB_LOCK = Path("/var/lib/pacman/db.lck")
+UNDO = Path("/usr/lib/smoothie-undo/smoothie-undo")
+HW = "/usr/lib/smoothie/root/hw"
+HW_PACKAGE = re.compile(r"smoothie-hw-[a-z0-9]+(?:-[a-z0-9]+)*")
+CUT_OFF = Path("/var/lib/smoothie-boot/cut-off")
+HELD = Path("/var/lib/smoothie-boot/held")
+REPO_PACKAGES = ("smoothie-keyring", "smoothie-mirrorlist", "smoothie-snapshot")
+# What remove never takes: the smoothie package, whose dependencies are the desktop (pacman itself
+# refuses each of them while smoothie is there), and what starting an installed machine needs that
+# smoothie doesn't depend on
+KEPT = frozenset(("smoothie", "base", "linux-zen", "linux-zen-headers", "linux-firmware", "amd-ucode",
+                  "intel-ucode", "btrfs-progs", "dosfstools", "efibootmgr", "sbctl"))
+MARKER = "smoothie-store: changing"
+NAME = re.compile(r"[a-z0-9@._+][a-z0-9@._+-]{0,127}")
+MAX_NAMES = 500
+BUILD = re.compile(rf"({NAME.pattern})@([0-9a-f]{{40}})/({NAME.pattern}(?:,{NAME.pattern})*)")
+Call = collections.namedtuple("Call", "verb names builds targets system_first anyway start join")
+UNIT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,200}\.(?:service|socket|timer|path)")
+GROUP = re.compile(r"[a-z_][a-z0-9_-]{0,31}")
+UNITS = Path("/usr/lib/systemd/system")
+SYSUSERS = (Path("/usr/lib/sysusers.d"), Path("/etc/sysusers.d"), Path("/run/sysusers.d"))
+TRIPWIRE = "/usr/lib/smoothie/root/tripwire"
+PERSON_UIDS = range(1000, 60000)
+NEVER_JOINED = frozenset(("root", "wheel", "sudo", "adm", "sys", "systemd-journal", "wireshark",
+                          "docker", "lxd", "incus", "incus-admin", "libvirt", "kvm", "disk", "input",
+                          "tty", "uucp", "video", "render", "audio", "network", "storage", "log"))
+STEP = re.compile(r"\((\d+)/(\d+)\) (?:installing|upgrading|reinstalling|downgrading|removing) (\S+)")
+PKGFILE = re.compile(r"(.+)-([^-]+-[^-]+)-[^-]+\.pkg\.tar(?:\.\w+)?")
+KEEP = 2
+LINE_LIMIT = 65536
+WHY = {"install": "Installing apps", "install-starting": "Installing apps", "remove": "Removing apps", "update": "Updating the system",
+       "repair": "Repairing the system", "install-built": "Installing apps",
+       "replace": "Replacing software"}
+FAILURES = [
+    ("busy", ("unable to lock database", "another package manager is running")),
+    ("no_space", ("not enough free disk space", "no space left on device", "too full")),
+    ("conflict", ("conflicting files", "are in conflict", "conflicting dependencies",
+                  "unresolvable package conflicts", "smoothie-store: not one the plan replaces")),
+    ("download_failed", ("failed retrieving file", "failed to retrieve some files",
+                         "failed to synchronize")),
+]
+MESSAGES = {
+    "canceled": "Canceled.",
+    "busy": "Another program is installing software. Try again when it's done.",
+    "no_space": "There isn't enough free space on the disk.",
+    "conflict": "This clashes with software that's already installed.",
+    "download_failed": "Couldn't download everything. Check the connection and try again.",
+    "pacman_failed": "Something went wrong.",
+}
+REPLACE_CUT_OFF = "A replace was cut off before it finished. Repair the system first, then try again."
+BUILD_SCRIPT = """set -e
+cd "$CACHE_DIRECTORY"
+export HOME="$CACHE_DIRECTORY" PKGDEST="$CACHE_DIRECTORY/out"
+mkdir out
+printf '%s\\n' 'source /etc/makepkg.conf' "MAKEFLAGS=-j$(nproc)" 'OPTIONS+=(!debug)' > makepkg.conf
+ln -s /etc/makepkg.conf.d makepkg.conf.d
+git clone --quiet -- "$1" src
+cd src
+git -c advice.detachedHead=false checkout --quiet "$2"
+test "$(git rev-parse HEAD)" = "$2"
+makepkg --config "$CACHE_DIRECTORY/makepkg.conf" --noprogressbar --nocheck --skippgpcheck
+"""
+SANDBOX = ["DynamicUser=yes", "ProtectHome=yes", "PrivateTmp=yes", "NoNewPrivileges=yes",
+           "ProtectSystem=strict", "PrivateDevices=yes", "ProtectKernelTunables=yes",
+           "ProtectKernelModules=yes", "ProtectKernelLogs=yes", "ProtectControlGroups=yes",
+           "ProtectClock=yes", "ProtectHostname=yes", "LockPersonality=yes", "RestrictRealtime=yes",
+           "RestrictSUIDSGID=yes", "SystemCallArchitectures=native", "CapabilityBoundingSet=",
+           "ProtectProc=invisible", "RestrictNamespaces=yes", "PrivateIPC=yes",
+           "RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6",
+           "IPAddressDeny=127.0.0.0/8 ::1/128 169.254.0.0/16 fe80::/10 224.0.0.0/4 ff00::/8"
+           " 10.0.0.0/8 100.64.0.0/10 172.16.0.0/12 192.168.0.0/16 fc00::/7",
+           "CPUWeight=idle", "Nice=10", "MemoryHigh=50%", "MemoryMax=80%", "RuntimeMaxSec=3h"]
+RESOLV = Path("/etc/resolv.conf")
+
+out_lock = threading.Lock()
+
+
+def say(**fields) -> None:
+    line = (json.dumps(fields) + "\n").encode()
+    with out_lock:
+        try:
+            os.write(1, line)
+        except OSError:
+            pass
+
+
+def write_file(path: Path, text: str) -> None:
+    written(path, text, 0o644)
+
+
+def query(args: list[str]) -> str:
+    return subprocess.run(["pacman", *args], stdin=subprocess.DEVNULL, capture_output=True,
+                          text=True, errors="replace").stdout
+
+
+def installed() -> set[str]:
+    return set(query(["-Qq"]).split())
+
+
+def stop_unit(unit: str) -> None:
+    subprocess.run(["systemctl", "stop", "--quiet", unit],
+                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+class Failed(Exception):
+    def __init__(self, code: str, msg: str | None = None, whole: bool = False):
+        """whole: msg says all there is, with no promise that repair finishes the job"""
+        super().__init__(code)
+        self.code = code
+        self.msg = msg
+        self.whole = whole
+
+
+class Job:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.proc = None
+        self.unit = None
+        self.transaction = False
+        self.quiet = False
+        self.changing = False
+        self.canceled = False
+        self.began = False
+        self.carried = None
+        self.call = None
+        self.stage = None
+        self.caches = [d for d in query_conf("CacheDir") if d.startswith("/")]
+        self.before = installed()
+
+    def unchanged(self) -> bool:
+        return not self.changing and installed() == self.before
+
+    def listen(self) -> None:
+        if sys.stdin is None:
+            return
+        for line in sys.stdin:
+            if line.strip() == "cancel":
+                self.cancel()
+
+    def cancel(self) -> None:
+        with self.lock:
+            if self.changing or self.canceled:
+                return
+            proc = self.proc
+            if proc is not None and proc.poll() is None:
+                if self.transaction:
+                    if not self.stop_before_change(proc):
+                        return
+                elif self.unit:
+                    stop_unit(self.unit)
+                else:
+                    os.killpg(proc.pid, signal.SIGINT)
+            self.canceled = True
+
+    def stop_before_change(self, proc) -> bool:
+        if not any(hook.is_file() for hook in HOOKS):
+            return False
+        try:
+            fd = os.open(CHANGING, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644)
+        except OSError:
+            return False
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            begun = os.pread(fd, 32, 0).decode(errors="replace").strip() == str(proc.pid)
+            if begun and not self.quiet:
+                self.changing = True
+                return False
+            if not begun and proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGINT)
+            return True
+        finally:
+            os.close(fd)
+
+    def changed_by(self, pid: int) -> bool:
+        try:
+            return CHANGING.read_text().strip() == str(pid)
+        except OSError:
+            return False
+
+    def run(self, argv: list[str], stage: str, transaction: bool = False, unit: str | None = None,
+            quiet: bool = False) -> None:
+        """quiet: this transaction only adds dependencies or takes back what the job added, so it
+        is not changing, and it runs even after a cancel."""
+        with self.lock:
+            if self.canceled and not quiet:
+                raise Failed("canceled")
+            if stage != self.stage:
+                self.stage = stage
+                say(stage=stage)
+            if transaction:
+                reset_changing()
+            before = self.cache_entries() if stage == "download" else None
+            self.proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL,
+                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                         process_group=0, text=True, errors="replace")
+            self.transaction = transaction
+            self.quiet = quiet
+            self.unit = unit
+            self.began = False
+            write_file(PACMAN_PID, f"{self.proc.pid}\n")
+        marked = False
+        stop = threading.Event()
+        if before is not None:
+            threading.Thread(target=self.count_downloads, args=(stop, before), daemon=True).start()
+        lines = collections.deque(maxlen=200)
+        for line in iter(lambda: self.proc.stdout.readline(LINE_LIMIT), ""):
+            line = line.rstrip("\n")
+            if unit:
+                line = f"build: {line}"
+            if line == MARKER:
+                marked = True
+                if not quiet:
+                    with self.lock:
+                        self.changing = True
+                    say(changing=True)
+                continue
+            if m := STEP.match(line):
+                say(step={"n": int(m[1]), "of": int(m[2]), "package": m[3]})
+            say(log=line)
+            lines.append(line)
+        code = self.proc.wait()
+        stop.set()
+        with self.lock:
+            PACMAN_PID.unlink(missing_ok=True)
+            self.began = transaction and (marked or self.changed_by(self.proc.pid))
+            if transaction and not self.changing and not quiet and self.changed_by(self.proc.pid):
+                self.changing = True
+                say(changing=True)
+            self.proc = None
+            self.unit = None
+            canceled = self.canceled and not self.changing
+            if code != 0 or canceled and not quiet:
+                raise Failed("canceled" if canceled else classify(lines))
+
+    def cache_entries(self) -> set[str]:
+        found = set()
+        for d in self.caches:
+            try:
+                found.update(e.path for e in os.scandir(d))
+            except OSError:
+                pass
+        return found
+
+    def count_downloads(self, stop: threading.Event, before: set[str]) -> None:
+        last = -1
+        while not stop.wait(0.25):
+            done = 0
+            for d in self.caches:
+                try:
+                    entries = list(os.scandir(d))
+                except OSError:
+                    continue
+                for e in entries:
+                    if e.path in before:
+                        continue
+                    if e.is_file(follow_symlinks=False) and ".pkg.tar" in e.name:
+                        done += e.stat(follow_symlinks=False).st_size
+                    elif e.is_dir(follow_symlinks=False) and e.name.startswith("download-"):
+                        done += folder_size(e.path)
+            if done != last:
+                last = done
+                say(bytes_done=done)
+
+
+def reset_changing() -> None:
+    fd = os.open(CHANGING, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        os.ftruncate(fd, 0)
+    finally:
+        os.close(fd)
+
+
+def query_conf(key: str) -> list[str]:
+    return subprocess.run(["pacman-conf", key], stdin=subprocess.DEVNULL, capture_output=True,
+                          text=True, errors="replace").stdout.split()
+
+
+def folder_size(path: str) -> int:
+    try:
+        return sum(e.stat(follow_symlinks=False).st_size for e in os.scandir(path)
+                   if e.is_file(follow_symlinks=False))
+    except OSError:
+        return 0
+
+
+def classify(lines) -> str:
+    text = "\n".join(lines).lower()
+    for code, needles in FAILURES:
+        if any(n in text for n in needles):
+            return code
+    return "pacman_failed"
+
+
+def read_removed() -> set[str]:
+    try:
+        return {n for n in REMOVED.read_text().split() if NAME.fullmatch(n)}
+    except OSError:
+        return set()
+
+
+def note_removed(names: list[str], removed: bool) -> None:
+    now = read_removed() | set(names) if removed else read_removed() - set(names)
+    write_file(REMOVED, "".join(f"{n}\n" for n in sorted(now)))
+
+
+def vercmp(a: str, b: str) -> int:
+    out = subprocess.run(["vercmp", a, b], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    return int(out.stdout.strip() or 0)
+
+
+def sweep_cache(job: Job) -> int:
+    installed = dict(line.split()[:2] for line in query(["-Q"]).splitlines() if len(line.split()) >= 2)
+    groups: dict[str, dict[str, list[str]]] = {}
+    for d in job.caches:
+        try:
+            entries = list(os.scandir(d))
+        except OSError:
+            continue
+        for e in entries:
+            if e.is_file(follow_symlinks=False) and (m := PKGFILE.fullmatch(e.name)):
+                groups.setdefault(m[1], {}).setdefault(m[2], []).append(e.path)
+    freed = 0
+    for name, versions in groups.items():
+        keep = set()
+        if name in installed and len(versions) <= KEEP:
+            continue
+        if name in installed:
+            newest = sorted(versions, key=functools.cmp_to_key(vercmp), reverse=True)
+            keep = set(newest[:KEEP]) | {installed[name]}
+        for version, paths in versions.items():
+            if version in keep:
+                continue
+            for path in paths:
+                for p in (path, path + ".sig"):
+                    try:
+                        st = os.lstat(p)
+                        os.unlink(p)
+                        freed += st.st_size
+                    except OSError:
+                        pass
+    return freed
+
+
+def points_at(fd: os.DirEntry, target: str) -> bool:
+    try:
+        return os.readlink(fd.path) == target
+    except OSError:
+        return False
+
+
+def lock_held(lock: Path) -> bool:
+    target = os.path.realpath(lock)
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with os.scandir(f"/proc/{pid}/fd") as fds:
+                if any(points_at(fd, target) for fd in fds):
+                    return True
+        except OSError:
+            pass
+    return False
+
+
+def end_holds(job: Job) -> None:
+    """Packages an undone update brought stay out of the upgrade (pacman skips them through
+    smoothie-undo's IgnorePkg file) until the repositories offer a newer version: with the databases
+    just refreshed, the holds that have ended are dropped before pacman reads that file. A failure
+    only leaves the holds as they were."""
+    if not (UNDO.is_file() and HELD.is_file()):
+        return
+    try:
+        job.run([str(UNDO), "held-release"], "download")
+    except Failed as e:
+        if e.code == "canceled":
+            raise
+        say(log="smoothie-undo couldn't tell whether the held packages have newer versions")
+
+
+def drop_holds(job: Job, names: list[str]) -> None:
+    """Install Anyway: once the named packages are installed, their holds end, so a later upgrade
+    no longer skips them even where the version installed is older than the one undone. A
+    failure leaves them held; the install itself has already succeeded."""
+    if not (UNDO.is_file() and HELD.is_file()):
+        return
+    try:
+        job.run([str(UNDO), "held-drop", *names], "install")
+    except Failed:
+        say(log="smoothie-undo couldn't end the hold on the packages installed anyway")
+
+
+def repo_packages() -> list[str]:
+    return [n for n in query(["-Qq", *REPO_PACKAGES]).split() if n in REPO_PACKAGES]
+
+
+def upgrade(job: Job, names: list[str], anyway: bool = False) -> None:
+    targets = ["--", *names] if names else []
+    job.run(["pacman", "-Sy", "--noconfirm"], "download")
+    end_holds(job)
+    if repo := repo_packages():
+        held = set(query_conf("IgnorePkg"))
+        if unheld := [n for n in repo if n not in held]:
+            job.run(["pacman", "-S", "--needed", "--noconfirm", "--", *unheld], "download", True)
+        job.run(["pacman", "-Syy", "--noconfirm"], "download")
+        end_holds(job)
+    if query(["-Qu", "archlinux-keyring"]).strip():
+        job.run(["pacman", "-S", "--needed", "--noconfirm", "--", "archlinux-keyring"], "install", True)
+    job.run(["pacman", "-Swu", "--noconfirm", *targets], "download")
+    job.run(["pacman", "-Su", "--needed", "--noconfirm", *targets], "install", True)
+    if anyway:
+        drop_holds(job, names)
+
+
+def install(job: Job, call: Call) -> dict:
+    job.run(["pacman", "-Sw", "--needed", "--noconfirm", "--", *call.names], "download")
+    job.run(["pacman", "-S", "--needed", "--noconfirm", "--", *call.names], "install", True)
+    note_removed(call.names, False)
+    return {}
+
+
+def remove(job: Job, call: Call) -> dict:
+    kept = sorted(KEPT & set(call.names))
+    if kept:
+        raise Failed("pacman_failed", f"Couldn't remove {listed(kept)}: Smoothie needs "
+                                      f"{'it' if len(kept) == 1 else 'them'}.")
+    files = own_files(call.names)
+    stopped = [u for u in units_in(files) if systemctl("is-enabled", "--quiet", u)]
+    for unit in stopped:
+        systemctl("disable", "--now", unit)
+    try:
+        job.run(["pacman", "-Rs", "--noconfirm", "--", *call.names], "remove", True)
+    except Failed:
+        for unit in stopped:
+            systemctl("enable", "--now", unit)
+        raise
+    leave_groups(groups_declared(files))
+    note_removed(call.names, True)
+    return {}
+
+
+def install_starting(job: Job, call: Call) -> dict:
+    if call.system_first:
+        upgrade(job, [])
+    install(job, call)
+    freed = {"freed": sweep_cache(job)} if call.system_first else {}
+    return {**freed, **start_services(job, call, call.names)}
+
+
+def systemctl(*args: str) -> bool:
+    verb, *rest = args
+    done = subprocess.run(["systemctl", verb, *rest[:-1], "--", rest[-1]], stdin=subprocess.DEVNULL,
+                          capture_output=True, text=True, errors="replace")
+    if done.returncode != 0 and verb != "is-enabled":
+        say(log=f"systemctl {verb} {rest[-1]}: {done.stderr.strip()}")
+    return done.returncode == 0
+
+
+def own_files(packages: list[str]) -> set[str]:
+    return set(query(["-Qql", "--", *packages]).splitlines()) if packages else set()
+
+
+def units_in(files: set[str]) -> list[str]:
+    return sorted(Path(f).name for f in files
+                  if Path(f).parent == UNITS and UNIT.fullmatch(Path(f).name))
+
+
+def sysusers_groups(path: Path) -> set[str]:
+    try:
+        text = path.read_text(errors="replace")
+    except OSError:
+        return set()
+    return {words[1] for words in map(str.split, text.splitlines())
+            if len(words) >= 2 and words[0] in ("g", "u")}
+
+
+def groups_declared(files: set[str]) -> set[str]:
+    """Groups the sysusers.d files among FILES declare and no other sysusers.d file does."""
+    ours = [Path(f) for f in files if Path(f).parent in SYSUSERS and f.endswith(".conf")]
+    others = [p for folder in SYSUSERS if folder.is_dir() for p in folder.glob("*.conf")
+              if str(p) not in files]
+    declared = set().union(*map(sysusers_groups, ours))
+    elsewhere = set().union(*map(sysusers_groups, others))
+    return {g for g in declared - elsewhere - NEVER_JOINED if GROUP.fullmatch(g)}
+
+
+def person() -> str | None:
+    uid = os.environ.get("PKEXEC_UID", "")
+    if not (uid.isascii() and uid.isdigit()) or int(uid) not in PERSON_UIDS:
+        return None
+    try:
+        return pwd.getpwuid(int(uid)).pw_name
+    except KeyError:
+        return None
+
+
+def start_services(job: Job, call: Call, packages: list[str]) -> dict:
+    if not call.start and not call.join:
+        return {}
+    files = own_files(sorted({*packages, *(installed() - job.before)}))
+    ours = set(units_in(files))
+    started = [u for u in call.start if u in ours and systemctl("enable", "--now", u)]
+    for unit in call.start:
+        if unit not in ours:
+            say(log=f"store-helper: {unit} isn't a unit of what this job installed")
+    said = {"started": started, "not_started": [u for u in call.start if u not in started]} \
+        if call.start else {}
+    if call.join:
+        said["joined"] = join_groups(call.join, groups_declared(files))
+    return said
+
+
+def join_groups(wanted: list[str], allowed: set[str]) -> list[str]:
+    name = person()
+    if name is None:
+        say(log="store-helper: no person to join to groups (not run through pkexec)")
+        return []
+    joined = []
+    for group in wanted:
+        if group not in allowed:
+            say(log=f"store-helper: {group} isn't a group only what this job installed declares")
+            continue
+        done = subprocess.run([TRIPWIRE, "add", name, group], stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, errors="replace")
+        if done.returncode == 0:
+            joined.append(group)
+        else:
+            say(log=f"tripwire add {group}: {done.stderr.strip()}")
+    return joined
+
+
+def leave_groups(groups: set[str]) -> None:
+    name = person()
+    if name is None:
+        return
+    for group in sorted(groups):
+        try:
+            members = grp.getgrnam(group).gr_mem
+        except KeyError:
+            continue
+        if name in members:
+            done = subprocess.run(["gpasswd", "-d", name, "--", group], stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True, errors="replace")
+            if done.returncode != 0:
+                say(log=f"gpasswd -d {group}: {done.stderr.strip()}")
+
+
+def hardware_fixes(job: Job) -> None:
+    if "smoothie-system" not in installed():
+        return
+    try:
+        out = subprocess.run([HW, "plan"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        say(log=f"hw plan didn't run: {e}")
+        return
+    if out.returncode != 0:
+        say(log=f"hw plan failed: {out.stderr.strip()}")
+        return
+    plan = {"install": [], "remove": []}
+    for line in out.stdout.splitlines():
+        verb, _, name = line.partition(" ")
+        if verb in plan and HW_PACKAGE.fullmatch(name):
+            plan[verb].append(name)
+    steps = [(["pacman", "-S", "--needed", "--noconfirm", "--", name], "install", name)
+             for name in plan["install"]]
+    steps += [(["pacman", "-Rs", "--noconfirm", "--", name], "remove", name) for name in plan["remove"]]
+    for argv, stage, name in steps:
+        try:
+            job.run(argv, stage, True)
+        except Failed as e:
+            say(log=f"{name} didn't {stage} ({e.code}); the next update tries again")
+            if e.code == "canceled":
+                return
+
+
+def update(job: Job, call: Call) -> dict:
+    upgrade(job, call.names, call.anyway)
+    hardware_fixes(job)
+    note_removed(call.names, False)
+    return {"freed": sweep_cache(job)}
+
+
+def conflicts_checked() -> bool:
+    if not any(hook.is_file() for hook in HOOKS):
+        say(log="store-helper: the hook that tells when a transaction begins isn't installed")
+        return False
+    if not any(hook.is_file() for hook in CONFLICT_HOOKS):
+        say(log="store-helper: the hook that checks what a replace removes isn't installed")
+        return False
+    probe = subprocess.run([LOCK_CHECK, "replacing", "--probe"], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if probe.returncode != PROBE_ANSWER:
+        say(log=f"store-helper: {LOCK_CHECK} can't check what a replace removes")
+        return False
+    return True
+
+
+def package_info(args: list[str]) -> list[dict]:
+    """Each name's first entry only: -Si prints one per repo that has it, and pacman, like the
+    Store's planner, takes the first."""
+    found = []
+    seen = set()
+    skipping = False
+    for line in query(args).splitlines():
+        key, colon, value = line.partition(":")
+        field = INFO_FIELDS.get(key.rstrip()) if colon and not key[:1].isspace() else None
+        words = value.split()
+        if field == "name":
+            name = words[0] if words else ""
+            skipping = name in seen
+            seen.add(name)
+            if not skipping:
+                found.append({"name": name, "version": "", "provides": [], "conflicts": []})
+        elif skipping:
+            continue
+        elif field == "version" and found:
+            found[-1]["version"] = words[0] if words else ""
+        elif field and found:
+            found[-1][field] = [] if words == ["None"] else words
+    return found
+
+
+def allows(op: str | None, wanted: str, version: str) -> bool:
+    if not op:
+        return True
+    order = vercmp(version, wanted)
+    return {"<": order < 0, "<=": order <= 0, "=": order == 0, ">=": order >= 0, ">": order > 0}[op]
+
+
+def satisfies(entry: str, package: dict) -> bool:
+    name, op, wanted = RELATION.fullmatch(entry).groups()
+    if package["name"] == name and allows(op, wanted, package["version"]):
+        return True
+    for provided in package["provides"]:
+        given, given_op, given_version = RELATION.fullmatch(provided).groups()
+        if given == name and (not op or given_op == "=" and allows(op, wanted, given_version)):
+            return True
+    return False
+
+
+def conflict(new: dict, old: dict) -> bool:
+    def against(a: dict, b: dict) -> bool:
+        return a["name"] != b["name"] and any(satisfies(c, b) for c in a["conflicts"])
+    return against(new, old) or against(old, new)
+
+
+def replaceable(names: list[str], replacing: list[str]) -> list[str]:
+    there = installed()
+    named = [n for n in replacing if n in there]
+    if not named:
+        return []
+    printed = query(["-Sp", "--needed", "--noconfirm", "--print-format", "%n", "--", *names]).split()
+    incoming = [n for n in printed if NAME.fullmatch(n)]
+    new = package_info(["-Si", "--", *incoming]) if incoming else []
+    old = {p["name"]: p for p in package_info(["-Qi", "--", *named])}
+    refused = [n for n in named if n in incoming or n not in old
+               or not any(conflict(p, old[n]) for p in new)]
+    if refused:
+        say(log=f"store-helper: nothing this installs conflicts with {' '.join(refused)}")
+        them = "it" if len(refused) == 1 else "them"
+        raise Failed("conflict", f"Couldn't replace {listed(refused)}: nothing this installs "
+                                 f"conflicts with {them}.")
+    return named
+
+
+def listed(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def replace_packages(job: Job, names: list[str], replacing: list[str]) -> None:
+    job.began = False
+    allowed = replaceable(names, replacing)
+    job.run(["pacman", "-Sw", "--needed", "--noconfirm", "--", *names], "download")
+    write_file(REPLACING, "".join(f"{n}\n" for n in allowed))
+    write_job(job.call.verb, job.call.names, {"names": names, "replacing": allowed})
+    try:
+        job.run(["pacman", "-S", "--needed", "--noconfirm", f"--ask={ASK_REMOVE_CONFLICTING}", "--",
+                 *names], "install", True)
+    finally:
+        REPLACING.unlink(missing_ok=True)
+        if not job.began:
+            write_job(job.call.verb, job.call.names, job.carried)
+
+
+def replace(job: Job, call: Call) -> dict:
+    if not conflicts_checked():
+        raise Failed("conflict")
+    if call.system_first:
+        upgrade(job, [])
+    try:
+        replace_packages(job, call.names, call.targets)
+    except Failed as e:
+        if job.began:
+            raise
+        JOB.unlink(missing_ok=True)
+        raise Failed(e.code, f"{e.msg or MESSAGES[e.code]} Nothing was replaced.", whole=True)
+    note_removed(call.names, False)
+    return {"freed": sweep_cache(job)} if call.system_first else {}
+
+
+def finish_replace(job: Job) -> Failed | None:
+    names, replacing = job.carried["names"], job.carried["replacing"]
+    code = None
+    try:
+        if not conflicts_checked():
+            raise Failed("conflict")
+        replace_packages(job, names, replacing)
+    except Failed as e:
+        if e.code == "canceled":
+            raise
+        code = e.code
+        say(log=f"store-helper: the replace that was cut off couldn't finish ({code})")
+    job.carried = None
+    write_job(job.call.verb, job.call.names)
+    there = installed()
+    missing = [n for n in names if n not in there]
+    if code is None or not missing:
+        return None
+    gone = [n for n in replacing if n not in there]
+    return Failed(code, not_replaced(missing, gone), whole=True)
+
+
+def not_replaced(missing: list[str], gone: list[str]) -> str:
+    isnt = "isn't" if len(missing) == 1 else "aren't"
+    text = f"The replace didn't happen: {listed(missing)} {isnt} installed"
+    if not gone:
+        return f"{text}."
+    were = "is" if len(gone) == 1 else "are"
+    return (f"{text}, and {listed(gone)} {were} gone too. Install {listed(missing)}, or put "
+            f"{listed(gone)} back.")
+
+
+def install_built(job: Job, call: Call) -> dict:
+    if call.system_first:
+        upgrade(job, [])
+    clear_builds()
+    try:
+        if call.names:
+            job.run(["pacman", "-Sw", "--needed", "--noconfirm", "--", *call.names], "download")
+            job.run(["pacman", "-S", "--needed", "--asdeps", "--noconfirm", "--", *call.names], "install",
+                    True, quiet=True)
+            if apps := [n for n in call.names if n in call.targets]:
+                job.run(["pacman", "-D", "--asexplicit", "--", *apps], "install")
+        for n, (base, commit, packages) in enumerate(call.builds):
+            files = build(job, n, base, commit, packages)
+            there = installed() & set(packages)
+            new_deps = [p for p in packages if p not in there and p not in call.targets]
+            dep = len(new_deps) == len(packages)
+            job.run(["pacman", "-U", "--noconfirm", *(["--asdeps"] if dep else []), "--", *files], "install",
+                    True, quiet=dep)
+            if dep:
+                continue
+            with contextlib.suppress(Failed):
+                if new_deps:
+                    job.run(["pacman", "-D", "--asdeps", "--", *new_deps], "install")
+                if was_dep := sorted(there & set(call.targets)):
+                    job.run(["pacman", "-D", "--asexplicit", "--", *was_dep], "install")
+    finally:
+        clear_builds()
+        with contextlib.suppress(Failed):
+            remove_unneeded(job, installed() - job.before)
+    note_removed(call.targets, False)
+    freed = {"freed": sweep_cache(job)} if call.system_first else {}
+    return {**freed, **start_services(job, call, call.targets)}
+
+
+def build(job: Job, n: int, base: str, commit: str, packages: list[str]) -> list[str]:
+    try:
+        job.run(build_command(n, base, commit), "build", unit=build_unit(n))
+        return built_files(n, packages)
+    except Failed as e:
+        if e.code not in ("pacman_failed", "build_failed"):
+            raise
+        raise Failed("build_failed", f"Couldn't build {base}.")
+
+
+def build_unit(n: int) -> str:
+    return f"{BUILD_UNIT}-{os.getpid()}-{n}.service"
+
+
+def resolvers() -> list[str]:
+    """The machine's DNS servers: the only local addresses a build may reach."""
+    found = []
+    for line in RESOLV.read_text(errors="replace").splitlines():
+        words = line.split()
+        if len(words) == 2 and words[0] == "nameserver":
+            with contextlib.suppress(ValueError):
+                found.append(str(ipaddress.ip_address(words[1].split("%")[0])))
+    return found
+
+
+def build_command(n: int, base: str, commit: str) -> list[str]:
+    reach = [f"IPAddressAllow={' '.join(servers)}"] if (servers := resolvers()) else []
+    sandbox = [f"--property={p}" for p in (*SANDBOX, *reach, f"CacheDirectory=smoothie-store-build/{n}")]
+    return ["systemd-run", "--wait", "--pipe", "--collect", "--quiet", f"--unit={build_unit(n)}",
+            f"--description=Store: building {base}", *sandbox, "--",
+            "/usr/bin/bash", "-c", BUILD_SCRIPT, "build", f"{AUR}/{base}.git", commit]
+
+
+def built_files(n: int, packages: list[str]) -> list[str]:
+    """The packages build n made, one per name, each checked to be that package."""
+    folder = BUILDS / str(n) / "out"
+    try:
+        out = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            listed = os.listdir(out)
+            return [checked(out, folder, file_of(listed, package), package) for package in packages]
+        finally:
+            os.close(out)
+    except OSError as e:
+        say(log=f"store-helper: {e}")
+        raise Failed("build_failed")
+
+
+def file_of(listed: list[str], package: str) -> str:
+    found = [f for f in listed if (m := PKGFILE.fullmatch(f)) and m[1] == package]
+    if len(found) != 1:
+        say(log=f"store-helper: the build made {len(found)} files for {package}")
+        raise Failed("build_failed")
+    return found[0]
+
+
+def checked(out: int, folder: Path, name: str, package: str) -> str:
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=out)
+    try:
+        regular = stat.S_ISREG(os.fstat(fd).st_mode)
+    finally:
+        os.close(fd)
+    path = str(folder / name)
+    if not regular or query(["-Qp", "--", path]).split()[:1] != [package]:
+        say(log=f"store-helper: {name} is not the package {package}")
+        raise Failed("build_failed")
+    return path
+
+
+def clear_builds() -> None:
+    for top in (BUILDS, BUILD_LINKS):
+        shutil.rmtree(top, ignore_errors=True)
+
+
+def remove_unneeded(job: Job, added: set[str]) -> None:
+    while unneeded := sorted(added & set(query(["-Qdtq"]).split())):
+        job.run(["pacman", "-R", "--noconfirm", "--", *unneeded], "remove", True, quiet=True)
+        added -= set(unneeded)
+
+
+def remove_stale_lock() -> None:
+    if DB_LOCK.exists():
+        if lock_held(DB_LOCK):
+            raise Failed("busy")
+        DB_LOCK.unlink(missing_ok=True)
+        say(log=f"removed a stale {DB_LOCK}")
+
+
+def repair(job: Job, call: Call) -> dict:
+    undo = UNDO.is_file()
+    if undo:
+        try:
+            job.run([str(UNDO), "unlock", "--noconfirm"], "install", True)
+        except Failed as e:
+            if e.code in ("busy", "canceled") or DB_LOCK.exists():
+                raise
+            say(log="smoothie-undo couldn't make ready the update that was cut off")
+    else:
+        remove_stale_lock()
+    replaced = finish_replace(job) if job.carried else None
+    try:
+        upgrade(job, [])
+    except Failed:
+        if replaced is None:
+            raise
+        raise replaced
+    unfinished = None
+    if undo and CUT_OFF.exists():
+        try:
+            job.run([str(UNDO), "redo", "--noconfirm"], "install", True)
+        except Failed as e:
+            if e.code == "canceled":
+                raise
+            say(log="the update that was cut off isn't finished")
+            unfinished = e if e.code != "pacman_failed" else Failed(
+                e.code, "Couldn't finish the update that was cut off: the log says what's left.", whole=True)
+    unfinished = replaced or unfinished
+    native = set(query(["-Qqn"]).split())
+    broken = sorted({line.split()[0] for line in query(["-Qkq"]).splitlines() if line.strip()}
+                    & native)
+    broken = [n for n in broken if NAME.fullmatch(n)]
+    if broken:
+        job.run(["pacman", "-S", "--noconfirm", "--", *broken], "install", True)
+    if unfinished:
+        raise unfinished
+    return {}
+
+
+VERBS = {"install": (install, 1), "install-starting": (install_starting, 1), "remove": (remove, 1), "update": (update, 0), "repair": (repair, 0),
+         "install-built": (install_built, 0), "replace": (replace, 1)}
+
+
+def parse(args: list[str]) -> Call | None:
+    if not args or args[0] not in VERBS:
+        return None
+    verb, names = args[0], args[1:]
+    builds, targets, system_first, anyway, start, join = [], [], False, False, [], []
+    if verb == "update" and names[:1] == ["--anyway"]:
+        anyway, names = True, names[1:]
+        if not names:
+            return None
+    if verb == "replace":
+        if names and names[-1] == "--system-first":
+            system_first, names = True, names[:-1]
+        if names.count(REPLACING_FLAG) != 1:
+            return None
+        at = names.index(REPLACING_FLAG)
+        names, targets = names[:at], names[at + 1:]
+        if not targets or not all(NAME.fullmatch(n) for n in targets) or set(names) & set(targets):
+            return None
+    if verb in ("install-built", "install-starting"):
+        if names and names[-1] == "--system-first":
+            system_first, names = True, names[:-1]
+        joining = flagged(names, "--join", GROUP)
+        starting = joining and flagged(joining[0], "--start", UNIT)
+        if starting is None:
+            return None
+        names, start, join = starting[0], starting[1], joining[1]
+        if verb == "install-starting" and not start and not join:
+            return None
+    if verb == "install-built":
+        if "--target" not in names:
+            return None
+        at = names.index("--target")
+        names, targets = names[:at], names[at + 1:]
+        built = names
+        if "--repo" in names:
+            at = names.index("--repo")
+            built, names = names[:at], names[at + 1:]
+            if not names:
+                return None
+        else:
+            names = []
+        found = [BUILD.fullmatch(b) for b in built]
+        if not found or not all(found):
+            return None
+        builds = [(m[1], m[2], m[3].split(",")) for m in found]
+        made = {p for _, _, packages in builds for p in packages}
+        if not set(targets) & made or not set(targets) <= made | set(names):
+            return None
+    total = len(names) + len(targets) + len(start) + len(join) + sum(
+        1 + len(packages) for _, _, packages in builds)
+    if verb == "repair" and names:
+        return None
+    if len(names) < VERBS[verb][1] or total > MAX_NAMES or not all(NAME.fullmatch(n) for n in names):
+        return None
+    return Call(verb, names, builds, targets, system_first, anyway, start, join)
+
+
+def flagged(names: list[str], flag: str, pattern: re.Pattern) -> tuple | None:
+    """(what comes before FLAG, the values after it), or None when they don't fit."""
+    if flag not in names:
+        return names, []
+    at = names.index(flag)
+    values = names[at + 1:]
+    if not values or not all(pattern.fullmatch(v) for v in values) or len(set(values)) != len(values):
+        return None
+    return names[:at], values
+
+
+def in_scope() -> bool:
+    ours = re.compile(rf"0::/system\.slice/{SCOPE}-\d+\.scope")
+    try:
+        return any(ours.fullmatch(line) for line in Path("/proc/self/cgroup").read_text().split())
+    except OSError:
+        return False
+
+
+def job_locked() -> bool:
+    fd = os.open(JOB_LOCK, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        return False
+    return True
+
+
+def write_job(verb: str, names: list[str], replace: dict | None = None) -> None:
+    record = {"verb": verb, "names": names, "started": int(time.time())}
+    if replace:
+        record["replace"] = replace
+    write_file(JOB, json.dumps(record) + "\n")
+
+
+def unfinished_replace() -> dict | None:
+    try:
+        replace = json.loads(JOB.read_text()).get("replace")
+        names, replacing = replace["names"], replace["replacing"]
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        return None
+    if not (isinstance(names, list) and isinstance(replacing, list) and names and replacing) \
+            or not all(isinstance(n, str) and NAME.fullmatch(n) for n in (*names, *replacing)) \
+            or len(names) + len(replacing) > MAX_NAMES or set(names) & set(replacing):
+        return None
+    return {"names": list(names), "replacing": list(replacing)}
+
+
+def finish(job: Job, code: str, msg: str | None = None, whole: bool = False) -> int:
+    unchanged = job.unchanged()
+    if unchanged:
+        JOB.unlink(missing_ok=True)
+    tail = " Your system is unchanged." if unchanged else "" if whole else " Repair finishes the job."
+    say(failed={"code": code, "msg": (msg or MESSAGES[code]) + tail, "unchanged": unchanged})
+    return 1
+
+
+def run_job(call: Call) -> int:
+    RUN.mkdir(mode=0o755, exist_ok=True)
+    if not job_locked():
+        say(failed={"code": "busy", "msg": MESSAGES["busy"] + " Your system is unchanged.", "unchanged": True})
+        return 1
+    STATE.mkdir(mode=0o755, exist_ok=True)
+    REPLACING.unlink(missing_ok=True)
+    carried = unfinished_replace()
+    if carried and call.verb != "repair":
+        say(failed={"code": "conflict", "msg": REPLACE_CUT_OFF + " Your system is unchanged.",
+                    "unchanged": True})
+        return 1
+    job = Job()
+    job.call = call
+    job.carried = carried
+    threading.Thread(target=job.listen, daemon=True).start()
+    stop_unit("smoothie-store-download.service")
+    write_job(call.verb, call.names, job.carried)
+    try:
+        extra = VERBS[call.verb][0](job, call)
+    except Failed as e:
+        return finish(job, e.code, e.msg, e.whole)
+    except Exception as e:
+        say(log=f"store-helper: {e!r}")
+        return finish(job, "pacman_failed")
+    finally:
+        PACMAN_PID.unlink(missing_ok=True)
+    JOB.unlink(missing_ok=True)
+    say(done={"unchanged": job.unchanged(), **extra})
+    return 0
+
+
+def main(args: list[str]) -> int:
+    caller = os.environ.get("PKEXEC_UID", "")
+    os.environ.clear()
+    os.environ.update(PATH="/usr/bin", LC_ALL="C")
+    if caller.isascii() and caller.isdigit():
+        os.environ["PKEXEC_UID"] = caller
+    os.umask(0o022)
+    if os.geteuid() != 0:
+        print("store-helper: runs as root (smoothie-store calls it through pkexec)", file=sys.stderr)
+        return 2
+    parsed = parse(args)
+    if parsed is None:
+        print(__doc__.split("\n\n")[1], file=sys.stderr)
+        return 2
+    if in_scope():
+        return run_job(parsed)
+    why = WHY[parsed.verb]
+    say(started=True)
+    try:
+        os.execv("/usr/bin/systemd-run", [
+            "systemd-run", "--scope", f"--unit={SCOPE}-{os.getpid()}", "--collect", "--quiet",
+            f"--description=Store: {why.lower()}", "--",
+            "/usr/bin/systemd-inhibit", "--what=sleep:shutdown", "--mode=block", "--who=Store",
+            f"--why={why}", "--", "/usr/bin/python3", "-I", SELF, *args])
+    except OSError as e:
+        say(log=f"store-helper: {e}")
+        say(failed={"code": "pacman_failed", "msg": MESSAGES["pacman_failed"] + " Your system is unchanged.",
+                    "unchanged": True})
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

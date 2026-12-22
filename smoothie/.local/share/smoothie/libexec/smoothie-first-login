@@ -1,0 +1,277 @@
+#!/bin/bash
+# Makes the files an account keeps of its own, at its first login and whenever one is missing
+# (smoothie-first-login.service, before the session starts). One that exists is never written over:
+# from then on it is the machine's and the person's, and Smoothie's updates never touch it.
+#   ~/.config/hypr/hyprland.lua     only requires Smoothie's settings, wherever SMOOTHIE_PREFIX has them
+#   ~/.config/hypr/user.lua         the person's own Hyprland lines, loaded last
+#   ~/.config/hypr/monitors.lua     the screens (smoothie-core rewrites it from Settings > Arrangement;
+#                                   an older monitors.conf's monitor= lines carried over)
+#   ~/.config/hypr/idle-steps.conf  hypridle's steps (smoothie-core rewrites them from Settings)
+#   ~/.local/share/dbus-1/services  a link to each of share/smoothie/dbus: the notification daemon's,
+#                                   gnome-keyring's prompters' and FileManager1's names, which
+#                                   other packages also serve, so they are put in front per
+#                                   account; FileManager1's only while Settings leaves Files the
+#                                   file manager ([files] file_manager)
+#   ~/.zshrc, foot's and Ghostty's   a small file that loads Smoothie's settings, the person's own after
+#   config, makepkg.conf (dev prefix)
+#   herdr's config.toml              herdr's colours taken from the terminal's, so they follow the theme
+#   btop.conf, VS Code's settings,   a copy of Smoothie's, the app's and the person's from then on
+#   the Electron and code flags
+# An account new to Smoothie (no state folder yet) also gets the Welcome at its first login, and
+# starts with dictation off: nothing of it downloads until it is turned on.
+# An account set up before the prefix is moved over while no Hyprland of its runs (a running one
+# reloads on every change in ~/.config/hypr, and would load each plugin again from the new path):
+# a ~/.config/hypr of stow's links into a checkout becomes real files, and hyprland.lua's old
+# require line, through ~/.local/share/smoothie/config/hypr, becomes the one below.
+set -u
+prefix=${SMOOTHIE_PREFIX:-/usr}
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+hypr=$config/hypr
+state=${XDG_STATE_HOME:-$HOME/.local/state}/smoothie
+
+# create FILE: stdin into FILE unless something is there already. Whole, then linked into
+# place, which fails rather than replace one that appeared meanwhile: Hyprland reloads on every
+# change in its folder, and never finds one half written.
+create() {
+  local file=$1 tmp
+  if [ -e "$file" ] || [ -L "$file" ]; then
+    cat >/dev/null
+    return 0
+  fi
+  mkdir -p "${file%/*}" || return 1
+  tmp=$(mktemp "${file%/*}/.${file##*/}.XXXXXX") || return 1
+  cat >"$tmp" && chmod 644 "$tmp" && ln -T "$tmp" "$file" 2>/dev/null
+  rm -f "$tmp"
+}
+
+if [ ! -d "$state" ]; then
+  mkdir -p "$state"
+  echo '{"stage":"first"}' | create "$state/welcome.json"
+  settings=$config/smoothie/settings.toml
+  if ! grep -qx '\[features\]' "$settings" 2>/dev/null; then
+    mkdir -p "${settings%/*}"
+    [ -s "$settings" ] && echo >>"$settings"
+    printf '[features]\noff = ["dictation"]\n' >>"$settings"
+  fi
+fi
+
+# Whether a Hyprland of this account runs (its instance folders in the runtime dir)
+hyprland_running() {
+  local lock pid
+  for lock in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/hypr/*/hyprland.lock; do
+    pid=$(head -1 "$lock" 2>/dev/null) || continue
+    [ -n "$pid" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = Hyprland ] && return 0
+  done
+  return 1
+}
+
+# replace FILE: stdin into FILE, whole, then renamed over it
+replace() {
+  local file=$1 tmp
+  tmp=$(mktemp "${file%/*}/.${file##*/}.XXXXXX") || return 1
+  if cat >"$tmp" && chmod 644 "$tmp" && mv -fT "$tmp" "$file"; then return 0; fi
+  rm -f "$tmp"
+  return 1
+}
+
+entry=$hypr/hyprland.lua
+# The prefix the session names; else the dev prefix setup.sh makes, when it is there (a user
+# manager that outlived a logout hands Hyprland its old environment); else a package's /usr
+loader='local prefix = os.getenv("SMOOTHIE_PREFIX") or ""
+if prefix == "" then
+    local dev = os.getenv("HOME") .. "/.local/share/smoothie/dev"
+    local file = io.open(dev .. "/share/smoothie/hypr/hyprland.lua")
+    prefix = "/usr"
+    if file then
+        file:close()
+        prefix = dev
+    end
+end
+require(prefix .. "/share/smoothie/hypr/hyprland")'
+
+if ! hyprland_running; then
+  # ~/.config/hypr as stow made it: links into a checkout's hypr/.config/hypr. The machine's own
+  # files among them (ones git doesn't keep there) become real files, the rest of the links go.
+  if [ -L "$entry" ] && stowed=$(readlink -f "$entry") && [[ $stowed == */hypr/.config/hypr/hyprland.lua ]]; then
+    stowed=${stowed%/hyprland.lua}
+    while IFS= read -r -d '' link; do
+      target=$(readlink -m "$link")
+      [[ $target == "$stowed"/* ]] || continue
+      if [ -f "$target" ] && ! git -C "$stowed" ls-files --error-unmatch -- "${target#"$stowed"/}" >/dev/null 2>&1; then
+        replace "$link" <"$target" && rm -f "$target"
+      else
+        rm -f "$link"
+      fi
+    done < <(find "$hypr" -type l -print0)
+    find "$hypr" -mindepth 1 -type d -empty -delete
+  fi
+  # the old line, wherever it is in the file, becomes the loader; the rest of the file stays
+  old_line='require(os.getenv("HOME") .. "/.local/share/smoothie/config/hypr/hyprland")'
+  if [ -f "$entry" ] && [ ! -L "$entry" ] && grep -qxF "$old_line" "$entry"; then
+    OLD=$old_line NEW=$loader awk '$0 == ENVIRON["OLD"] { print ENVIRON["NEW"]; next } { print }' "$entry" |
+      replace "$entry"
+  fi
+fi
+
+# The stock file Hyprland writes when it starts and finds none is not the person's: it goes
+grep -qs 'AUTOGENERATED HYPRLAND CONFIG' "$entry" && rm -f "$entry"
+printf '%s\n' "-- Loads Smoothie's Hyprland settings. Your own lines go in user.lua next to this file." "$loader" |
+  create "$entry"
+
+create "$hypr/user.lua" <<'EOF'
+-- Your own Hyprland lines. They load after Smoothie's settings, so they win over them; a change
+-- made in Settings or a new theme applies over them until Hyprland next loads its settings.
+-- Smoothie's updates never change this file. See https://wiki.hypr.land/ for what goes here.
+EOF
+
+# hyprtoolkit (the screen-share picker, Hyprland's own dialogs) reads its look from this one
+# file. It is the user's like the rest of the folder, and loads the look smoothie-theme writes.
+create "$hypr/hyprtoolkit.conf" <<'EOF'
+# The look of the screen-share picker and Hyprland's own dialogs. The first line loads Smoothie's,
+# which follows the theme; your own lines go under it and win. Smoothie's updates never change
+# this file.
+source = ~/.config/smoothie/theme/hyprtoolkit.conf
+EOF
+
+# The screens: an older monitors.conf's monitor= lines (before Hyprland 0.57) carried over, else
+# each screen at its preferred mode
+if [ ! -e "$hypr/monitors.lua" ] && [ ! -L "$hypr/monitors.lua" ]; then
+  python3 -I - "$hypr/monitors.conf" <<'EOF' | create "$hypr/monitors.lua"
+import sys
+print("-- Per machine, not in git. smoothie-core rewrites this from Settings > Arrangement.")
+rules = []
+try:
+    for line in open(sys.argv[1]):
+        key, _, value = line.split("#")[0].partition("=")
+        if key.strip() == "monitor" and value.strip():
+            rules.append([f.strip() for f in value.split(",")])
+except OSError:
+    pass
+for f in rules or [["", "preferred", "auto", "auto"]]:
+    if len(f) > 1 and f[1] == "disable":
+        print(f'hl.monitor({{ output = "{f[0]}", disabled = true }})')
+        continue
+    fields = dict(zip(["output", "mode", "position", "scale"], f[:4]))
+    fields.update(zip(f[4::2], f[5::2]))  # trailing key, value pairs: vrr, mirror, transform, ...
+    def lua(v):
+        try:
+            float(v)
+            return v
+        except ValueError:
+            return f'"{v}"'
+    print("hl.monitor({ " + ", ".join(f"{k} = {lua(v)}" for k, v in fields.items()) + " })")
+EOF
+fi
+
+# A file with no steps never locks. smoothie-core gives the default ones; the stand-in (the line
+# setup.sh also writes and replaces) only when it can't, and smoothie-core rewrites it at its start.
+if [ ! -e "$hypr/idle-steps.conf" ]; then
+  if ! steps=$("$prefix/bin/smoothie-core" --print-idle-steps 2>/dev/null) || [ -z "$steps" ]; then
+    steps='# Per machine, not in git. setup.sh writes the default steps here once smoothie-core is built.'
+  fi
+  printf '%s\n' "$steps" | create "$hypr/idle-steps.conf"
+fi
+
+# Smoothie's defaults for the shell and a few apps (share/smoothie). zsh, foot and Ghostty get a small
+# file that loads them, the person's own lines after it (Ghostty's in "user" beside its config:
+# it reads the files a config names after the config itself, in order, so a line in the config
+# would lose to Smoothie's). btop, VS Code and the Electron wrappers read only their own file (btop
+# and VS Code write theirs), so they get a copy. makepkg reads a package's /etc/makepkg.conf.d
+# itself; a dev prefix's is loaded from home.
+smoothie=$prefix/share/smoothie
+copy() { # copy SOURCE FILE: SOURCE into FILE, when Smoothie has it
+  [ -f "$1" ] && create "$2" <"$1"
+}
+copy "$smoothie/zsh/user-zshrc" "${ZDOTDIR:-$HOME}/.zshrc"
+if [ -f "$smoothie/foot/foot.ini" ]; then
+  printf '%s\n' "# Loads Smoothie's foot settings. Your own lines go below, and win over them." \
+    "include=$smoothie/foot/foot.ini" | create "$config/foot/foot.ini"
+fi
+if [ -f "$smoothie/ghostty/config" ]; then
+  printf '%s\n' "# Loads Smoothie's Ghostty settings, then yours: they go in \"user\" next to this file." \
+    "config-file = $smoothie/ghostty/config" 'config-file = ?user' | create "$config/ghostty/config"
+fi
+# herdr reads only its own file and writes its settings into it. Its "terminal" theme draws with
+# the terminal's 16 colours, which follow Smoothie's theme live; cyan is Smoothie's accent there.
+create "$config/herdr/config.toml" <<'EOF'
+[theme]
+name = "terminal"
+
+[theme.custom]
+accent = "cyan"
+panel_bg = "black"
+active_row_bg = "black"
+selection_bg = "darkgray"
+EOF
+copy "$smoothie/btop/btop.conf" "$config/btop/btop.conf"
+copy "$smoothie/vscode/settings.json" "$config/Code/User/settings.json"
+copy "$smoothie/vscode/code-flags.conf" "$config/code-flags.conf"
+# the empty editor's picture, which this linked until the theme's stylesheet carried the mark itself
+picture=$config/Code/User/ethereum.png
+[ "$(readlink "$picture")" = "$smoothie/vscode/ethereum.png" ] && [ ! -e "$picture" ] && rm -f "$picture"
+copy "$smoothie/electron/electron-flags.conf" "$config/electron-flags.conf"
+makepkg=$prefix/etc/makepkg.conf.d/smoothie.conf
+if [ "$prefix" != /usr ] && [ -f "$makepkg" ]; then
+  printf '%s\n' "# Loads Smoothie's build settings from its dev prefix. Your own lines go below." \
+    "source $makepkg" | create "$config/pacman/makepkg.conf"
+fi
+
+# Settings > Files' "file manager" switch, read as smoothie-core reads it: anything but a plain false
+# in a [files] table is on, an inline `files = {..}` too
+file_manager_off() {
+  python3 -I - "$config/smoothie/settings.toml" <<'EOF'
+import re, sys, tomllib
+try:
+    text = open(sys.argv[1], encoding="utf-8").read()
+    files = tomllib.loads(text).get("files")
+except (OSError, ValueError):
+    sys.exit(1)
+root_keys = re.split(r"(?m)^\s*\[", text, maxsplit=1)[0]
+inline = re.search(r"""(?m)^\s*(files|"files"|'files')\s*=""", root_keys)
+sys.exit(0 if isinstance(files, dict) and not inline and files.get("file_manager") is False else 1)
+EOF
+}
+
+# The theme's files (the colours, fonts and corners Hyprland, the terminals, GTK and the browser
+# load from ~/.config/smoothie/theme): rendered from the chosen scheme, Smoothie's default until one is
+# picked. setup.sh renders them on a checkout; an installed system's account has them from here.
+if [ ! -e "$HOME/.config/smoothie/theme/hypr.lua" ]; then
+  "$prefix/lib/smoothie/bin/smoothie-theme" render >/dev/null &&
+    "$prefix/lib/smoothie/bin/smoothie-theme" gsettings >/dev/null
+fi
+
+# The terminal's Oh My Zsh and the plugins it loads aren't in the repos: cloned once into home
+# where Oh My Zsh looks for them, by a unit of their own so the login never waits on the network
+# (this one's processes end with it; setup.sh does the same on a checkout). The first that fails
+# stops the rest, which would make ~/.oh-my-zsh before Oh My Zsh is in it; they are tried again
+# at the next login.
+omz=$HOME/.oh-my-zsh
+zsh_clones=(ohmyzsh/ohmyzsh "$omz"
+  Aloxaf/fzf-tab "$omz/custom/plugins/fzf-tab"
+  zsh-users/zsh-autosuggestions "$omz/custom/plugins/zsh-autosuggestions"
+  zsh-users/zsh-completions "$omz/custom/plugins/zsh-completions"
+  zsh-users/zsh-syntax-highlighting "$omz/custom/plugins/zsh-syntax-highlighting")
+missing=()
+for ((i = 0; i < ${#zsh_clones[@]}; i += 2)); do
+  [ -e "${zsh_clones[i + 1]}" ] || missing+=("${zsh_clones[i]}" "${zsh_clones[i + 1]}")
+done
+if [ ${#missing[@]} -gt 0 ] && command -v git >/dev/null; then
+  systemd-run --user --quiet --collect --unit=smoothie-zsh-fetch -p Description="Fetches Oh My Zsh and its plugins" \
+    /bin/bash -c 'while [ $# -gt 1 ]; do
+        [ -e "$2" ] || git clone -q --depth 1 "https://github.com/$1.git" "$2" || exit
+        shift 2
+      done' smoothie-zsh-fetch "${missing[@]}" 2>/dev/null
+fi
+
+services=${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services
+for source in "$prefix"/share/smoothie/dbus/*.service; do
+  [ -e "$source" ] || continue
+  link=$services/${source##*/}
+  if [ "${source##*/}" = org.freedesktop.FileManager1.service ] && file_manager_off; then
+    # (switched off: the other file manager's own file serves the name, once the bus rereads them)
+    [ "$(readlink "$link")" = "$source" ] && rm -f "$link"
+    continue
+  fi
+  [ -e "$link" ] || [ -L "$link" ] || { mkdir -p "$services" && ln -sT "$source" "$link"; }
+done
+exit 0

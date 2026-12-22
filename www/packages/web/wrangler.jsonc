@@ -1,0 +1,15 @@
+{
+	"name": "smoothie-website",
+	"compatibility_date": "2026-12-01",
+	"main": "worker/index.ts",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		"not_found_handling": "404-page",
+		"run_worker_first": ["/download", "/download.sha256"]
+	},
+	"routes": [
+		{ "pattern": "raokz.github.io/smoothie", "custom_domain": true },
+		{ "pattern": "www.raokz.github.io/smoothie", "custom_domain": true }
+	]
+}

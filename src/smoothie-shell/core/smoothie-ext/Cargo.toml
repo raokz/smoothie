@@ -1,0 +1,18 @@
+[package]
+name = "smoothie-ext"
+description = "What an extension's program links: the wire to core, a connection that serves it, and the small helpers it shares with core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-proto.workspace = true
+jiff.workspace = true
+log.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

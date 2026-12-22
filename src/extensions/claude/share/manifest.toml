@@ -1,0 +1,33 @@
+name = "Claude"
+summary = "Your Claude Code sessions in the bar: what each is doing, a jump to its window, and the laptop kept awake while one works"
+wake = "while-on"
+commands = ["jump", "mark_seen", "later", "lid_awake"]
+
+[topics]
+sessions = "list"
+summary = "state"
+popup = "state"
+
+[uses]
+topics = ["arrangement.lid", "hypr.clients", "hypr.active"]
+commands = ["power.inhibit", "power.release", "hypr.focus_window"]
+
+[hooks]
+"notify.incoming" = { apps = ["vscode", "visual studio code", "visual studio code - insiders", "code", "code-oss", "code-insiders", "ghostty", "com.mitchellh.ghostty"] }
+
+[[ui]]
+name = "item"
+file = "ClaudeItem.qml"
+layer = "bar"
+run = "start"
+at = "first"
+
+[[ui]]
+name = "panel"
+file = "Claude.qml"
+layer = "panel"
+
+[[ui]]
+name = "popup"
+file = "ClaudePopup.qml"
+layer = "card"

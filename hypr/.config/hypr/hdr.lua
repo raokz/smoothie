@@ -1,0 +1,14 @@
+-- HDR (2026-11-10). Colour depth and variable refresh are per screen: Settings > Arrangement
+-- writes them into monitors.lua, and nothing here adds them.
+--
+-- Auto-HDR is off. With it on, Hyprland offers HDR to every fullscreen window, and
+-- colour-managed apps (Chromium, Electron, VS Code) take it for plain SDR pages: each
+-- fullscreen re-signalled the whole panel, which came out washed out, or black until the
+-- app dropped out of fullscreen ("display is not in 10-bit mode" at 8 bits).
+-- HDR itself works end to end on a 10-bit HDR OLED laptop panel (Colorspace BT2020_RGB, PQ
+-- metadata, and the panel's Intel TCON gets PQ decode + BT.2020 at once), but there it looks
+-- washed out next to SDR: SDR shows sRGB stretched over the panel's native gamut (vivid), HDR
+-- maps it accurately. sdr_max_luminance 400, sdr_min_luminance 0.005, sdr_eotf gamma22 and
+-- sdrsaturation 1.3 did not change how it looked. So HDR is a per-screen choice too, off
+-- until picked.
+hl.config({ render = { cm_auto_hdr = 0 } })

@@ -1,0 +1,130 @@
+# generated / runtime
+*.log
+.cache/
+__pycache__/
+*.pyc
+
+# rendered by smoothie-theme (source: theme/templates/btop.theme)
+btop/.config/btop/themes/smoothie.theme
+
+# rendered by smoothie-theme (sources: theme/templates/gtk3.css, gtk4.css). ~/.config/gtk-*
+# is a link into this package, so the output lands here.
+gtk/.config/gtk-3.0/gtk.css
+gtk/.config/gtk-3.0/bookmarks
+gtk/.config/gtk-3.0/bookmarks.partial
+gtk/.config/gtk-4.0/gtk.css
+
+# built by src/hypr/plugins/smoothie-press/Makefile
+src/hypr/plugins/smoothie-press/smoothie-press.so
+smoothie/.local/share/smoothie/plugins/smoothie-press.so
+
+# built by src/hypr/plugins/smoothie-drag/Makefile
+src/hypr/plugins/smoothie-drag/smoothie-drag.so
+smoothie/.local/share/smoothie/plugins/smoothie-drag.so
+
+# built by src/hypr/plugins/smoothie-glide/Makefile
+src/hypr/plugins/smoothie-glide/smoothie-glide.so
+smoothie/.local/share/smoothie/plugins/smoothie-glide.so
+
+# built by src/hypr/plugins/smoothie-swipe/Makefile
+src/hypr/plugins/smoothie-swipe/smoothie-swipe.so
+smoothie/.local/share/smoothie/plugins/smoothie-swipe.so
+
+# built by src/hypr/plugins/smoothie-hyprskeleton/Makefile
+src/hypr/plugins/smoothie-hyprskeleton/smoothie-hyprskeleton.so
+smoothie/.local/share/smoothie/plugins/smoothie-hyprskeleton.so
+
+# built by src/hypr/plugins/smoothie-resize/Makefile
+src/hypr/plugins/smoothie-resize/smoothie-resize.so
+smoothie/.local/share/smoothie/plugins/smoothie-resize.so
+
+# built by src/hypr/plugins/smoothie-glass/Makefile
+src/hypr/plugins/smoothie-glass/smoothie-glass.so
+smoothie/.local/share/smoothie/plugins/smoothie-glass.so
+
+# built by src/hypr/plugins/smoothie-capture/Makefile
+src/hypr/plugins/smoothie-capture/smoothie-capture.so
+
+# built by src/hypr/plugins/smoothie-clicks/Makefile
+src/hypr/plugins/smoothie-clicks/smoothie-clicks.so
+
+# built by src/hypr/plugins/smoothie-shake/Makefile
+src/hypr/plugins/smoothie-shake/smoothie-shake.so
+smoothie/.local/share/smoothie/plugins/smoothie-shake.so
+
+# built by src/hypr/plugins/smoothie-fling2snap/Makefile
+src/hypr/plugins/smoothie-fling2snap/smoothie-fling2snap.so
+smoothie/.local/share/smoothie/plugins/smoothie-fling2snap.so
+
+# built by src/hypr/plugins/smoothie-pinch/Makefile
+src/hypr/plugins/smoothie-pinch/smoothie-pinch.so
+smoothie/.local/share/smoothie/plugins/smoothie-pinch.so
+
+# built by src/hypr/plugins/smoothie-float/Makefile
+src/hypr/plugins/smoothie-float/smoothie-float.so
+smoothie/.local/share/smoothie/plugins/smoothie-float.so
+
+# built by setup.sh (make -C src/smoothie-shell-send)
+src/smoothie-shell-send/smoothie-shell-send
+
+# built by setup.sh (make -C src/smoothie-gio-launch)
+src/smoothie-gio-launch/smoothie-gio-launch
+smoothie/.local/share/smoothie/libexec/smoothie-gio-launch
+
+# built by setup.sh (make -C src/smoothie-mount)
+src/smoothie-mount/smoothie-mount
+
+# Qt's compiled QML cache, written beside a .qml file by a stray qml run
+*.qmlc
+
+# build trees under src/smoothie-shell (setup.sh's and the checks' live in ~/.cache/smoothie; these
+# are a stray cargo or cmake run's)
+src/smoothie-shell/**/target/
+src/smoothie-shell/**/build/
+src/smoothie-link/target/
+
+# copied by setup.sh from smoothie/.local/share/smoothie/dbus while [files] file_manager is on
+# (where ~/.local/share/dbus-1 is stow's link into this package, the copy lands here)
+smoothie/.local/share/dbus-1/services/org.freedesktop.FileManager1.service
+
+# installed by src/smoothie-link/install.sh from src/smoothie-link/app
+smoothie/.local/share/smoothie/link/
+
+# built by src/smoothie-nightlight/Makefile
+src/smoothie-nightlight/smoothie-nightlight
+src/smoothie-nightlight/smoothie-nightlight-test
+src/smoothie-nightlight/hyprland-ctm-control-v1-client-protocol.h
+src/smoothie-nightlight/hyprland-ctm-control-v1-protocol.c
+
+# built by src/smoothie-camera/Makefile (root/apply.sh installs it)
+src/smoothie-camera/build/
+
+# built by src/hypr/plugins/smoothie-caret/Makefile
+src/hypr/plugins/smoothie-caret/smoothie-caret
+src/hypr/plugins/smoothie-caret/smoothie-caret.so
+src/hypr/plugins/smoothie-caret/input-method-unstable-v2-client-protocol.h
+src/hypr/plugins/smoothie-caret/input-method-unstable-v2-protocol.c
+smoothie/.local/share/smoothie/plugins/smoothie-caret.so
+
+# per machine: smoothie-core writes monitors.lua (Settings > Arrangement); setup.sh creates a default
+# (monitors.conf is from before Hyprland 0.57 moved to Lua)
+hypr/.config/hypr/monitors.conf
+hypr/.config/hypr/monitors.lua
+# per machine: smoothie-core writes hypridle's steps (Settings > Lock & Sleep); setup.sh creates a default
+hypr/.config/hypr/idle-steps.conf
+
+
+# Hyprland version stamps (src/*/Makefile)
+.hyprland-version.h
+
+# Claude Code: skills and permissions stay on each machine; the attribution setting is shared
+.claude/*
+!.claude/settings.json
+skills-lock.json
+# Pi reads skills from .pi/skills: dev-skill-setup.sh links them there
+.pi/
+*.plan.md
+*.tmp.md
+
+# Playwright MCP console logs and page snapshots
+.playwright-mcp/

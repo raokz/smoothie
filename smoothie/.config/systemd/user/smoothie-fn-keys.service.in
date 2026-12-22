@@ -1,0 +1,21 @@
+[Unit]
+Description=Fn-key actions the Galaxy Book only reports over ACPI (camera, Fn lock)
+# graphical-session.target, not -pre: only then has uwsm exported WAYLAND_DISPLAY,
+# which smoothie-osd and smoothie-toggle-camera need to show anything.
+After=graphical-session.target
+PartOf=graphical-session.target
+# Only where the kernel loaded the Galaxy Book's driver: any other machine skips this unit
+ConditionPathExists=/sys/bus/platform/drivers/samsung-galaxybook
+
+[Service]
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+Slice=app-smoothie\x2dlaptop.slice
+Type=simple
+Restart=on-failure
+RestartSec=2
+ExecStart=@SMOOTHIE_PREFIX@/lib/smoothie/bin/smoothie-fn-keys
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=graphical-session.target

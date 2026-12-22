@@ -1,0 +1,3 @@
+[submodule "src/smoothie-camera/kernel"]
+	path = src/smoothie-camera/kernel
+	url = ../smoothie-camera-dkms.git

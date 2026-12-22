@@ -1,0 +1,18 @@
+[Unit]
+Description=Smoothie extension %I (src/smoothie-shell/core/daemon/src/modules/ext)
+After=graphical-session.target
+PartOf=graphical-session.target
+Requires=smoothie-ext@%i.socket
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+Slice=app-smoothie\x2dextensions-%i.slice
+Type=simple
+ExecStart=@SMOOTHIE_PREFIX@/lib/smoothie/extensions/%I/run
+Restart=on-failure
+RestartSec=2
+RuntimeDirectory=smoothie-ext-%I
+RuntimeDirectoryPreserve=yes
+InaccessiblePaths=-%t/smoothie -%t/smoothie-dev -%t/smoothie-shell -%t/smoothie-shell.sock -%t/smoothie-ext

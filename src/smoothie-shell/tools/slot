@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+import fcntl
+import hashlib
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from collections import defaultdict
+from contextlib import contextmanager
+from pathlib import Path
+
+IDLE_SECONDS = 3 * 3600
+COUNT = int(os.environ.get("SMOOTHIE_SLOTS", "6"))
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+SLOTS = CACHE / "smoothie" / "slots"
+DAY = 86400
+INCREMENTAL_DAYS = 3
+PROFILE_DAYS = 3
+OUTPUT_DAYS = 7
+SHARED_SUFFIXES = (".rlib", ".rmeta", ".so")
+SHARED_MIN_BYTES = 64 * 1024
+IDENTITY = ["-c", "user.name=smoothie-slot", "-c", "user.email=slot@localhost", "-c", "commit.gpgsign=false"]
+
+USAGE = """usage: tools/slot claim LABEL [--rev REV]   take a free slot, sync it, print its exports
+       tools/slot env N                       print a slot's exports again
+       tools/slot keep N                      mark a slot as still in use
+       tools/slot release N                   give a slot back
+       tools/slot list                        show every slot
+       tools/slot tidy [N]                    prune old build output, share identical files"""
+
+
+def repo():
+    common = git(Path(__file__).resolve().parent, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(common).parent
+
+
+def git(cwd, *args, extra=None):
+    result = subprocess.run(["git", *(extra or []), "-C", str(cwd), *args], check=True, capture_output=True, text=True)
+    return result.stdout.strip()
+
+
+def git_files(cwd):
+    out = subprocess.run(
+        ["git", "-C", str(cwd), "ls-files", "-co", "--exclude-standard", "-z"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    names = [name.decode() for name in out.split(b"\0") if name]
+    return [name for name in names if os.path.islink(cwd / name) or not os.path.isdir(cwd / name)]
+
+
+def slot_dir(number):
+    return SLOTS / str(number)
+
+
+def paths(number):
+    base = slot_dir(number)
+    return {
+        "SLOT": str(number),
+        "TREE": str(base / "stow"),
+        "CARGO_TARGET_DIR": str(base / "target"),
+        "SMOOTHIE_UI_BUILD_DIR": str(base / "ui-build"),
+    }
+
+
+def exports(number):
+    settings = {**paths(number), "SMOOTHIE_UI_QML_CACHEGEN": "off", "SMOOTHIE_UI_RIG": "on"}
+    return "\n".join(f"export {key}={shlex.quote(value)}" for key, value in settings.items())
+
+
+def last_activity(number):
+    base = slot_dir(number)
+    candidates = [base / "owner", base / "ui-build" / ".ninja_log", base / "target"]
+    target = base / "target"
+    if target.is_dir():
+        for profile in target.iterdir():
+            candidates += [profile, profile / "deps", profile / ".fingerprint", profile / "incremental"]
+    times = [p.stat().st_mtime for p in candidates if p.exists()]
+    return max(times, default=0)
+
+
+def owner(number):
+    try:
+        return (slot_dir(number) / "owner").read_text().strip()
+    except FileNotFoundError:
+        return None
+
+
+def state(number):
+    if owner(number) is None:
+        return "free"
+    if time.time() - last_activity(number) > IDLE_SECONDS:
+        return "stale"
+    return "busy"
+
+
+def take(label):
+    SLOTS.mkdir(parents=True, exist_ok=True)
+    with open(SLOTS / ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        for number in range(1, COUNT + 1):
+            if state(number) == "busy":
+                continue
+            slot_dir(number).mkdir(exist_ok=True)
+            (slot_dir(number) / "owner").write_text(f"{label} pid {os.getppid()} since {time.strftime('%F %T')}\n")
+            return number
+    return None
+
+
+def ensure_worktree(source, tree):
+    if (tree / ".git").exists():
+        return
+    git(source, "worktree", "prune")
+    git(source, "worktree", "add", "--detach", "-q", str(tree), "HEAD")
+
+
+def sync_rev(tree, rev):
+    git(tree, "checkout", "-q", "-f", "--detach", rev)
+    git(tree, "clean", "-fdq")
+
+
+def sync_working_tree(source, tree, label):
+    git(tree, "reset", "-q", git(source, "rev-parse", "HEAD"))
+    wanted = [name for name in git_files(source) if os.path.lexists(source / name)]
+    subprocess.run(
+        ["rsync", "-rlp", "--checksum", "--from0", "--files-from=-", f"{source}/", f"{tree}/"],
+        input=b"\0".join(name.encode() for name in wanted),
+        check=True,
+    )
+    keep = set(wanted)
+    for name in git_files(tree):
+        if name not in keep:
+            (tree / name).unlink(missing_ok=True)
+    git(tree, "add", "-A")
+    git(tree, "commit", "-q", "--no-verify", "--allow-empty", "-m", f"slot base for {label}", extra=IDENTITY)
+
+
+def claim(args):
+    if not args:
+        sys.exit(USAGE)
+    label, rev = args[0], None
+    if args[1:2] == ["--rev"] and len(args) == 3:
+        rev = args[2]
+    elif len(args) != 1:
+        sys.exit(USAGE)
+    number = take(label)
+    if number is None:
+        sys.exit(f"all {COUNT} slots are busy (tools/slot list); wait for one, or set SMOOTHIE_SLOTS higher")
+    source = repo()
+    tree = Path(paths(number)["TREE"])
+    try:
+        ensure_worktree(source, tree)
+        if rev:
+            sync_rev(tree, git(source, "rev-parse", "--verify", f"{rev}^{{commit}}"))
+        else:
+            sync_working_tree(source, tree, label)
+    except subprocess.CalledProcessError as error:
+        (slot_dir(number) / "owner").unlink(missing_ok=True)
+        sys.exit(f"slot {number}: {' '.join(error.cmd)} failed\n{error.stderr or ''}")
+    print(exports(number))
+    tidy_later()
+
+
+def number_arg(args):
+    if len(args) != 1 or not args[0].isdigit() or not 1 <= int(args[0]) <= COUNT:
+        sys.exit(USAGE)
+    return int(args[0])
+
+
+def show_list():
+    for number in range(1, COUNT + 1):
+        current = state(number)
+        idle = time.time() - last_activity(number)
+        detail = f"{owner(number)}, idle {int(idle // 60)} min" if current != "free" else ""
+        print(f"{number}  {current:5}  {detail}".rstrip())
+
+
+def last_use(path):
+    st = path.lstat()
+    return max(st.st_atime, st.st_mtime)
+
+
+def cargo_targets(number=None):
+    if number is not None:
+        bases = [slot_dir(number)]
+    else:
+        bases = [CACHE / "smoothie", *sorted(p for p in SLOTS.iterdir() if p.name.isdigit())] if SLOTS.is_dir() else [CACHE / "smoothie"]
+    found = []
+    for base in bases:
+        if not base.is_dir():
+            continue
+        for tree in base.iterdir():
+            if tree.is_dir() and not tree.is_symlink() and (tree / "CACHEDIR.TAG").exists() and (tree / ".rustc_info.json").exists():
+                found.append(tree)
+    return found
+
+
+def remove_tree(path):
+    shutil.rmtree(path, ignore_errors=True)
+
+
+@contextmanager
+def times_kept(folder):
+    st = folder.stat()
+    try:
+        yield
+    finally:
+        if folder.is_dir():
+            os.utime(folder, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+
+def prune(target, now):
+    with times_kept(target):
+        for profile in list(target.iterdir()):
+            prune_profile(profile, now)
+
+
+def prune_profile(profile, now):
+    if not profile.is_dir() or profile.is_symlink() or profile.name == "tmp":
+        return
+    marks = [profile, profile / "deps", profile / ".fingerprint", profile / "incremental"]
+    newest = max((p.stat().st_mtime for p in marks if p.exists()), default=0)
+    if now - newest > PROFILE_DAYS * DAY:
+        remove_tree(profile)
+        return
+    incremental = profile / "incremental"
+    if incremental.is_dir():
+        with times_kept(incremental):
+            for crate in list(incremental.iterdir()):
+                if now - crate.lstat().st_mtime > INCREMENTAL_DAYS * DAY:
+                    remove_tree(crate)
+    deps = profile / "deps"
+    if deps.is_dir():
+        with times_kept(deps):
+            for output in list(deps.iterdir()):
+                if output.is_file() and not output.is_symlink() and now - last_use(output) > OUTPUT_DAYS * DAY:
+                    output.unlink(missing_ok=True)
+
+
+def digest(path):
+    hasher = hashlib.blake2b()
+    with open(path, "rb") as source:
+        while chunk := source.read(1 << 20):
+            hasher.update(chunk)
+    return hasher.digest()
+
+
+def share(targets, now):
+    groups = defaultdict(list)
+    for target in targets:
+        for deps in target.glob("*/deps"):
+            for output in deps.iterdir():
+                if not output.name.endswith(SHARED_SUFFIXES) or output.is_symlink() or not output.is_file():
+                    continue
+                st = output.stat()
+                if st.st_size >= SHARED_MIN_BYTES and now - st.st_mtime > 3600:
+                    groups[(output.name, st.st_size)].append((output, st))
+    saved = 0
+    for copies in groups.values():
+        by_inode = {}
+        for output, st in copies:
+            by_inode.setdefault((st.st_dev, st.st_ino), (output, st))
+        if len(by_inode) < 2:
+            continue
+        by_content = defaultdict(list)
+        for output, st in by_inode.values():
+            try:
+                by_content[digest(output)].append((output, st))
+            except OSError:
+                continue
+        for same in by_content.values():
+            same.sort(key=lambda item: item[1].st_mtime)
+            keep = same[0][0]
+            for output, st in same[1:]:
+                if output.stat().st_ino != st.st_ino:
+                    continue
+                staged = output.with_name(output.name + ".slot-share")
+                with times_kept(output.parent):
+                    try:
+                        staged.unlink(missing_ok=True)
+                        os.link(keep, staged)
+                        os.replace(staged, output)
+                        saved += st.st_blocks * 512
+                    except OSError:
+                        staged.unlink(missing_ok=True)
+    return saved
+
+
+def tidy(args):
+    number = number_arg(args) if args else None
+    SLOTS.mkdir(parents=True, exist_ok=True)
+    with open(SLOTS / ".tidy-lock", "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        os.nice(19)
+        now = time.time()
+        for target in cargo_targets(number):
+            prune(target, now)
+        saved = share(cargo_targets(), now)
+        if sys.stdout.isatty():
+            print(f"shared {saved / 1e9:.1f} GB of identical build files")
+
+
+def tidy_later():
+    subprocess.Popen(
+        [sys.executable, "-I", str(Path(__file__).resolve()), "tidy"],
+        start_new_session=True,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def main():
+    command, args = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("", [])
+    if command == "claim":
+        claim(args)
+    elif command == "env":
+        print(exports(number_arg(args)))
+    elif command == "keep":
+        (slot_dir(number_arg(args)) / "owner").touch()
+    elif command == "release":
+        (slot_dir(number_arg(args)) / "owner").unlink(missing_ok=True)
+        tidy_later()
+    elif command == "tidy":
+        tidy(args)
+    elif command == "list":
+        show_list()
+    else:
+        sys.exit(USAGE)
+
+
+main()

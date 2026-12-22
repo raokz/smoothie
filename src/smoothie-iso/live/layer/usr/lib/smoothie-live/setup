@@ -1,0 +1,61 @@
+#!/bin/sh
+# What the live system has beyond the system image, made at each start: the image carries no
+# live account changes, so an install never inherits them. The installers require this; when
+# something they need is missing, the reason shows on the splash and above tty1's login prompt.
+#   setup           at each start (smoothie-live-setup.service)
+#   setup --check   only checks that this root has what the graphical installer reads, and says
+#                   what it lacks (build-iso, in a container on the image's root)
+set -eu
+PATH=/usr/bin
+home=/home/smoothie
+scheme=/usr/share/smoothie/theme/schemes/smoothie.toml
+check=
+[ "${1:-}" != --check ] || check=1
+
+fail() {
+  if [ -n "$check" ]; then
+    echo "smoothie-live setup: the image lacks what the graphical installer reads: $1" >&2
+    exit 1
+  fi
+  reason="Smoothie can't start its installer: $1. Make the USB stick again from a release."
+  echo "smoothie-live setup: $1" >&2
+  plymouth display-message --text="$reason" 2>/dev/null || true
+  install -d /run/issue.d
+  printf '%s\n\n' "$reason" >/run/issue.d/50-smoothie-live.issue
+  exit 1
+}
+
+# The graphical installer is the image's own smoothie-ui, run as smoothie-live, reading the packages'
+# files where they are: the colour schemes (the engine's Look list), the Welcome's planet, and
+# the wallpaper the Smoothie scheme names (its default_wallpaper). This is the one list of them:
+# build-iso checks it with --check
+check_installer() {
+  [ -f "$scheme" ] || fail "$scheme is missing"
+  wallpaper=$(sed -n 's/^default_wallpaper[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$scheme")
+  [ -n "$wallpaper" ] || fail "$scheme names no default_wallpaper"
+  for source in /usr/bin/smoothie-ui /usr/share/smoothie/welcome "/usr/share/smoothie/wallpapers/$wallpaper"; do
+    [ -e "$source" ] || fail "$source is missing"
+  done
+}
+if [ -n "$check" ]; then
+  check_installer
+  exit 0
+fi
+
+systemd-sysusers /etc/sysusers.d/smoothie-live.conf
+systemd-tmpfiles --create /etc/tmpfiles.d/smoothie-live.conf
+echo smoothie:smoothie | chpasswd
+# The live user's settings, before its first session seeds its own files: the depth effects'
+# model would download into memory and dictation's gigabytes too, so both are off. Its state
+# folder is there, so its first login is not a new machine's and the Welcome stays out of the
+# live session. Written as the live user, before any of its processes runs
+setpriv --reuid=smoothie --regid=smoothie --init-groups /usr/bin/sh -c '
+  set -eu
+  mkdir -p "$1/.config/smoothie" "$1/.local/state/smoothie"
+  rm -f "$1/.local/state/smoothie/welcome.json"
+  settings=$1/.config/smoothie/settings.toml
+  if [ ! -e "$settings" ]; then
+    printf "[features]\noff = [\"dictation\", \"depth\"]\n" >"$settings"
+  fi' sh "$home"
+
+check_installer

@@ -1,0 +1,12 @@
+[package]
+name = "smoothie-hardware-ids"
+description = "Hardware ids as sysfs writes them: USB vendor:product, PCI vendor:device, ACPI hardware ids"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[lints]
+workspace = true

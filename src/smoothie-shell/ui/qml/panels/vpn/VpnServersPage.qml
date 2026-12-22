@@ -1,0 +1,79 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+
+Page {
+    id: page
+    required property Vpn panel
+    required property Menu menu
+    name: "servers"
+    title: "Manage Servers"
+
+    readonly property var rows: servers.list
+    readonly property var getFiles: [["Mullvad", "https://mullvad.net/en/account/wireguard-config"],
+                                      ["Proton VPN", "https://account.protonvpn.com/downloads"]]
+
+    Topic { id: servers; name: page.panel.inUse ? "vpn.servers" : "" }
+
+    ScrollBox {
+        width: parent.width
+        height: Math.max(Tokens.subPageMinHeight, page.panel.mainHeight - Tokens.navHeight)
+        maxHeight: height
+        Group {
+            width: parent.width
+            Repeater {
+                model: page.rows
+                SettingsRow {
+                    id: server
+                    required property var modelData
+                    size: "tall"
+                    indent: true
+                    title: modelData.title
+                    lead: modelData.glyph
+                    sub: modelData.sub ?? ""
+                    trail: Component {
+                        RowButton {
+                            id: rm
+                            danger: true
+                            glyph: Tokens.glyphRemove
+                            tip: "Remove"
+                            onClicked: page.menu.confirm(rm, "Remove", `Remove “${server.modelData.title}”?`, () => page.panel.aside("vpn.remove", { names: server.modelData.names }))
+                        }
+                    }
+                }
+            }
+        }
+        EmptyState {
+            visible: page.rows.length === 0
+            text: "No servers yet"
+        }
+        Gap {}
+        Group {
+            width: parent.width
+            SettingsRow {
+                objectName: "vpn.add"
+                title: "Add Servers…"
+                titleColor: Theme.accent
+                clickable: true
+                onClicked: page.panel.aside("vpn.import", {})
+            }
+        }
+        Footer { text: "Mullvad: the WireGuard zip from your account. Proton: one WireGuard file per server." }
+        Header { text: "Get Files" }
+        Group {
+            width: parent.width
+            Repeater {
+                model: page.getFiles
+                SettingsRow {
+                    required property var modelData
+                    title: modelData[0]
+                    clickable: true
+                    onClicked: {
+                        page.panel.close()
+                        Launch.call("spawn.open", { uri: modelData[1] }, page.panel.reply("open", null))
+                    }
+                    extra: Component { RowMark { outward: true; text: Tokens.glyphOutward } }
+                }
+            }
+        }
+    }
+}

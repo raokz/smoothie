@@ -1,0 +1,17 @@
+[Unit]
+Description=First login: makes this account's own Hyprland files and Welcome state where missing (lib/smoothie/libexec/smoothie-first-login)
+# before uwsm starts the session: Hyprland, hypridle and the shell read what this makes
+Before=graphical-session-pre.target
+
+[Service]
+Type=oneshot
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+# Starts refused while the session was down (their ExecCondition) count toward the start limit:
+# cleared here, or a burst of them during the logout keeps these from starting now
+ExecStartPre=-/usr/bin/systemctl --user -q reset-failed smoothie-core.service xdg-desktop-portal.service
+ExecStart=@SMOOTHIE_PREFIX@/lib/smoothie/libexec/smoothie-first-login
+
+[Install]
+# default.target for the account's first login; graphical-session-pre.target again at every
+# session start, also when the user manager outlived the last session
+WantedBy=default.target graphical-session-pre.target

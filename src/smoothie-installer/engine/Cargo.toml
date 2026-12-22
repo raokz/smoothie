@@ -1,0 +1,40 @@
+[package]
+name = "smoothie-installd"
+description = "The installer's engine: the only process that reads disks for an install and writes to them"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-install-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+sha2.workspace = true
+crc32fast.workspace = true
+uuid.workspace = true
+rustix.workspace = true
+smoothie-efi.workspace = true
+smoothie-image-writer.workspace = true
+zeroize.workspace = true
+zbus.workspace = true
+miniz_oxide.workspace = true
+object = { version = "0.37", default-features = false, features = ["read_core", "pe", "std"] }
+zxcvbn = { version = "3.1.2", default-features = false }
+unicode-normalization = { version = "0.1.25", default-features = false, features = ["std"] }
+smoothie-core-proto = { path = "../../smoothie-shell/core/proto" }
+
+[features]
+test-support = []
+test-hooks = []
+
+[dev-dependencies]
+smoothie-installd = { path = ".", features = ["test-support"] }
+tempfile.workspace = true
+smoothie-efi = { workspace = true, features = ["test-support"] }
+crc32fast.workspace = true
+
+[lints]
+workspace = true

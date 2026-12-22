@@ -1,0 +1,21 @@
+[package]
+name = "smoothie-core-region"
+description = "smoothie-core's region module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+smoothie-core-theme-settings.workspace = true
+jiff.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

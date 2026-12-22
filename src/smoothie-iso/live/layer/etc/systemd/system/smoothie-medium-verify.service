@@ -1,0 +1,21 @@
+# Checks the stick at boot, at idle IO priority: the manifest's signature,
+# then every file it lists. The engine reads the result from /run/smoothie-install/medium and holds
+# the commit until it has passed.
+[Unit]
+Description=Smoothie installer: check the USB stick
+RequiresMountsFor=/run/archiso/bootmnt
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/smoothie-installer/smoothie-installd verify-medium /run/archiso/bootmnt/smoothie /run/smoothie-install/medium
+RuntimeDirectory=smoothie-install/medium
+RuntimeDirectoryMode=0700
+IOSchedulingClass=idle
+Nice=10
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateDevices=yes

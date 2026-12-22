@@ -1,0 +1,40 @@
+#!/usr/bin/bash
+set -uo pipefail
+
+gui_up() {
+    systemctl -q is-active smoothie-installer-session.service || return 1
+    local uid socket
+    uid=$(id -u smoothie-live) || return 1
+    socket=$(find "/run/user/$uid" -maxdepth 1 -name 'sway-ipc.*.sock' -print -quit 2>/dev/null)
+    [ -n "$socket" ] || return 1
+    runuser -u smoothie-live -- env SWAYSOCK="$socket" swaymsg -t get_tree -r |
+        jq -e '[recurse(.nodes[]?, .floating_nodes[]?) | select(.pid? != null and .visible == true)] | length > 0' >/dev/null
+}
+
+# The text installer waits on tty2 in every mode; it is the front end when the graphical session
+# isn't running and tty2 is on screen
+text_up() {
+    systemctl -q is-active smoothie-installer-text.service || return 1
+    ! systemctl -q is-active smoothie-installer-session.service || return 1
+    [ "$(cat /sys/class/tty/tty0/active 2>/dev/null)" = tty2 ]
+}
+
+case "${1:-}" in
+    gui) check=gui_up ;;
+    text) check=text_up ;;
+    *)
+        echo "usage: front-end gui|text" >&2
+        exit 2
+        ;;
+esac
+
+for _ in $(seq 280); do
+    if "$check"; then
+        sleep 5
+        exit 0
+    fi
+    sleep 1
+done
+echo "the $1 front end isn't up" >&2
+systemctl --no-pager --lines=30 status smoothie-installer-session.service smoothie-installer-text.service >&2
+exit 1

@@ -1,0 +1,54 @@
+#!/bin/sh
+# VPN: smoothie-shell's vpn module (src/smoothie-shell/core/daemon/src/modules/vpn), which also
+# connects on Wi-Fi you don't trust and brings a dropped tunnel back.
+#   smoothie-vpn                    toggle the panel (in smoothie-shell)
+#   smoothie-vpn up [PLACE] | down | toggle
+#   smoothie-vpn import FILE... | remove NAME...
+#   smoothie-vpn killswitch on|off | trust|untrust [SSID]
+#   smoothie-vpn lan on|off         Local Network: private addresses skip the VPN
+#   smoothie-vpn auto on|off | most-used|last-used|PLACE   Auto-Connect, and the server it uses
+#   smoothie-vpn status             one line
+here="$(dirname "$(readlink -f "$0")")"
+[ $# -eq 0 ] && exec "$here/smoothie-shell" toggle vpn
+ctl=${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-core-ctl
+call() { "$ctl" call "$@" >/dev/null; }
+usage() {
+  sed -n '4,10p' "$0" | sed 's/^# *//' >&2
+  exit 2
+}
+switch() {
+  case "$2" in
+    on) call "$1" on=true ;;
+    off) call "$1" on=false ;;
+    *) usage ;;
+  esac
+}
+cmd=$1
+shift
+case "$cmd $#" in
+  "status 0") "$ctl" call vpn.status | jq -r .text ;;
+  "up 0") call vpn.up ;;
+  "up 1") call vpn.up "$(jq -nc --arg place "$1" '{place: $place}')" ;;
+  "down 0") call vpn.down ;;
+  "toggle 0") call vpn.toggle ;;
+  "killswitch 1") switch vpn.killswitch "$1" ;;
+  "lan 1") switch vpn.lan "$1" ;;
+  "auto 1")
+    case "$1" in
+      on | off) switch vpn.auto "$1" ;;
+      *) call vpn.auto_place "$(jq -nc --arg place "$1" '{place: $place}')" ;;
+    esac ;;
+  "trust 0" | "untrust 0") call "vpn.$cmd" ;;
+  "trust 1" | "untrust 1") call "vpn.$cmd" "$(jq -nc --arg ssid "$1" '{ssid: $ssid}')" ;;
+  "remove "[1-9]*) call vpn.remove "$(jq -nc '{names: $ARGS.positional}' --args "$@")" ;;
+  "import "[1-9]*)
+    reply=$("$ctl" call vpn.import "$(realpath -m -- "$@" | jq -Rnc '{paths: [inputs]}')") || exit 1
+    echo "$reply" | jq -r .message
+    skipped=$(echo "$reply" | jq -r '.skipped // empty')
+    [ -z "$skipped" ] || {
+      echo "smoothie-vpn: $skipped" >&2
+      exit 1
+    }
+    ;;
+  *) usage ;;
+esac

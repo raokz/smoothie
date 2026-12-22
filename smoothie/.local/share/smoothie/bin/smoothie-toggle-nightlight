@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Turn the night light off, or on (SUPER+S, the launcher's row). smoothie-nightlight fades it and
+# keeps the choice, across restarts too, until its schedule (Settings > Arrangement > Night
+# Light) next agrees with it. The pop-up's second line says until when.
+
+state=$(smoothie-nightlight toggle) || exit 1
+smoothie-osd nightlight "$state"

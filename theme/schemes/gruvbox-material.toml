@@ -1,0 +1,44 @@
+name = "Gruvbox Material"
+tags = ["warm", "muted"]
+wallpapers = ["AngelJumbo/gruvbox-wallpapers"]
+default_wallpaper = "raokz/smoothie-wallpapers/defaults/gruvbox-material.jpg"
+default_wallpaper_commit = "289cb3526d7c0c6b98d18c0f6c8f84e5e33c3b10"
+default_wallpaper_sha256 = "b76cf154c4e553599f3744735b3725fce7fe183c6d191a9f7677030bad0cfd57"
+default_wallpaper_depth_sha256 = "9759d3d89f987add8ed10d66803874514220a7d21d6a300d79306e2c446606f8"
+
+[colors]
+bg         = "#282828"
+bg_alt     = "#32302F"
+surface    = "#45403D"
+overlay    = "#645B53"
+fg         = "#D4BE98"
+fg_alt     = "#DCCAAA"
+fg_bright  = "#E3D5BC"
+teal       = "#89B482"
+accent     = "#D8A657"
+accent_alt = "#89B482"
+accent_dim = "#7DAEA3"
+comment    = "#928374"
+red        = "#EA6962"
+orange     = "#E78A4E"
+yellow     = "#D8A657"
+green      = "#A9B665"
+purple     = "#D3869B"
+
+[terminal]
+color8  = "#928374"
+color9  = "#EE847E"
+color10 = "#B8C381"
+color11 = "#DFB675"
+color12 = "#9EC298"
+color13 = "#DB9CAD"
+color14 = "#9EC298"
+
+[syntax]
+keyword   = "#EA6962"
+function  = "#A9B665"
+string    = "#D8A657"
+number    = "#D3869B"
+type      = "#D8A657"
+operator  = "#E78A4E"
+parameter = "#7DAEA3"

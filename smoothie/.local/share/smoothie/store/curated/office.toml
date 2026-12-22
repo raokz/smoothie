@@ -1,0 +1,91 @@
+[[link]]
+app = "net.cozic.joplin_desktop"
+package = "joplin-desktop"
+
+[[link]]
+app = "org.onlyoffice.desktopeditors"
+package = "onlyoffice-bin"
+
+[[link]]
+app = "org.libreoffice.LibreOffice"
+package = "libreoffice-fresh"
+
+[[link]]
+app = "com.notion.app.desktop.notion"
+package = "notion-app-electron"
+
+[[link]]
+app = "net.sourceforge.scidavis"
+package = "scidavis-qt5"
+
+[[link]]
+app = "io.trezor.suite"
+package = "trezor-suite-appimage"
+
+[[link]]
+app = "org.triliumnotes.Trilium"
+package = "triliumnext-bin"
+
+[[link]]
+app = "com.sejda.Sejda"
+package = "sejda-desktop"
+
+[[link]]
+app = "com.logseq.Logseq"
+package = "logseq-desktop"
+
+[[link]]
+app = "com.github.dynobo.normcap"
+package = "normcap"
+
+[[link]]
+app = "com.ticktick.TickTick"
+package = "ticktick"
+
+[[link]]
+app = "com.wps.Office"
+package = "wps-office"
+
+[[link]]
+app = "info.portfolio_performance.PortfolioPerformance"
+package = "portfolio-performance-bin"
+
+[[link]]
+app = "io.github.narunlifescience.AlphaPlot"
+package = "alphaplot-bin"
+
+[[link]]
+app = "io.github.ra3xdh.qucs_s"
+package = "qucs-s"
+
+[[link]]
+app = "io.github.troyeguo.koodo-reader"
+package = "koodo-reader-bin"
+
+[[link]]
+app = "io.github.veusz.Veusz"
+package = "veusz"
+
+[[link]]
+app = "io.github.wxmaxima_developers.wxMaxima"
+package = "wxmaxima"
+
+[[link]]
+app = "io.github.xiaoyifang.goldendict_ng"
+package = "goldendict-ng"
+
+[[link]]
+app = "net.oz9aec.Gpredict"
+package = "gpredict"
+
+[[link]]
+app = "net.qsl.QSSTV"
+package = "qsstv"
+
+[[link]]
+app = "net.sourceforge.pdfchain"
+package = "pdfchain"
+
+[[link]]
+app = "net.xmind.XMind"
+package = "xmind"

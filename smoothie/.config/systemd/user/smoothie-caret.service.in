@@ -1,0 +1,18 @@
+[Unit]
+Description=Tells apps' text caret position to smoothie-emoji (src/hypr/plugins/smoothie-caret)
+# graphical-session.target, not -pre: only then has uwsm exported WAYLAND_DISPLAY and
+# HYPRLAND_INSTANCE_SIGNATURE
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+Slice=app-smoothie\x2dlaptop.slice
+Type=simple
+ExecStart=@SMOOTHIE_PREFIX@/bin/smoothie-caret
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

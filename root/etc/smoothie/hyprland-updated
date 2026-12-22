@@ -1,0 +1,4 @@
+#!/bin/sh
+# Run by /etc/pacman.d/hooks/smoothie-hyprland.hook after pacman installs or upgrades Hyprland.
+# Each user's smoothie-hypr-plugins.path watches this file and rebuilds that user's plugins.
+mkdir -p /run/smoothie && date +%s >/run/smoothie/hyprland-updated

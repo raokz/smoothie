@@ -1,0 +1,15 @@
+name = "HD Audio power saving on the charger"
+why = """
+snd_hda_intel powers the sound chip down after a few seconds of silence and up again at the next
+sound. On many laptops' codecs each switch is heard: a pop or click in headphones as a sound
+starts, and on some a hiss or buzz while the amplifier comes and goes. On the charger the
+saving is worth nothing, so it is off there and back as it was on battery.
+"""
+links = [
+  "https://wiki.archlinux.org/title/Advanced_Linux_Sound_Architecture/Troubleshooting#Power_saving",
+  "https://www.kernel.org/doc/html/latest/sound/hd-audio/notes.html",
+]
+after_install = ["lib/smoothie/root/hda-power-save"]
+
+[[when]]
+driver = "snd_hda_intel"

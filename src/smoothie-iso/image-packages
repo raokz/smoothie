@@ -1,0 +1,11 @@
+# Packages the system image carries beyond the smoothie package: what an installed disk and the
+# installer need. build-root installs them with the base and smoothie.
+# Packages only the ISO needs are not here: syslinux and archiso's boot image hooks come from
+# the builder, and the installer session's sway rides in the live layer (build-iso).
+# the installed layout: Btrfs, its EFI partition, its firmware entry, Secure Boot keys, undo points
+btrfs-progs dosfstools efibootmgr sbctl snapper
+# the boot splash and the disk passphrase prompt (src/smoothie-plymouth)
+plymouth
+# what the installer runs: arch-chroot into the disk it writes, Windows's EFI partition read
+# (mtools), its NTFS checked and shrunk (ntfsprogs) and mounted (ntfs-3g), an XFS Linux checked
+arch-install-scripts mtools ntfs-3g ntfsprogs xfsprogs

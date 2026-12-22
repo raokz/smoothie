@@ -1,0 +1,34 @@
+{
+	"name": "@smoothie/web",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "test -f public/try/index.html || { echo 'public/try is missing: run www/tools/web-smoothie/package.sh' >&2; exit 1; }; tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir node_modules/.prerender && bun prerender.ts node_modules/.prerender/entry-server.js dist",
+		"preview": "vite preview",
+		"serve": "vite preview"
+	},
+	"dependencies": {
+		"@fontsource-variable/geist": "^5.3.0",
+		"@fontsource-variable/geist-mono": "^5.3.1",
+		"@tabler/icons-react": "^3.55.0",
+		"class-variance-authority": "^0.7.1",
+		"clsx": "^2.1.1",
+		"motion": "^14.14.0",
+		"perfect-freehand": "^1.2.3",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"react-router-dom": "^7.18.7",
+		"tailwind-merge": "^3.7.3"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/node": "^26.6.11",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.3.1",
+		"tailwindcss": "^4.3.5",
+		"vite": "^8.4.1"
+	}
+}

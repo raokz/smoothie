@@ -1,0 +1,17 @@
+#!/bin/sh
+# One reading of the energy counters (RAPL, through powercap), for smoothie-core (Activity's
+# energy column, the power panel's CPU watts, the camera's watts) and smoothie-power-bench.
+# smoothie-energy.socket runs this once per connection, a few times a second at most, so a user
+# gets the counters while the kernel keeps them root-only: a fast reader can learn secrets
+# from them (Platypus, CVE-2020-8694).
+# Any machine with powercap RAPL (Intel, AMD Zen) has them; elsewhere this prints nothing.
+#
+# One line per zone: <zone> <name> <energy_uj> <max_energy_range_uj>
+#   intel-rapl:0 package-0 199455303357 262143328850
+for zone in /sys/class/powercap/*rapl*:*; do
+  [ -r "$zone/energy_uj" ] || continue
+  read -r name <"$zone/name"
+  read -r energy <"$zone/energy_uj"
+  { read -r range <"$zone/max_energy_range_uj"; } 2>/dev/null || range=0
+  echo "${zone##*/} $name $energy $range"
+done

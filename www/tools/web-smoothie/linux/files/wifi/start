@@ -1,0 +1,13 @@
+#!/bin/sh
+[ -d /sys/class/net/wlan0 ] && [ -d /sys/class/net/wlan1 ] || exit 0
+mkdir -p /run/hostapd /var/lib/iwd /var/lib/misc
+hostapd -B -P /run/hostapd.pid /etc/smoothie-web/hostapd.conf >/var/log/hostapd.log 2>&1 || exit 0
+for step in $(seq 50); do
+  [ -d /sys/class/net/wlan1_1 ] && [ -d /sys/class/net/wlan1_2 ] && break
+  sleep 0.1
+done
+ip addr add 192.168.1.1/24 dev wlan1
+ip addr add 172.20.10.1/28 dev wlan1_1
+ip addr add 10.10.0.1/22 dev wlan1_2
+dnsmasq --conf-file=/etc/smoothie-web/dnsmasq.conf --log-facility=/var/log/dnsmasq.log
+/usr/libexec/iwd -p phy0 >/var/log/iwd.log 2>&1 &

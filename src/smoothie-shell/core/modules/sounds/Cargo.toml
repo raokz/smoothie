@@ -1,0 +1,23 @@
+[package]
+name = "smoothie-core-sounds"
+description = "smoothie-core's sounds module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+smoothie-core-clicks.workspace = true
+smoothie-core-theme-settings.workspace = true
+anyhow.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+smoothie-fetch.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml_edit.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,906 @@
+/* X in the scheme's colors, whatever the site's own light or dark setting. smoothie-theme fills this
+ * in and joins it with the other sites that are switched on ([browser] sites and
+ * [browser.site] in ~/.config/smoothie/settings.toml) into ~/.config/smoothie/theme/browser-sites.css,
+ * which the browser's startup hook loads (~/.local/share/smoothie/browser/startup.sys.mjs). A sheet loaded
+ * that way only beats the page's own rules where it says !important, so every line here does.
+ *
+ * The file name is the site's name in Settings. The scheme is filled in once, in the first
+ * block (the in-between colors, fg_2 to bg_deepest, are mixed by smoothie-theme); a slot the site
+ * reads as bare "hue saturation lightness" numbers takes a placeholder of its own.
+ *
+ * Which of the site's colors is which comes from catppuccin/userstyles (styles/twitter),
+ * Copyright (c) 2021 Catppuccin, MIT: LICENSE.catppuccin beside this file. */
+
+@-moz-document domain("twitter.com"), domain("x.com") {
+  :root {
+    --smoothie-bg: {{bg}};
+    --smoothie-bg-alt: {{bg_alt}};
+    --smoothie-surface: {{surface}};
+    --smoothie-overlay: {{overlay}};
+    --smoothie-fg: {{fg}};
+    --smoothie-comment: {{comment}};
+    --smoothie-accent: {{accent}};
+    --smoothie-accent-alt: {{accent_alt}};
+    --smoothie-accent-dim: {{accent_dim}};
+    --smoothie-red: {{red}};
+    --smoothie-orange: {{orange}};
+    --smoothie-yellow: {{yellow}};
+    --smoothie-green: {{green}};
+    --smoothie-teal: {{teal}};
+    --smoothie-purple: {{purple}};
+    --smoothie-fg-2: {{fg_2}};
+    --smoothie-fg-3: {{fg_3}};
+    --smoothie-fg-4: {{fg_4}};
+    --smoothie-faint: {{faint}};
+    --smoothie-bg-deep: {{bg_deep}};
+    --smoothie-bg-deepest: {{bg_deepest}};
+  }
+
+  /* X's newer pages keep their colors in named slots, a full ramp per hue. Each is set by
+   * what it holds in X's dark look: a grey by how light it is, a color by its hue. site-slots
+   * (beside this file) wrote the list and writes it again when X adds a slot. The rules
+   * below the list are for X's older pages, which color their parts one by one. */
+  /* slots: begin (site-slots writes this part) */
+  [data-theme="dark"],
+  .dark-theme {
+    --x-blue-000: color-mix(in srgb, var(--smoothie-accent) 30%, var(--smoothie-bg)) !important;
+    --x-blue-050: color-mix(in srgb, var(--smoothie-accent) 30%, var(--smoothie-bg)) !important;
+    --x-blue-100: color-mix(in srgb, var(--smoothie-accent) 30%, var(--smoothie-bg)) !important;
+    --x-blue-800: color-mix(in srgb, var(--smoothie-accent) 35%, var(--smoothie-fg)) !important;
+    --x-purple-700: color-mix(in srgb, var(--smoothie-accent-alt) 35%, var(--smoothie-fg)) !important;
+    --x-purple-800: color-mix(in srgb, var(--smoothie-accent-alt) 35%, var(--smoothie-fg)) !important;
+    --x-purple-900: color-mix(in srgb, var(--smoothie-accent-alt) 35%, var(--smoothie-fg)) !important;
+    --x-bg-alpha-00: color-mix(in srgb, var(--smoothie-bg) 0%, transparent) !important;
+    --x-black-00: color-mix(in srgb, var(--smoothie-bg) 0%, transparent) !important;
+    --x-bg-alpha-01: color-mix(in srgb, var(--smoothie-bg) 1%, transparent) !important;
+    --x-black-01: color-mix(in srgb, var(--smoothie-bg) 1%, transparent) !important;
+    --x-bg-alpha-10: color-mix(in srgb, var(--smoothie-bg) 10%, transparent) !important;
+    --x-black-10: color-mix(in srgb, var(--smoothie-bg) 10%, transparent) !important;
+    --x-bg-alpha-15: color-mix(in srgb, var(--smoothie-bg) 15%, transparent) !important;
+    --x-black-15: color-mix(in srgb, var(--smoothie-bg) 15%, transparent) !important;
+    --x-bg-alpha-02: color-mix(in srgb, var(--smoothie-bg) 2%, transparent) !important;
+    --x-black-02: color-mix(in srgb, var(--smoothie-bg) 2%, transparent) !important;
+    --x-bg-alpha-20: color-mix(in srgb, var(--smoothie-bg) 20%, transparent) !important;
+    --x-black-20: color-mix(in srgb, var(--smoothie-bg) 20%, transparent) !important;
+    --x-bg-alpha-03: color-mix(in srgb, var(--smoothie-bg) 3%, transparent) !important;
+    --x-black-03: color-mix(in srgb, var(--smoothie-bg) 3%, transparent) !important;
+    --x-bg-alpha-30: color-mix(in srgb, var(--smoothie-bg) 30%, transparent) !important;
+    --x-black-30: color-mix(in srgb, var(--smoothie-bg) 30%, transparent) !important;
+    --x-bg-alpha-04: color-mix(in srgb, var(--smoothie-bg) 4%, transparent) !important;
+    --x-black-04: color-mix(in srgb, var(--smoothie-bg) 4%, transparent) !important;
+    --x-bg-alpha-40: color-mix(in srgb, var(--smoothie-bg) 40%, transparent) !important;
+    --x-black-40: color-mix(in srgb, var(--smoothie-bg) 40%, transparent) !important;
+    --x-bg-alpha-05: color-mix(in srgb, var(--smoothie-bg) 5%, transparent) !important;
+    --x-black-05: color-mix(in srgb, var(--smoothie-bg) 5%, transparent) !important;
+    --x-bg-alpha-50: color-mix(in srgb, var(--smoothie-bg) 50%, transparent) !important;
+    --x-black-50: color-mix(in srgb, var(--smoothie-bg) 50%, transparent) !important;
+    --x-bg-alpha-06: color-mix(in srgb, var(--smoothie-bg) 6%, transparent) !important;
+    --x-black-06: color-mix(in srgb, var(--smoothie-bg) 6%, transparent) !important;
+    --x-bg-alpha-60: color-mix(in srgb, var(--smoothie-bg) 60%, transparent) !important;
+    --x-black-60: color-mix(in srgb, var(--smoothie-bg) 60%, transparent) !important;
+    --x-bg-alpha-07: color-mix(in srgb, var(--smoothie-bg) 7%, transparent) !important;
+    --x-black-07: color-mix(in srgb, var(--smoothie-bg) 7%, transparent) !important;
+    --x-bg-alpha-70: color-mix(in srgb, var(--smoothie-bg) 70%, transparent) !important;
+    --x-black-70: color-mix(in srgb, var(--smoothie-bg) 70%, transparent) !important;
+    --x-bg-alpha-08: color-mix(in srgb, var(--smoothie-bg) 8%, transparent) !important;
+    --x-black-08: color-mix(in srgb, var(--smoothie-bg) 8%, transparent) !important;
+    --x-bg-alpha-80: color-mix(in srgb, var(--smoothie-bg) 80%, transparent) !important;
+    --x-black-80: color-mix(in srgb, var(--smoothie-bg) 80%, transparent) !important;
+    --x-bg-alpha-85: color-mix(in srgb, var(--smoothie-bg) 85%, transparent) !important;
+    --x-black-85: color-mix(in srgb, var(--smoothie-bg) 85%, transparent) !important;
+    --x-bg-alpha-09: color-mix(in srgb, var(--smoothie-bg) 9%, transparent) !important;
+    --x-black-09: color-mix(in srgb, var(--smoothie-bg) 9%, transparent) !important;
+    --x-bg-alpha-90: color-mix(in srgb, var(--smoothie-bg) 90%, transparent) !important;
+    --x-black-90: color-mix(in srgb, var(--smoothie-bg) 90%, transparent) !important;
+    --x-bg-alpha-95: color-mix(in srgb, var(--smoothie-bg) 95%, transparent) !important;
+    --x-black-95: color-mix(in srgb, var(--smoothie-bg) 95%, transparent) !important;
+    --x-fg-alpha-00: color-mix(in srgb, var(--smoothie-fg) 0%, transparent) !important;
+    --x-white-00: color-mix(in srgb, var(--smoothie-fg) 0%, transparent) !important;
+    --x-fg-alpha-01: color-mix(in srgb, var(--smoothie-fg) 1%, transparent) !important;
+    --x-white-01: color-mix(in srgb, var(--smoothie-fg) 1%, transparent) !important;
+    --x-fg-alpha-10: color-mix(in srgb, var(--smoothie-fg) 10%, transparent) !important;
+    --x-white-10: color-mix(in srgb, var(--smoothie-fg) 10%, transparent) !important;
+    --x-fg-alpha-15: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --x-white-15: color-mix(in srgb, var(--smoothie-fg) 15%, transparent) !important;
+    --x-fg-alpha-02: color-mix(in srgb, var(--smoothie-fg) 2%, transparent) !important;
+    --x-white-02: color-mix(in srgb, var(--smoothie-fg) 2%, transparent) !important;
+    --x-border-elevated: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --x-fg-alpha-20: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --x-white-20: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --x-fg-alpha-03: color-mix(in srgb, var(--smoothie-fg) 3%, transparent) !important;
+    --x-white-03: color-mix(in srgb, var(--smoothie-fg) 3%, transparent) !important;
+    --x-fg-alpha-30: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+    --x-white-30: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+    --x-fg-alpha-04: color-mix(in srgb, var(--smoothie-fg) 4%, transparent) !important;
+    --x-white-04: color-mix(in srgb, var(--smoothie-fg) 4%, transparent) !important;
+    --x-fg-alpha-40: color-mix(in srgb, var(--smoothie-fg) 40%, transparent) !important;
+    --x-white-40: color-mix(in srgb, var(--smoothie-fg) 40%, transparent) !important;
+    --x-fg-alpha-05: color-mix(in srgb, var(--smoothie-fg) 5%, transparent) !important;
+    --x-white-05: color-mix(in srgb, var(--smoothie-fg) 5%, transparent) !important;
+    --x-fg-alpha-50: color-mix(in srgb, var(--smoothie-fg) 50%, transparent) !important;
+    --x-white-50: color-mix(in srgb, var(--smoothie-fg) 50%, transparent) !important;
+    --x-fg-alpha-06: color-mix(in srgb, var(--smoothie-fg) 6%, transparent) !important;
+    --x-white-06: color-mix(in srgb, var(--smoothie-fg) 6%, transparent) !important;
+    --x-fg-alpha-60: color-mix(in srgb, var(--smoothie-fg) 60%, transparent) !important;
+    --x-white-60: color-mix(in srgb, var(--smoothie-fg) 60%, transparent) !important;
+    --x-fg-alpha-07: color-mix(in srgb, var(--smoothie-fg) 7%, transparent) !important;
+    --x-white-07: color-mix(in srgb, var(--smoothie-fg) 7%, transparent) !important;
+    --x-fg-alpha-70: color-mix(in srgb, var(--smoothie-fg) 70%, transparent) !important;
+    --x-white-70: color-mix(in srgb, var(--smoothie-fg) 70%, transparent) !important;
+    --x-fg-alpha-08: color-mix(in srgb, var(--smoothie-fg) 8%, transparent) !important;
+    --x-white-08: color-mix(in srgb, var(--smoothie-fg) 8%, transparent) !important;
+    --x-fg-alpha-80: color-mix(in srgb, var(--smoothie-fg) 80%, transparent) !important;
+    --x-white-80: color-mix(in srgb, var(--smoothie-fg) 80%, transparent) !important;
+    --x-fg-alpha-85: color-mix(in srgb, var(--smoothie-fg) 85%, transparent) !important;
+    --x-white-85: color-mix(in srgb, var(--smoothie-fg) 85%, transparent) !important;
+    --x-fg-alpha-09: color-mix(in srgb, var(--smoothie-fg) 9%, transparent) !important;
+    --x-white-09: color-mix(in srgb, var(--smoothie-fg) 9%, transparent) !important;
+    --x-fg-alpha-90: color-mix(in srgb, var(--smoothie-fg) 90%, transparent) !important;
+    --x-white-90: color-mix(in srgb, var(--smoothie-fg) 90%, transparent) !important;
+    --x-fg-alpha-95: color-mix(in srgb, var(--smoothie-fg) 95%, transparent) !important;
+    --x-white-95: color-mix(in srgb, var(--smoothie-fg) 95%, transparent) !important;
+    --x-green-000: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --x-green-050: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --x-green-100: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --x-green-200: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --x-green-300: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --x-green-400: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --x-green-1000: color-mix(in srgb, var(--smoothie-green) 35%, var(--smoothie-fg)) !important;
+    --x-green-900: color-mix(in srgb, var(--smoothie-green) 35%, var(--smoothie-fg)) !important;
+    --x-orange-300: color-mix(in srgb, var(--smoothie-orange) 30%, var(--smoothie-bg)) !important;
+    --x-yellow-000: color-mix(in srgb, var(--smoothie-orange) 30%, var(--smoothie-bg)) !important;
+    --x-yellow-050: color-mix(in srgb, var(--smoothie-orange) 30%, var(--smoothie-bg)) !important;
+    --x-yellow-100: color-mix(in srgb, var(--smoothie-orange) 30%, var(--smoothie-bg)) !important;
+    --x-yellow-200: color-mix(in srgb, var(--smoothie-orange) 30%, var(--smoothie-bg)) !important;
+    --x-orange-1000: color-mix(in srgb, var(--smoothie-orange) 35%, var(--smoothie-fg)) !important;
+    --x-orange-800: color-mix(in srgb, var(--smoothie-orange) 35%, var(--smoothie-fg)) !important;
+    --x-orange-900: color-mix(in srgb, var(--smoothie-orange) 35%, var(--smoothie-fg)) !important;
+    --x-magenta-000: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-magenta-050: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-magenta-100: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-magenta-200: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-plum-000: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-plum-050: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-plum-100: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-plum-200: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-plum-300: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-purple-000: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-purple-050: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-purple-100: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --x-magenta-1000: color-mix(in srgb, var(--smoothie-purple) 35%, var(--smoothie-fg)) !important;
+    --x-magenta-800: color-mix(in srgb, var(--smoothie-purple) 35%, var(--smoothie-fg)) !important;
+    --x-magenta-900: color-mix(in srgb, var(--smoothie-purple) 35%, var(--smoothie-fg)) !important;
+    --x-plum-800: color-mix(in srgb, var(--smoothie-purple) 35%, var(--smoothie-fg)) !important;
+    --x-plum-900: color-mix(in srgb, var(--smoothie-purple) 35%, var(--smoothie-fg)) !important;
+    --x-orange-000: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --x-orange-050: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --x-orange-100: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --x-orange-200: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --x-red-000: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --x-red-050: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --x-red-100: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --x-red-200: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --x-red-1000: color-mix(in srgb, var(--smoothie-red) 35%, var(--smoothie-fg)) !important;
+    --x-red-800: color-mix(in srgb, var(--smoothie-red) 35%, var(--smoothie-fg)) !important;
+    --x-red-900: color-mix(in srgb, var(--smoothie-red) 35%, var(--smoothie-fg)) !important;
+    --x-toast-bg: color-mix(in srgb, var(--smoothie-surface) 60%, transparent) !important;
+    --x-teal-000: color-mix(in srgb, var(--smoothie-teal) 30%, var(--smoothie-bg)) !important;
+    --x-teal-050: color-mix(in srgb, var(--smoothie-teal) 30%, var(--smoothie-bg)) !important;
+    --x-teal-100: color-mix(in srgb, var(--smoothie-teal) 30%, var(--smoothie-bg)) !important;
+    --x-teal-200: color-mix(in srgb, var(--smoothie-teal) 30%, var(--smoothie-bg)) !important;
+    --x-teal-300: color-mix(in srgb, var(--smoothie-teal) 30%, var(--smoothie-bg)) !important;
+    --x-teal-400: color-mix(in srgb, var(--smoothie-teal) 30%, var(--smoothie-bg)) !important;
+    --x-blue-1000: color-mix(in srgb, var(--smoothie-teal) 35%, var(--smoothie-fg)) !important;
+    --x-blue-900: color-mix(in srgb, var(--smoothie-teal) 35%, var(--smoothie-fg)) !important;
+    --x-teal-1000: color-mix(in srgb, var(--smoothie-teal) 35%, var(--smoothie-fg)) !important;
+    --x-teal-900: color-mix(in srgb, var(--smoothie-teal) 35%, var(--smoothie-fg)) !important;
+    --x-yellow-1000: color-mix(in srgb, var(--smoothie-yellow) 35%, var(--smoothie-fg)) !important;
+    --x-yellow-800: color-mix(in srgb, var(--smoothie-yellow) 35%, var(--smoothie-fg)) !important;
+    --x-yellow-900: color-mix(in srgb, var(--smoothie-yellow) 35%, var(--smoothie-fg)) !important;
+    --x-blue-200: var(--smoothie-accent) !important;
+    --x-blue-300: var(--smoothie-accent) !important;
+    --x-blue-400: var(--smoothie-accent) !important;
+    --x-blue-500: var(--smoothie-accent) !important;
+    --x-blue-600: var(--smoothie-accent) !important;
+    --x-blue-700: var(--smoothie-accent) !important;
+    --x-purple-300: var(--smoothie-accent-alt) !important;
+    --x-purple-400: var(--smoothie-accent-alt) !important;
+    --x-purple-500: var(--smoothie-accent-alt) !important;
+    --x-purple-600: var(--smoothie-accent-alt) !important;
+    --x-bg-alpha-100: var(--smoothie-bg) !important;
+    --x-black: var(--smoothie-bg) !important;
+    --x-neutral-1000: var(--smoothie-bg-alt) !important;
+    --x-neutral-1100: var(--smoothie-bg-alt) !important;
+    --x-neutral-500: var(--smoothie-comment) !important;
+    --x-neutral-600: var(--smoothie-comment) !important;
+    --x-neutral-700: var(--smoothie-faint) !important;
+    --x-blue-1100: var(--smoothie-fg) !important;
+    --x-fg-alpha-100: var(--smoothie-fg) !important;
+    --x-green-1100: var(--smoothie-fg) !important;
+    --x-magenta-1100: var(--smoothie-fg) !important;
+    --x-neutral-000: var(--smoothie-fg) !important;
+    --x-neutral-050: var(--smoothie-fg) !important;
+    --x-orange-1100: var(--smoothie-fg) !important;
+    --x-plum-1000: var(--smoothie-fg) !important;
+    --x-plum-1100: var(--smoothie-fg) !important;
+    --x-purple-1000: var(--smoothie-fg) !important;
+    --x-purple-1100: var(--smoothie-fg) !important;
+    --x-red-1100: var(--smoothie-fg) !important;
+    --x-teal-1100: var(--smoothie-fg) !important;
+    --x-white: var(--smoothie-fg) !important;
+    --x-yellow-1100: var(--smoothie-fg) !important;
+    --x-neutral-100: var(--smoothie-fg-2) !important;
+    --x-neutral-200: var(--smoothie-fg-2) !important;
+    --x-neutral-300: var(--smoothie-fg-3) !important;
+    --x-neutral-400: var(--smoothie-fg-3) !important;
+    --x-green-500: var(--smoothie-green) !important;
+    --x-green-600: var(--smoothie-green) !important;
+    --x-green-700: var(--smoothie-green) !important;
+    --x-green-800: var(--smoothie-green) !important;
+    --x-orange-400: var(--smoothie-orange) !important;
+    --x-orange-500: var(--smoothie-orange) !important;
+    --x-orange-600: var(--smoothie-orange) !important;
+    --x-orange-700: var(--smoothie-orange) !important;
+    --x-yellow-300: var(--smoothie-orange) !important;
+    --x-neutral-800: var(--smoothie-overlay) !important;
+    --x-magenta-300: var(--smoothie-purple) !important;
+    --x-magenta-400: var(--smoothie-purple) !important;
+    --x-magenta-500: var(--smoothie-purple) !important;
+    --x-magenta-600: var(--smoothie-purple) !important;
+    --x-magenta-700: var(--smoothie-purple) !important;
+    --x-plum-400: var(--smoothie-purple) !important;
+    --x-plum-500: var(--smoothie-purple) !important;
+    --x-plum-600: var(--smoothie-purple) !important;
+    --x-plum-700: var(--smoothie-purple) !important;
+    --x-purple-200: var(--smoothie-purple) !important;
+    --x-red-300: var(--smoothie-red) !important;
+    --x-red-400: var(--smoothie-red) !important;
+    --x-red-500: var(--smoothie-red) !important;
+    --x-red-600: var(--smoothie-red) !important;
+    --x-red-700: var(--smoothie-red) !important;
+    --x-neutral-900: var(--smoothie-surface) !important;
+    --x-teal-500: var(--smoothie-teal) !important;
+    --x-teal-600: var(--smoothie-teal) !important;
+    --x-teal-700: var(--smoothie-teal) !important;
+    --x-teal-800: var(--smoothie-teal) !important;
+    --x-yellow-400: var(--smoothie-yellow) !important;
+    --x-yellow-500: var(--smoothie-yellow) !important;
+    --x-yellow-600: var(--smoothie-yellow) !important;
+    --x-yellow-700: var(--smoothie-yellow) !important;
+  }
+  /* slots: end */
+
+  /* X writes white on its blue, and white became fg while the blue became the accent: in a
+   * dark scheme both are light. Text on a colour fill takes the ground instead, as it does in
+   * every other Smoothie app. The solid fills (a sent message, a brand button) set it again for
+   * whatever sits inside them, since a role resolved on the root reaches them already light.
+   * A chat with a theme of its own paints its messages in that theme's colour, so it keeps
+   * X's white. */
+  [data-theme="dark"],
+  .dark-theme {
+    --x-fg-on-color: var(--smoothie-bg) !important;
+    --x-fg-on-brand: var(--smoothie-bg) !important;
+  }
+  :is([data-theme="dark"], .dark-theme)
+    :is(.bg-brand, .bg-btn-brand, .bg-blue-200, .bg-blue-300, .bg-blue-400, .bg-blue-500, .bg-blue-600, .bg-blue-700,
+      .bg-chat-accent:not([data-chat-theme] *)) {
+    --x-white: var(--smoothie-bg) !important;
+    --x-fg-primary: var(--smoothie-bg) !important;
+    --x-fg-secondary: color-mix(in srgb, var(--smoothie-bg) 75%, var(--smoothie-accent)) !important;
+    --x-fg-on-color: var(--smoothie-bg) !important;
+    --x-fg-on-brand: var(--smoothie-bg) !important;
+    color: var(--smoothie-bg) !important;
+  }
+
+  :root {
+    color-scheme: dark !important;
+    /* The root element's background is painted across the whole canvas, so it covers the page
+     * however far it scrolls. body alone is viewport-tall while X scrolls an inner column, so
+     * past the first screen its own black showed through; setting it here is what fills that. */
+    background-color: var(--smoothie-bg) !important;
+  }
+  :root ::selection {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 30%, transparent) !important;
+  }
+  :root input::placeholder,
+  :root textarea::placeholder {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root body.LightsOut {
+    --border-color: var(--smoothie-bg-alt) !important;
+    --color: var(--smoothie-comment) !important;
+    --color-emphasis: var(--smoothie-fg) !important;
+    --hover-bg-color: var(--smoothie-bg-alt) !important;
+    --cpft-text-primary: var(--smoothie-fg) !important;
+  }
+  :root body.LightsOut .r-qo02w8,
+  :root body.LightsOut .r-15ce4ve {
+    box-shadow: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) 0 0 15px, color-mix(in srgb, var(--smoothie-fg) 15%, transparent) 0 0 3px 1px !important;
+    box-shadow: rgba(0, 0, 0, 0.4) 0 0 15px, rgba(0, 0, 0, 0.35) 0 0 3px 1px !important;
+  }
+  :root body.LightsOut .r-1tbvlxk {
+    filter: drop-shadow(color-mix(in srgb, var(--smoothie-fg) 25%, transparent) 1px -1px 1px) !important;
+    filter: drop-shadow(rgba(0, 0, 0, 0.5) 1px -1px 1px) !important;
+  }
+  :root body.LightsOut .r-1uusn97 {
+    box-shadow: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) 0 0 5px, color-mix(in srgb, var(--smoothie-fg) 15%, transparent) 0 1px 4px 1px !important;
+    box-shadow: rgba(0, 0, 0, 0.4) 0 0 5px, rgba(0, 0, 0, 0.35) 0 1px 4px 1px !important;
+  }
+  :root body,
+  :root .PageContainer,
+  :root #placeholder {
+    background-color: var(--smoothie-bg) !important;
+    color: var(--smoothie-fg) !important;
+  }
+  :root #ScriptLoadFailure span {
+    color: var(--smoothie-fg) !important;
+  }
+  :root [style*="scrollbar-color: rgb(62, 65, 68) rgb(22, 24, 28)"] {
+    scrollbar-color: var(--smoothie-accent) transparent !important;
+    scrollbar-width: thin !important;
+  }
+  :root [data-testid="primaryColumn"],
+  :root .r-kemksi {
+    background-color: var(--smoothie-bg) !important;
+  }
+  :root .r-cqee49 {
+    color: var(--smoothie-bg) !important;
+  }
+  :root .r-5zmot {
+    background-color: color-mix(in srgb, var(--smoothie-bg) 75%, transparent) !important;
+  }
+  :root .r-1hdo0pc,
+  :root .r-pjtv4k {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 10%, transparent) !important;
+  }
+  :root .r-11gmi9o {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+  }
+  :root .r-1cuuowz {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 3%, transparent) !important;
+  }
+  :root .r-1nao33i {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .r-jwli3a {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root .r-jwli3a:has(
+        path[d="M3.693 21.707l-1.414-1.414 2.429-2.429c-2.479-2.421-3.606-5.376-3.658-5.513l-.131-.352.131-.352c.133-.353 3.331-8.648 10.937-8.648 2.062 0 3.989.621 5.737 1.85l2.556-2.557 1.414 1.414L3.693 21.707zm-.622-9.706c.356.797 1.354 2.794 3.051 4.449l2.417-2.418c-.361-.609-.553-1.306-.553-2.032 0-2.206 1.794-4 4-4 .727 0 1.424.192 2.033.554l2.263-2.264C14.953 5.434 13.512 5 11.986 5c-5.416 0-8.258 5.535-8.915 7.001zM11.986 10c-1.103 0-2 .897-2 2 0 .178.023.352.067.519l2.451-2.451c-.167-.044-.341-.067-.519-.067zm10.951 1.647l.131.352-.131.352c-.133.353-3.331 8.648-10.937 8.648-.709 0-1.367-.092-2-.223v-2.047c.624.169 1.288.27 2 .27 5.415 0 8.257-5.533 8.915-7-.252-.562-.829-1.724-1.746-2.941l1.438-1.438c1.53 1.971 2.268 3.862 2.33 4.027z"]
+      ) {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .r-1kqtdi0,
+  :root .r-1roi411 {
+    border-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .r-1igl3o0 {
+    border-bottom-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .r-2sztyj {
+    border-top-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .r-1aihyag {
+    border-right-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .r-1wyyjkm {
+    border-left-color: var(--smoothie-fg-3) !important;
+  }
+  :root .r-1ccsd61,
+  :root .r-xzxzvz {
+    border-color: var(--smoothie-overlay) !important;
+  }
+  :root .r-gu4em3,
+  :root .r-1bnu78o,
+  :root .r-z32n2g,
+  :root .r-1m3jxhj {
+    background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .r-1xc7w19 {
+    border-color: var(--smoothie-bg) !important;
+  }
+  :root .r-1pbtemp {
+    border-right-color: var(--smoothie-accent) !important;
+  }
+  :root .r-vhj8yc {
+    border-color: var(--smoothie-accent) !important;
+  }
+  :root .r-1bwzh9t {
+    color: var(--smoothie-comment) !important;
+  }
+  :root .r-g2wdr4 {
+    background-color: var(--smoothie-bg-deep) !important;
+  }
+  :root .r-14wv3jr {
+    border-color: var(--smoothie-bg-deep) !important;
+  }
+  :root .r-l5o3uw {
+    background-color: var(--smoothie-accent) !important;
+  }
+  :root .r-l5o3uw .r-jwli3a {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root .r-1vtznih {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 80%, black) !important;
+  }
+  :root .r-1vtznih .r-jwli3a {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root .r-1peqgm7 {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 10%, transparent) !important;
+  }
+  :root .r-yuvema {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 70%, black) !important;
+  }
+  :root .r-yuvema .r-jwli3a {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root .r-r18ze4 {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 20%, transparent) !important;
+  }
+  :root .r-jc7xae {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 92%, black) !important;
+  }
+  :root .r-6wtuen {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 84%, black) !important;
+  }
+  :root .r-1pr99xn {
+    background-color: var(--smoothie-surface) !important;
+  }
+  :root .r-1eltapf {
+    background-color: color-mix(in srgb, var(--smoothie-accent-alt) 10%, transparent) !important;
+  }
+  :root .r-eok2q2 {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 60%, transparent) !important;
+  }
+  :root .r-9cip40 {
+    box-shadow: var(--smoothie-accent) 0 0 0 1px !important;
+  }
+  :root .r-1blqq69 {
+    border-color: var(--smoothie-purple) !important;
+  }
+  :root .r-qazpri {
+    color: var(--smoothie-comment) !important;
+  }
+  @keyframes r-1wvy3k1 {
+    0% {
+      box-shadow: color-mix(in srgb, var(--smoothie-purple) 40%, transparent) 0;
+    }
+    100% {
+      box-shadow: color-mix(in srgb, var(--smoothie-purple) 0%, transparent) 0;
+    }
+  }
+  :root [style="background-image: linear-gradient(61.63deg, rgb(45, 66, 255) -15.05%, rgb(156, 99, 250) 104.96%);"] {
+    background-image: linear-gradient(61.63deg, var(--smoothie-accent-dim) -15.05%, var(--smoothie-purple) 104.96%) !important;
+  }
+  :root .draftjs-styles_0 .public-DraftEditorPlaceholder-root {
+    color: var(--smoothie-faint) !important;
+  }
+  :root .r-rgqbpe {
+    background-color: color-mix(in srgb, var(--smoothie-accent-dim) 10%, transparent) !important;
+  }
+  :root .r-s224ru {
+    background-color: var(--smoothie-green) !important;
+  }
+  :root .r-h7o7i8 {
+    background-color: color-mix(in srgb, var(--smoothie-green) 10%, transparent) !important;
+  }
+  :root .r-4nw3r4,
+  :root .r-1dgebii {
+    background-color: var(--smoothie-red) !important;
+  }
+  :root .r-b5kvu3 {
+    border-color: var(--smoothie-red) !important;
+  }
+  :root .r-qqmkd0 {
+    background-color: color-mix(in srgb, var(--smoothie-red) 10%, transparent) !important;
+  }
+  :root .r-12d83nn {
+    background-color: color-mix(in srgb, var(--smoothie-red) 80%, black) !important;
+  }
+  :root .r-oybae9 {
+    background-color: color-mix(in srgb, var(--smoothie-red) 70%, black) !important;
+  }
+  :root .r-11mg6pl {
+    border-color: var(--smoothie-bg-deepest) !important;
+  }
+  :root .r-11z020y {
+    background-color: color-mix(in srgb, color-mix(in srgb, var(--smoothie-accent) 80%, black) 12%, transparent) !important;
+  }
+  :root [fill="rgb(249,22,127)"],
+  :root [fill="rgb(222,45,108)"],
+  :root g[clip-path="url(#__lottie_element_562)"] path,
+  :root [style="color: rgb(249, 24, 128);"] [viewBox="0 0 24 24"] path {
+    fill: var(--smoothie-red) !important;
+  }
+  :root .r-1krxqcr {
+    background-color: color-mix(in srgb, var(--smoothie-red) 10%, transparent) !important;
+  }
+  :root .r-uuique {
+    background-color: color-mix(in srgb, var(--smoothie-red) 20%, transparent) !important;
+  }
+  :root .r-vkub15,
+  :root .r-9l7dzd {
+    color: var(--smoothie-red) !important;
+  }
+  :root .r-1cvl2hr {
+    color: var(--smoothie-accent) !important;
+  }
+  :root .r-o6sn0f {
+    color: var(--smoothie-green) !important;
+  }
+  :root .r-15azkrj {
+    background-color: color-mix(in srgb, var(--smoothie-green) 10%, transparent) !important;
+  }
+  :root .r-1x669os {
+    background-color: color-mix(in srgb, var(--smoothie-green) 20%, transparent) !important;
+  }
+  :root [data-testid="card.wrapper"] [d="M21.04 1.54L17.5 5.09c-.04-.02-.08-.03-.13-.04L14.3 3H9.7l-3 2H5C3.62 5 2.5 6.12 2.5 7.5v11c0 .46.12.88.34 1.25l-1.3 1.29 1.42 1.42 19.5-19.5-1.42-1.42zM13.7 5l2.33 1.56-2 1.99C13.44 8.2 12.74 8 12 8c-2.21 0-4 1.79-4 4 0 .74.2 1.44.55 2.03L4.5 18.09V7.5c0-.28.22-.5.5-.5h2.3l3-2h3.4zM12 10c.18 0 .35.02.52.07l-2.45 2.45c-.05-.17-.07-.34-.07-.52 0-1.1.9-2 2-2zm7 11H7.24l2-2H19c.28 0 .5-.22.5-.5V9h2v9.5c0 1.38-1.12 2.5-2.5 2.5z"] {
+    color: var(--smoothie-faint) !important;
+  }
+  :root .r-n94g0g {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+  }
+  :root .r-z9i421 {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 27%, transparent) !important;
+  }
+  :root .r-19130f6 {
+    background-color: var(--smoothie-bg-deepest) !important;
+  }
+  :root .r-l8tqsx {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 10%, transparent) !important;
+  }
+  :root .r-3gvs5h {
+    background-color: var(--smoothie-comment) !important;
+  }
+  :root .r-1fkb3t2 {
+    background-color: var(--smoothie-surface) !important;
+  }
+  :root .r-jwli3a {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .r-1kwlb9n {
+    background-color: color-mix(in srgb, var(--smoothie-red) 12%, transparent) !important;
+  }
+  :root [style*="https://abs.twimg.com/responsive-web/client-web/background-premiumplus-web"] {
+    background-image: none !important;
+    background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root [stroke="#2F3336" i] {
+    stroke: var(--smoothie-overlay) !important;
+  }
+  :root [stroke="#1D9BF0" i],
+  :root [style*="stroke: rgb(29, 155, 240)"] {
+    stroke: var(--smoothie-accent) !important;
+  }
+  :root [stroke="#FFD400" i] {
+    stroke: var(--smoothie-yellow) !important;
+  }
+  :root [fill="#829AAB" i] {
+    fill: var(--smoothie-fg-4) !important;
+  }
+  :root [fill="#1DA1F2" i] {
+    fill: color-mix(in srgb, var(--smoothie-accent) 40%, black) !important;
+  }
+  :root [fill="#78C6EE" i] {
+    fill: var(--smoothie-accent) !important;
+  }
+  :root [stop-color="#f4e72a" i],
+  :root [stop-color="#cd8105" i],
+  :root [stop-color="#cb7b00" i],
+  :root [stop-color="#f4ec26" i],
+  :root [stop-color="#f9e87f" i],
+  :root [stop-color="#e2b719" i] {
+    stop-color: var(--smoothie-yellow) !important;
+  }
+  :root [fill="#d18800" i] {
+    fill: var(--smoothie-yellow) !important;
+  }
+  :root [style*="border-color: rgb(83, 100, 113)"] {
+    border-color: var(--smoothie-surface) !important;
+  }
+  :root [style*="border-color: rgb(51, 54, 57)"] {
+    border-color: var(--smoothie-bg-alt) !important;
+  }
+  :root [style*="border-color: rgb(103, 7, 15)"] {
+    border-color: color-mix(in srgb, var(--smoothie-red) 50%, transparent) !important;
+  }
+  :root [style*="border-color: rgb(29, 155, 240)"] {
+    border-color: var(--smoothie-accent) !important;
+  }
+  :root [style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root [style*="color: rgb(239, 243, 244)"]:not( [style*="background-color: rgb(239, 243, 244)"]),
+  :root [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]) {
+    color: var(--smoothie-fg) !important;
+  }
+  :root [style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]) input::placeholder {
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root [style*="color: rgb(113, 118, 123)"]:not( [style*="background-color: rgb(113, 118, 123)"]),
+  :root [style*="color: rgb(182, 185, 188)"]:not( [style*="background-color: rgb(182, 185, 188)"]) {
+    color: var(--smoothie-comment) !important;
+  }
+  :root [style*="color: rgb(0, 186, 124)"]:not( [style*="background-color: rgb(0, 186, 124)"]) {
+    color: var(--smoothie-green) !important;
+  }
+  :root [style*="color: rgb(249, 24, 128)"]:not( [style*="background-color: rgb(249, 24, 128)"]),
+  :root [style*="color: rgb(244, 33, 46)"]:not( [style*="background-color: rgb(244, 33, 46)"]) {
+    color: var(--smoothie-red) !important;
+  }
+  :root [style*="color: rgb(250, 68, 152)"]:not( [style*="background-color: rgb(250, 68, 152)"]) {
+    color: var(--smoothie-purple) !important;
+  }
+  :root [style*="color: rgb(255, 212, 0)"]:not( [style*="background-color: rgb(255, 212, 0)"]) {
+    color: var(--smoothie-yellow) !important;
+  }
+  :root [style*="color: rgb(120, 86, 255)"]:not( [style*="background-color: rgb(120, 86, 255)"]) {
+    color: var(--smoothie-purple) !important;
+  }
+  :root [style*="color: rgb(255, 122, 0)"]:not( [style*="background-color: rgb(255, 122, 0)"]) {
+    color: var(--smoothie-orange) !important;
+  }
+  :root [style*="color: rgb(29, 155, 240)"]:not( [style*="background-color: rgb(29, 155, 240)"]) {
+    color: var(--smoothie-accent) !important;
+  }
+  :root [style*="background-color: rgb(142, 205, 248)"] {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 80%, white) !important;
+  }
+  :root [style*="background-color: rgb(2, 17, 61)"] {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 15%, transparent) !important;
+  }
+  :root [style*="background-color: rgba(255, 255, 255, 0.25)"] {
+    background-color: color-mix(in srgb, var(--smoothie-fg) 25%, transparent) !important;
+  }
+  :root [style*="background-color: rgb(147, 147, 147)"] {
+    background-color: var(--smoothie-faint) !important;
+  }
+  :root [style*="background-color: rgb(147, 147, 147)"] + [style*="background-color: rgb(250, 250, 250)"] {
+    background-color: var(--smoothie-fg) !important;
+  }
+  :root [style*="background-color: rgb(29, 155, 240)"] {
+    background-color: var(--smoothie-accent) !important;
+  }
+  :root [style*="background-color: rgb(29, 155, 240)"] [style*="color: rgb(255, 255, 255)"] {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root [style*="background-color: rgb(239, 243, 244)"] {
+    background-color: var(--smoothie-fg) !important;
+  }
+  :root [style*="background-color: rgb(239, 243, 244)"] [style*="color: rgb(15, 20, 25)"] {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root [style*="background-color: rgb(244, 33, 46)"] {
+    background-color: var(--smoothie-red) !important;
+  }
+  :root [style*="background-color: rgb(244, 33, 46)"] [style*="color: rgb(255, 255, 255)"] {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root [style*="background-color: rgb(0, 0, 0)"],
+  :root [style*="background-color: #000"] {
+    background-color: var(--smoothie-bg) !important;
+  }
+  :root [style*="background-color: rgba(15, 20, 25, 0.75)"] {
+    background-color: color-mix(in srgb, var(--smoothie-bg-deepest) 75%, transparent) !important;
+  }
+  :root [style*="background-color: rgba(15, 20, 25, 0.75)"] [style*="color: rgb(255, 255, 255)"] svg {
+    color: var(--smoothie-fg) !important;
+  }
+  :root .r-l5o3uw [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-1vtznih [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-4nw3r4 [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-12d83nn [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-oybae9 [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-yuvema [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-3gvs5h [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root [style="background-image: linear-gradient(61.63deg, rgb(45, 66, 255) -15.05%, rgb(156, 99, 250) 104.96%);"] [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-l5o3uw[style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-1vtznih[style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-4nw3r4[style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-12d83nn[style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-oybae9[style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-yuvema[style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-3gvs5h[style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root [style="background-image: linear-gradient(61.63deg, rgb(45, 66, 255) -15.05%, rgb(156, 99, 250) 104.96%);"][style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-l5o3uw [style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-1vtznih [style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-4nw3r4 [style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-12d83nn [style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-oybae9 [style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-yuvema [style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-3gvs5h [style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root [style="background-image: linear-gradient(61.63deg, rgb(45, 66, 255) -15.05%, rgb(156, 99, 250) 104.96%);"] [style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-l5o3uw[style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-1vtznih[style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-4nw3r4[style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-12d83nn[style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-oybae9[style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-yuvema[style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-3gvs5h[style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root [style="background-image: linear-gradient(61.63deg, rgb(45, 66, 255) -15.05%, rgb(156, 99, 250) 104.96%);"][style*="color: rgb(231, 233, 234)"]:not( [style*="background-color: rgb(231, 233, 234)"]),
+  :root .r-l5o3uw [color="white"],
+  :root .r-1vtznih [color="white"],
+  :root .r-4nw3r4 [color="white"],
+  :root .r-12d83nn [color="white"],
+  :root .r-oybae9 [color="white"],
+  :root .r-yuvema [color="white"],
+  :root .r-3gvs5h [color="white"],
+  :root [style="background-image: linear-gradient(61.63deg, rgb(45, 66, 255) -15.05%, rgb(156, 99, 250) 104.96%);"] [color="white"] {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root [data-testid="videoComponent"]:not(.r-4nw3r4) [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-loe9s5 [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-drfeu3:has( [style="background-color: rgba(255, 255, 255, 0.25); border-color: rgba(0, 0, 0, 0); backdrop-filter: blur(4px);"]) [style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root [data-testid="videoComponent"]:not(.r-4nw3r4)[style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-loe9s5[style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root .r-drfeu3:has( [style="background-color: rgba(255, 255, 255, 0.25); border-color: rgba(0, 0, 0, 0); backdrop-filter: blur(4px);"])[style*="color: rgb(255, 255, 255)"]:not( [style*="background-color: rgb(255, 255, 255)"]),
+  :root [data-testid="videoComponent"]:not(.r-4nw3r4) .r-jwli3a,
+  :root .r-loe9s5 .r-jwli3a,
+  :root .r-drfeu3:has( [style="background-color: rgba(255, 255, 255, 0.25); border-color: rgba(0, 0, 0, 0); backdrop-filter: blur(4px);"]) .r-jwli3a {
+    color: #fff !important;
+  }
+  :root .r-eff69c {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 90%, black) !important;
+  }
+  :root .r-eff69c [style*="color: rgb(255, 255, 255)"] {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root [data-testid$="-follow"] [style*="color: rgb(15, 20, 25)"] {
+    color: var(--smoothie-bg-deepest) !important;
+  }
+  :root a[aria-label^="Translated from"][aria-label$="by Google"] svg path {
+    fill: var(--smoothie-fg) !important;
+  }
+}
+@-moz-document domain("twitter.com"), domain("x.com") {
+  :root #session a,
+  :root #session input,
+  :root #session button {
+    background: var(--smoothie-bg-alt) !important;
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root #session .user-menu a:focus,
+  :root #session .user-menu a:hover,
+  :root #session .user-menu button:focus,
+  :root #session .user-menu button:hover,
+  :root #session .user-menu input:focus,
+  :root #session .user-menu input:hover {
+    color: var(--smoothie-bg-deepest) !important;
+    background-color: var(--smoothie-accent) !important;
+  }
+  :root .notice,
+  :root .notice p,
+  :root h2 {
+    color: var(--smoothie-fg-2) !important;
+  }
+  :root .notice.error {
+    background: color-mix(in srgb, var(--smoothie-red) 20%, transparent) !important;
+    border-color: color-mix(in srgb, var(--smoothie-red) 25%, transparent) !important;
+  }
+  :root .ResponsiveLayout--Night .PageContainer {
+    background-color: var(--smoothie-bg) !important;
+  }
+  :root .list-explanation {
+    color: var(--smoothie-fg-3) !important;
+  }
+  :root .ResponsiveLayout--Night .list-btn:first-of-type {
+    border-top-color: var(--smoothie-bg-deep) !important;
+  }
+  :root .ResponsiveLayout--Night .list-btn:hover {
+    background-color: var(--smoothie-bg-deep) !important;
+  }
+  :root .submit-btn {
+    background-color: var(--smoothie-accent) !important;
+    color: var(--smoothie-bg-deepest) !important;
+    border-color: color-mix(in srgb, var(--smoothie-accent) 80%, black) !important;
+  }
+  :root .submit-btn:hover,
+  :root .redirect-btn:hover {
+    background-color: color-mix(in srgb, var(--smoothie-accent) 80%, black) !important;
+  }
+  :root .block-btn {
+    color: var(--smoothie-red) !important;
+    border-color: var(--smoothie-red) !important;
+  }
+  :root .mute-btn,
+  :root .unfollow-btn,
+  :root .email-report-btn {
+    color: var(--smoothie-accent) !important;
+    border-color: var(--smoothie-accent) !important;
+  }
+  :root .list-btn {
+    border-color: var(--smoothie-surface) !important;
+  }
+  :root .list-btn:first-of-type {
+    border-top-color: var(--smoothie-surface) !important;
+  }
+  :root .list-btn:hover {
+    background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .js #session .user-menu {
+    background-color: var(--smoothie-bg-alt) !important;
+  }
+  :root .dropdown-caret .caret-outer,
+  :root .dropdown-caret .caret-inner {
+    border-bottom-color: var(--smoothie-bg-alt) !important;
+  }
+}
+
+/* X's Help Center is a site of its own: its roles (--x-bg-primary, --color-bg-primary) read a
+ * --color-* ramp that x.com doesn't have, and the fades over its scrolling text are painted
+ * from it. Mapped the way site-slots maps x.com; written by hand, because the Help Center
+ * turns scripts away. */
+@-moz-document domain("help.x.com"), domain("help.twitter.com") {
+  [data-theme="dark"] {
+    --color-black: var(--smoothie-bg) !important;
+    --color-white: var(--smoothie-fg) !important;
+    --color-neutral-0: var(--smoothie-fg) !important;
+    --color-neutral-50: var(--smoothie-fg) !important;
+    --color-neutral-100: var(--smoothie-fg-2) !important;
+    --color-neutral-300: var(--smoothie-fg-3) !important;
+    --color-neutral-400: var(--smoothie-fg-3) !important;
+    --color-neutral-700: var(--smoothie-faint) !important;
+    --color-neutral-800: var(--smoothie-overlay) !important;
+    --color-neutral-900: var(--smoothie-surface) !important;
+    --color-neutral-1000: var(--smoothie-bg-alt) !important;
+    --color-neutral-1100: var(--smoothie-bg-alt) !important;
+    --color-blue-50: color-mix(in srgb, var(--smoothie-teal) 35%, var(--smoothie-fg)) !important;
+    --color-blue-300: var(--smoothie-accent) !important;
+    --color-blue-400: var(--smoothie-accent) !important;
+    --color-blue-500: var(--smoothie-accent) !important;
+    --color-blue-600: var(--smoothie-accent) !important;
+    --color-blue-700: var(--smoothie-accent) !important;
+    --color-blue-1100: color-mix(in srgb, var(--smoothie-accent) 30%, var(--smoothie-bg)) !important;
+    --color-purple-400: var(--smoothie-accent-alt) !important;
+    --color-purple-600: var(--smoothie-accent-alt) !important;
+    --color-plum-50: var(--smoothie-fg) !important;
+    --color-plum-400: var(--smoothie-purple) !important;
+    --color-plum-500: var(--smoothie-purple) !important;
+    --color-plum-600: var(--smoothie-purple) !important;
+    --color-plum-1100: color-mix(in srgb, var(--smoothie-purple) 30%, var(--smoothie-bg)) !important;
+    --color-magenta-500: var(--smoothie-purple) !important;
+    --color-red-50: color-mix(in srgb, var(--smoothie-red) 35%, var(--smoothie-fg)) !important;
+    --color-red-100: color-mix(in srgb, var(--smoothie-red) 35%, var(--smoothie-fg)) !important;
+    --color-red-300: var(--smoothie-red) !important;
+    --color-red-400: var(--smoothie-red) !important;
+    --color-red-500: var(--smoothie-red) !important;
+    --color-red-600: var(--smoothie-red) !important;
+    --color-red-700: var(--smoothie-red) !important;
+    --color-red-900: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --color-red-1100: color-mix(in srgb, var(--smoothie-red) 30%, var(--smoothie-bg)) !important;
+    --color-orange-50: color-mix(in srgb, var(--smoothie-orange) 35%, var(--smoothie-fg)) !important;
+    --color-orange-300: var(--smoothie-orange) !important;
+    --color-orange-400: var(--smoothie-orange) !important;
+    --color-orange-500: var(--smoothie-orange) !important;
+    --color-orange-700: color-mix(in srgb, var(--smoothie-orange) 30%, var(--smoothie-bg)) !important;
+    --color-yellow-50: color-mix(in srgb, var(--smoothie-yellow) 35%, var(--smoothie-fg)) !important;
+    --color-yellow-500: var(--smoothie-yellow) !important;
+    --color-yellow-1100: color-mix(in srgb, var(--smoothie-orange) 30%, var(--smoothie-bg)) !important;
+    --color-green-50: color-mix(in srgb, var(--smoothie-green) 35%, var(--smoothie-fg)) !important;
+    --color-green-400: var(--smoothie-green) !important;
+    --color-green-500: var(--smoothie-green) !important;
+    --color-green-700: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --color-green-1100: color-mix(in srgb, var(--smoothie-green) 30%, var(--smoothie-bg)) !important;
+    --color-teal-400: var(--smoothie-teal) !important;
+    --color-teal-700: color-mix(in srgb, var(--smoothie-teal) 30%, var(--smoothie-bg)) !important;
+    --color-white-a5: color-mix(in srgb, var(--smoothie-fg) 7%, transparent) !important;
+    --color-white-a10: color-mix(in srgb, var(--smoothie-fg) 10%, transparent) !important;
+    --color-white-a20: color-mix(in srgb, var(--smoothie-fg) 20%, transparent) !important;
+    --color-white-a30: color-mix(in srgb, var(--smoothie-fg) 30%, transparent) !important;
+    --color-white-a40: color-mix(in srgb, var(--smoothie-fg) 40%, transparent) !important;
+    --color-white-a50: color-mix(in srgb, var(--smoothie-fg) 50%, transparent) !important;
+    --color-white-a60: color-mix(in srgb, var(--smoothie-fg) 60%, transparent) !important;
+    --color-white-a70: color-mix(in srgb, var(--smoothie-fg) 70%, transparent) !important;
+    --color-white-a80: color-mix(in srgb, var(--smoothie-fg) 80%, transparent) !important;
+    --color-white-a90: color-mix(in srgb, var(--smoothie-fg) 90%, transparent) !important;
+    --color-black-a5: color-mix(in srgb, var(--smoothie-bg) 5%, transparent) !important;
+    --color-black-a10: color-mix(in srgb, var(--smoothie-bg) 10%, transparent) !important;
+    --color-black-a20: color-mix(in srgb, var(--smoothie-bg) 20%, transparent) !important;
+    --color-black-a30: color-mix(in srgb, var(--smoothie-bg) 30%, transparent) !important;
+    --color-black-a40: color-mix(in srgb, var(--smoothie-bg) 40%, transparent) !important;
+    --color-black-a50: color-mix(in srgb, var(--smoothie-bg) 50%, transparent) !important;
+    --color-black-a60: color-mix(in srgb, var(--smoothie-bg) 60%, transparent) !important;
+    --color-black-a70: color-mix(in srgb, var(--smoothie-bg) 70%, transparent) !important;
+    --color-black-a80: color-mix(in srgb, var(--smoothie-bg) 80%, transparent) !important;
+    --color-black-a90: color-mix(in srgb, var(--smoothie-bg) 90%, transparent) !important;
+  }
+}

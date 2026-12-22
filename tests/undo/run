@@ -1,0 +1,2005 @@
+#!/usr/bin/env bash
+# The undo, end to end, on a VM booted from make-disk's image (load-vm, then one boot to enrol
+# the keys). From the laptop:
+#   tests/undo/run PVE_HOST VMID
+# A stand-in desktop, the package smoothie-standin, is what the boot check watches: a system unit,
+# smoothie-standin, listed in /etc/smoothie-undo/watch, and a user unit, smoothie-standin-user, in the
+# manager of user smoothie (lingering, so it starts at boot; the test's own ssh logins start it
+# too, so linger alone isn't what's proven), listed in a drop-in,
+# /etc/smoothie-undo/watch.d/test.conf. Version 1 runs; an update to 2 (still runs) must be blessed
+# after one boot. Then what breaks an update, each brought back to 2:
+# - an update the power cut off in a hook (a crash just after one finished is no cut-off): the
+#   boot waits, notes it for the session's notice, and "Undo Update" (smoothie-undo-now.service) starts the undo entry at once; from ssh,
+#   off the seat, the user may not start it
+# - version 3, whose user unit crashes every 8 s (the session itself, in effect), with the boot
+#   image rebuilt (linux reinstalled): each boot restarts by itself after the third crash, and
+#   the fourth starts the undo entry, bringing 2 back with the image it ran on
+# - a desktop whose crashes start it again inside its own unit (start-hyprland), noted only by
+#   smoothie-hyprland: the boot after three restarts by itself
+# - a kernel panic restarts in 10 s and uses one try
+# - a system unit that gives up: the boot waits, no restart, the notice is noted
+# - a mount that fails: the emergency shell restarts instead, three times, then the undo
+# - the root that won't mount in the initrd: the same, from the initrd's emergency shell
+# - a good update on a slow machine (1 core, 2 GB) is blessed, never undone
+# - a boot partition too full for an undo point: the update goes ahead without one
+# - an update started on a boot still being tried: that boot isn't blessed, the update is tried
+#   from the next one
+# - the packages the undone update brought are held: `held` names the stand-in at the broken
+#   version, pacman skips it while the repository offers no newer one (and leaves it at 2), and
+#   the hold ends once a newer one is out, by smoothie-undo held-release or by the next transaction,
+#   or at once by held-drop (the Store's Install Anyway)
+# - the undo picked by hand after the update was blessed, the boot partition too full for a
+#   third image: the image it ran on comes back
+# - the power cut with no sync while pacman unpacks, between two packages, just after it ends
+#   (cutwrite), while the boot image is written and signed (cutimage), and inside prepare's writes
+#   to the boot partition (cutesp), and during an undo's swap and its copy of the image back, and
+#   across a kernel bump between the swap and after, where the next start must be the undo entry's
+#   old kernel (cutswap): each next boot ends blessed, waiting on the cut-off, or undone, and Finish Update
+#   then leaves a whole system that is blessed
+# - a real kernel version bump (kernel): the linux before the installed one, from the Arch archive,
+#   updated to the installed one is blessed; stopped before its image was written it is cut off and
+#   finished; the power cut while its image is written; broken, it is undone to the old kernel,
+#   which boots its own modules (with kernel-modules-hook keeping the running kernel's)
+# - an undo to an older point from Update History (undo-to, run as root: pkexec needs the seat):
+#   two of three updates undone across a kernel bump, only the first one's packages held, then
+#   redone (undoto); taken back by Don't Undo, a package change, the main entry picked (undocancel);
+#   the power cut before the one-shot, between the swap and after across a kernel bump, and inside
+#   after (undotocut); the older system failing its three tries, which start the redo entry
+#   (undotofail); its refusals, ssh off the seat and an image the keys didn't sign among them
+#   (undotorefuse); hibernating while it is armed resumes the newer system (undotosleep)
+# The linux package pacstrap left in /var/cache/pacman/pkg is what gets reinstalled.
+#   tests/undo/run [--fresh] PVE_HOST VMID [SECTION...]
+# --fresh rolls the VM back to its snapshot "enrolled" and installs src/smoothie-undo from this tree
+# first. The set-up and the good update always run; then the SECTIONs given (all, in order, when
+# none), each from a blessed version 2. tests/undo/parallel spreads them over several VMs.
+set -euo pipefail
+fresh=0
+[ "${1:-}" = --fresh ] && { fresh=1; shift; }
+host=${1:?usage: run [--fresh] PVE_HOST VMID [SECTION...]}
+vmid=${2:?usage: run [--fresh] PVE_HOST VMID [SECTION...]}
+shift 2
+all_sections=(stopped nospace during prompts broken held desktop panic system cutoff mount initrd slow picked plain
+  cutwrite cutimage cutesp cutswap kernel undoto undocancel undotocut undotofail undotorefuse undotosleep)
+sections=("$@")
+[ ${#sections[@]} -gt 0 ] || sections=("${all_sections[@]}")
+for section in "${sections[@]}"; do
+  [[ " ${all_sections[*]} " == *" $section "* ]] || { echo "run: no section $section (${all_sections[*]})" >&2; exit 2; }
+done
+passphrase=${PASSPHRASE:-smoothie-undo-test}
+here=$(dirname "$(realpath "$0")")
+known=$(mktemp)
+
+known_address=$(mktemp)
+# what the VM's serial console showed since the last reboot_vm, kept on the host
+serial=/var/lib/vz/undo/serial-$vmid.log
+# the disk passphrase, for the console tool to read: never in a command line, where ps shows it
+answer=/run/undo-passphrase-$vmid
+trap 'rm -f "$known" "$known_address"' EXIT
+# stopped (parallel's Ctrl-C): the EXIT trap still runs
+trap 'exit 143' TERM
+
+# ssh exits 255 when it can't connect (the link to the lab drops now and then): try again
+# for a minute; a command that ran keeps its own exit status
+retry_ssh() {
+  local status
+  for _ in $(seq 12); do
+    status=0
+    "$@" || status=$?
+    [ "$status" = 255 ] || return "$status"
+    sleep 5
+  done
+  return 255
+}
+pve() { retry_ssh ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$host" "$@"; }
+# the console tool from this tree, and the passphrase in a file only root reads, on the host;
+# a retried upload starts mid-file, so the copy goes in only with this tree's sum
+console_sum=$(sha256sum <"$here/console")
+pve "cat >/var/lib/vz/undo/console.new.$vmid && chmod 755 /var/lib/vz/undo/console.new.$vmid &&
+  [ \"\$(sha256sum </var/lib/vz/undo/console.new.$vmid)\" = '$console_sum' ] &&
+  mv /var/lib/vz/undo/console.new.$vmid /var/lib/vz/undo/console" <"$here/console" &&
+  pve "umask 077 && cat >$answer" <<<"$passphrase" && pve "test -s $answer" </dev/null ||
+  { echo "run: couldn't put the console tool and the passphrase on $host" >&2; exit 1; }
+# the VM's address, from its guest agent; the last one found if the agent can't be asked
+address() {
+  local found
+  found=$(pve "qm guest cmd $vmid network-get-interfaces" </dev/null 2>/dev/null | python3 -c '
+import json, sys
+print([a["ip-address"] for i in json.load(sys.stdin) if i["name"] != "lo"
+       for a in i.get("ip-addresses", []) if a["ip-address-type"] == "ipv4"][0])' 2>/dev/null) || found=
+  if [ -n "$found" ]; then echo "$found" | tee "$known_address"; else cat "$known_address"; fi
+}
+vm_once() {
+  ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 \
+    -o UserKnownHostsFile="$known" \
+    -o StrictHostKeyChecking=accept-new "smoothie@$(address)" "$@"
+}
+vm() { retry_ssh vm_once "$@"; }
+pass() { printf 'PASS  %s\n' "$*"; }
+# COMMAND ran on the VM and failed (255: ssh never got there). Not tried again: one that wrongly
+# went through may have dropped the link on its way (a reboot)
+refused() {
+  local status=0
+  vm_once "$@" 2>/dev/null || status=$?
+  [ "$status" != 0 ] && [ "$status" != 255 ]
+}
+# to stderr: a FAIL inside $(...) still shows
+fail() { printf 'FAIL  %s\n' "$*" >&2; exit 1; }
+
+# reboots (or runs COMMAND, which does) and waits for the login prompt, or for COUNT of them
+# when the VM is to restart by itself in between, within SECONDS; the disk passphrase goes in
+# over the serial console, which listens before the reboot starts so no prompt goes by unseen
+reboot_vm() {
+  local command=${1:-sudo systemctl reboot} count=${2:-1} seconds=${3:-300} listener
+  # not tried again: a second listener would start the log and the count over
+  ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$host" "rm -f $serial; /var/lib/vz/undo/console $vmid --answer-file $answer --until 'login:' \
+    --count $count --timeout $seconds --log $serial" </dev/null &
+  listener=$!
+  sleep 3
+  vm_once "$command" 2>/dev/null || true
+  wait "$listener" || fail "no login prompt after a reboot"
+  for _ in $(seq 30); do vm_once true 2>/dev/null && return 0; sleep 2; done
+  fail "no ssh after a reboot"
+}
+# powers the VM off at the disk passphrase prompt, as someone who walks away would
+abandon_prompt() {
+  pve "qm start $vmid && /var/lib/vz/undo/console $vmid --until 'Please enter passphrase' --timeout 120 &&
+    qm stop $vmid" >/dev/null || fail "no passphrase prompt to abandon"
+}
+power_off() {
+  vm_once 'sudo systemctl poweroff' 2>/dev/null || true
+  for _ in $(seq 60); do
+    pve "qm status $vmid" | grep stopped >/dev/null && return 0
+    sleep 2
+  done
+  fail "the VM didn't power off"
+}
+start_vm() {
+  pve "qm start $vmid && /var/lib/vz/undo/console $vmid --answer-file $answer --until 'login:' --timeout 300" ||
+    fail "no login prompt"
+  for _ in $(seq 30); do vm_once true 2>/dev/null && return 0; sleep 2; done
+  fail "no ssh after starting"
+}
+entries() { vm 'sudo ls /efi/loader/entries' | tr '\n' ' '; }
+# the number of the one undo entry (smoothie-undo-N.conf); fails unless there is exactly one
+undo_point() {
+  local numbers
+  numbers=$(vm 'sudo ls /efi/loader/entries' | sed -n 's/^smoothie-undo-\([0-9]*\)\.conf$/\1/p')
+  [ -n "$numbers" ] && [ "$(wc -l <<<"$numbers")" = 1 ] || fail "not one undo entry: $(entries)"
+  echo "$numbers"
+}
+counted() {
+  local listed
+  listed=$(entries)
+  [[ $listed =~ smoothie\+3\.conf ]] && [ "$(grep -o 'smoothie-undo-[0-9]*\.conf' <<<"$listed" | wc -l)" = 1 ]
+}
+blessed() { [[ $(entries) == *"smoothie.conf"* && $(entries) != *"smoothie+"* ]]; }
+standin_version() { vm "pacman -Q smoothie-standin | cut -d' ' -f2 | cut -d- -f1"; }
+image_sum() { vm "sudo sha256sum $1" | cut -d' ' -f1; }
+# a variable the boot loader set for this boot (UTF-16 text after the 4 bytes of attributes)
+efi_var() {
+  vm "cat /sys/firmware/efi/efivars/$1-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f" | tail -c +5 | tr -d '\0'
+}
+# microseconds from a unit's last start to the boot check's exit, in this boot
+up_before_check() {
+  vm "echo \$((\$(systemctl show -P ExecMainExitTimestampMonotonic smoothie-undo-check.service) -
+    \$(${*:2} show -P ActiveEnterTimestampMonotonic $1)))"
+}
+# what the boot check made of this boot: good (it ran in this boot, passed, and
+# boot-complete.target was reached), waiting (it ran in this boot and still waits 90 s in),
+# failed, or none
+check_result() {
+  local state started
+  field() { sed -n "s/^$1=//p" <<<"$state"; }
+  for _ in $(seq 60); do
+    state=$(vm 'systemctl show -p InvocationID -p ExecMainStartTimestampMonotonic -p ActiveState \
+        -p Result smoothie-undo-check.service
+      echo "Uptime=$(cut -d. -f1 /proc/uptime)"
+      echo "BootComplete=$(systemctl is-active boot-complete.target)"') || state=
+    started=$(field ExecMainStartTimestampMonotonic)
+    if [ -n "$(field InvocationID)" ] && [ "${started:-0}" != 0 ]; then
+      case $(field ActiveState)/$(field Result) in
+        inactive/success)
+          [ "$(field BootComplete)" = active ] && { echo good; return; } ;;
+        activating/*)
+          [ "$(field Uptime)" -lt 90 ] || { echo waiting; return; } ;;
+        failed/* | */exit-code | */signal | */timeout)
+          echo failed; return ;;
+      esac
+    fi
+    sleep 5
+  done
+  echo none
+}
+# the boot check's lines in the boot given (0 this one, -1 the one before...)
+check_log() { vm "sudo journalctl -b $1 -u smoothie-undo-check -o cat --no-pager"; }
+# COMMAND run with the btrfs top level mounted at /run/smoothie-test-top
+top_level() {
+  vm "sudo mkdir -p /run/smoothie-test-top && sudo mount -o subvolid=5 \"\$(findmnt -n -o SOURCE --target / | sed 's/\\[.*//')\" /run/smoothie-test-top &&
+    { $1; s=\$?; sudo umount /run/smoothie-test-top; exit \$s; }"
+}
+# the note the check left for the session's notice: KIND NUMBER WHEN SCOPE UNIT
+trouble() { vm 'cat /run/smoothie-undo/trouble 2>/dev/null' | tr '\t' ' '; }
+# waits for the undo-after unit of a boot started from the undo entry
+await_after() {
+  for _ in $(seq 30); do
+    [ "$(vm 'systemctl show -P ActiveState smoothie-undo-after.service; systemctl show -P Result smoothie-undo-after.service' |
+      tr '\n' ' ')" = "inactive success " ] && vm 'sudo test -e /var/lib/smoothie-boot/undone-handled' && return 0
+    sleep 2
+  done
+  fail "smoothie-undo-after didn't finish: $(vm 'sudo journalctl -b -u smoothie-undo-after -o cat --no-pager')"
+}
+# the units named by the boot check's first (1) or last ($) "waiting for" line in this boot
+check_waiting() {
+  vm 'sudo journalctl -b -u smoothie-undo-check -o cat --no-pager' |
+    sed -n 's/^smoothie-undo: waiting for \(.*\) to stay up for .*/\1/p' | sed -n "$1p"
+}
+# the files in the initrd of the main boot image (lsinitcpio doesn't read a UKI itself)
+initrd_files() {
+  vm 'sudo objcopy -O binary --only-section=.initrd /efi/EFI/smoothie/smoothie.efi /tmp/initrd.img &&
+    sudo lsinitcpio -l /tmp/initrd.img; sudo rm -f /tmp/initrd.img'
+}
+# the kernel version a boot image on the VM starts (its .uname section)
+image_uname() { vm "sudo objcopy -O binary --only-section=.uname $1 /tmp/smoothie-test-uname && tr -d '\\0' </tmp/smoothie-test-uname"; }
+# the linux package before NEW (another kernel version), from the Arch archive
+older_linux() {
+  local new=$1
+  vm 'curl -fsS https://archive.archlinux.org/packages/l/linux/' |
+    grep -o 'linux-[0-9][^"]*-x86_64\.pkg\.tar\.zst"' | tr -d '"' | sed 's/^linux-//; s/-x86_64\.pkg\.tar\.zst$//' |
+    { while read -r v; do if [ "${v%-*}" != "${new%-*}" ] && [ "$(vercmp "$v" "$new")" -lt 0 ]; then echo "$v"; fi; done; } | sort -V | tail -n 1
+}
+# linux VERSION's package (and its signature) in the VM's pacman cache, from the archive if missing
+fetch_linux() {
+  local package=/var/cache/pacman/pkg/linux-$1-x86_64.pkg.tar.zst
+  vm "test -f $package || { sudo curl -fsSL -o $package https://archive.archlinux.org/packages/l/linux/linux-$1-x86_64.pkg.tar.zst &&
+      sudo curl -fsSL -o $package.sig https://archive.archlinux.org/packages/l/linux/linux-$1-x86_64.pkg.tar.zst.sig; }"
+}
+# reboots until the update on trial is blessed, so the next section starts from a proven system
+settle() {
+  blessed && return 0
+  reboot_vm
+  [ "$(check_result)" = good ] && sleep 3 && blessed || fail "couldn't settle on a blessed system: $(entries)"
+}
+
+if [ "$fresh" = 1 ]; then
+  pve "qm stop $vmid >/dev/null 2>&1; qm rollback $vmid enrolled" >/dev/null || fail "no snapshot enrolled"
+  start_vm
+  tar -C "$here/../../src/smoothie-undo" -c . |
+    vm 'rm -rf ~/smoothie-undo && mkdir ~/smoothie-undo && tar -x -C ~/smoothie-undo && cd ~/smoothie-undo &&
+      sudo make install >/dev/null 2>&1' || fail "installing smoothie-undo (it rebuilds the boot images too)"
+  listed=$(initrd_files)
+  [[ $listed == *emergency.service.d/smoothie-undo.conf* && $listed == *sysctl.d/50-smoothie-undo.conf* &&
+    $listed == *sysinit.target.wants/systemd-sysctl.service* ]] ||
+    fail "the boot image's initrd has no emergency drop-in or panic sysctl: $(grep -c . <<<"$listed") files"
+  # the install alone enables the check and the after-undo unit (make-disk also enables them)
+  vm 'test -L /usr/lib/systemd/system/boot-complete.target.requires/smoothie-undo-check.service &&
+    test -L /usr/lib/systemd/system/multi-user.target.wants/smoothie-undo-after.service &&
+    test -L /usr/lib/systemd/system/sysinit.target.wants/smoothie-undo-mark.service &&
+    systemctl show -P Wants hibernate.target | grep -qw smoothie-undo-sleep.service' ||
+    fail "make install doesn't enable the check, after, mark or sleep unit"
+  echo "fresh: rolled back and installed smoothie-undo from this tree"
+fi
+
+# what a run that failed partway may have left: the undo stops (in the boot images), the stops in
+# /run (a missed cut: a paused pacman holding its lock), kernel-modules-hook
+leftovers() {
+  vm 'test -e /etc/smoothie-test || test -e /etc/mkinitcpio.conf.d/smoothie-test.conf || test -e ~/smoothie-test ||
+    test -e /etc/systemd/system/smoothie-undo-initrd.service.d/smoothie-test.conf ||
+    test -e /etc/systemd/system/smoothie-undo-after.service.d/smoothie-test.conf' 2>/dev/null &&
+    { vm 'rm -rf ~/smoothie-test-swap-step ~/smoothie-test && sudo rm -rf /etc/smoothie-test /etc/mkinitcpio.conf.d/smoothie-test.conf \
+        /etc/systemd/system/smoothie-undo-initrd.service.d/smoothie-test.conf /etc/systemd/system/smoothie-undo-after.service.d/smoothie-test.conf &&
+        sudo systemctl daemon-reload && sudo mkinitcpio -P >/dev/null 2>&1' || fail "couldn't take a run's undo stops away"; }
+  ! vm 'pacman -Q kernel-modules-hook' >/dev/null 2>&1 ||
+    vm 'sudo systemctl disable linux-modules-cleanup.service; sudo pacman -R --noconfirm kernel-modules-hook' >/dev/null 2>&1 ||
+    fail "couldn't take kernel-modules-hook away"
+  if vm 'test -e /run/smoothie-test-pause || test -e /run/smoothie-test-pause-bulk || systemctl -q is-active smoothie-test-update' 2>/dev/null; then
+    reboot_vm
+    # the paused pacman's lock and the mark it made: finished as after a cut
+    if vm 'test -e /var/lib/pacman/db.lck || sudo test -e /var/lib/smoothie-boot/cut-off' 2>/dev/null; then
+      vm 'sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/cut.conf' >/dev/null 2>&1 ||
+        fail "couldn't finish the update a run left paused"
+    fi
+  fi
+}
+leftovers
+
+# the stand-in desktop, versions 1 to 3, built on the VM
+vm 'sudo pacman -S --needed --noconfirm fakeroot >/dev/null 2>&1; rm -rf ~/standin && mkdir -p ~/standin'
+# 4 runs like 1 and carries a pacman hook that hangs while /run/smoothie-test-hang exists, so an update
+# to it can be cut off in a hook: a package file, so it comes after the update's snapshot and the
+# undo takes it away
+for version in 1 2 3 4; do
+  exec_line='/usr/bin/sleep infinity'
+  user_exec_line=$exec_line
+  in_initrd=
+  [ "$version" != 4 ] || in_initrd='install -d "$pkgdir/usr/share/libalpm/hooks"
+  printf "[Trigger]\\nOperation = Install\\nOperation = Upgrade\\nType = Package\\nTarget = smoothie-standin\\n\\n[Action]\\nDescription = hangs\\nWhen = PostTransaction\\nExec = /bin/sh -c '"'"'test ! -e /run/smoothie-test-hang || exec /usr/bin/sleep 7777'"'"'\\n" >"$pkgdir/usr/share/libalpm/hooks/50-smoothie-test-hang.hook"'
+  if [ "$version" = 3 ]; then
+    # the user unit: up 8 s at a time, then down and started again, never long enough to hit a
+    # start limit
+    user_exec_line='/usr/bin/sh -c "sleep 8; exit 1"\nRestart=always\nRestartSec=1'
+    in_initrd='install -Dm644 /dev/null "$pkgdir/usr/share/smoothie-standin/3"
+  install -d "$pkgdir/etc/mkinitcpio.conf.d"
+  echo "FILES+=(/usr/share/smoothie-standin/3)" >"$pkgdir/etc/mkinitcpio.conf.d/smoothie-standin.conf"'
+  fi
+  vm "mkdir -p ~/standin/$version && cat > ~/standin/$version/PKGBUILD" <<EOF
+pkgname=smoothie-standin
+pkgver=$version
+pkgrel=1
+pkgdesc='stands in for the desktop in the undo test'
+arch=(any)
+options=(!debug !strip)
+package() {
+  install -d "\$pkgdir/usr/lib/systemd/system" "\$pkgdir/usr/lib/systemd/user"
+  printf '[Service]\nExecStart=$exec_line\n\n[Install]\nWantedBy=multi-user.target\n' \\
+    >"\$pkgdir/usr/lib/systemd/system/smoothie-standin.service"
+  printf '[Service]\nExecStart=$user_exec_line\n\n[Install]\nWantedBy=default.target\n' \\
+    >"\$pkgdir/usr/lib/systemd/user/smoothie-standin-user.service"
+  $in_initrd
+}
+EOF
+  vm "cd ~/standin/$version && makepkg -f >/dev/null 2>&1 && ls *.pkg.tar.zst" >/dev/null
+done
+vm 'sudo pacman -U --noconfirm ~/standin/1/*.pkg.tar.zst >/dev/null && sudo systemctl enable --now smoothie-standin' \
+  >/dev/null 2>&1
+vm 'sudo systemctl --global enable smoothie-standin-user && sudo loginctl enable-linger smoothie &&
+  systemctl --user daemon-reload && systemctl --user start smoothie-standin-user' >/dev/null 2>&1
+vm 'systemctl --user is-active --quiet smoothie-standin-user' || fail "the user stand-in doesn't run"
+vm 'test -d /usr/lib/smoothie-undo/watch.d && test -d /etc/smoothie-undo/watch.d' ||
+  fail "smoothie-undo's install left out its watch.d folders"
+vm 'printf "system smoothie-standin.service  # the stand-in desktop\n# nothing else" |
+  sudo tee /etc/smoothie-undo/watch >/dev/null
+  printf "user smoothie-standin-user.service  # the stand-in session\nsystem smoothie-standin.service" |
+  sudo tee /etc/smoothie-undo/watch.d/test.conf >/dev/null'
+vm 'sudo rm -rf /etc/systemd/system/smoothie-undo-check.service.d && sudo systemctl daemon-reload'
+linux_package=$(vm 'echo /var/cache/pacman/pkg/linux-$(pacman -Q linux | cut -d" " -f2)-x86_64.pkg.tar.zst')
+vm "test -f $linux_package" || fail "no $linux_package to reinstall"
+# the set-up's own installs (fakeroot, version 1) are changes too: one boot proves them
+if ! blessed; then
+  reboot_vm
+  [ "$(check_result)" = good ] && sleep 3 && blessed || fail "the set-up wasn't blessed: $(entries)"
+fi
+
+echo "== a good update"
+# the image of a point snapper doesn't have: pruned
+vm 'sudo mkdir -p /var/lib/smoothie-boot/images && sudo touch /var/lib/smoothie-boot/images/999999.efi'
+vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null
+counted || fail "entries after the update: $(entries)"
+pass "the update took an undo point and gave the system three tries: $(entries)"
+point=$(undo_point)
+vm "sudo test -d /.snapshots/$point/snapshot && sudo test -f /var/lib/smoothie-boot/images/$point.efi &&
+  sudo test -f /efi/EFI/smoothie/undo-$point.efi" ||
+  fail "snapshot $point or its boot images are missing"
+vm "sudo test ! -e /var/lib/smoothie-boot/images/999999.efi && sudo test \"\$(sudo find /var/lib/smoothie-boot/images/by-sum -samefile /var/lib/smoothie-boot/images/$point.efi)\"" ||
+  fail "the image of a point snapper doesn't have is kept, or $point's isn't stored: $(vm 'sudo ls -R /var/lib/smoothie-boot/images' | tr '\n' ' ')"
+pass "snapshot $point and its boot images are kept, stored by sum, and an image no snapshot has is gone"
+[ "$(vm 'sudo sort /var/lib/smoothie-boot/watching' | tr '\n' ' ')" = \
+  "system smoothie-standin.service user smoothie-standin-user.service " ] ||
+  fail "prepare didn't record both stand-ins as up: $(vm 'sudo cat /var/lib/smoothie-boot/watching')"
+pass "prepare recorded the units that were up before the update"
+reboot_vm
+[ "$(check_result)" = good ] || fail "the boot check didn't pass on the good update"
+[ "$(check_waiting 1)" = "smoothie-standin-user.service smoothie-standin.service" ] ||
+  fail "the check didn't watch the drop-in's user unit and the system one, each once: $(check_waiting 1)"
+pass "the check watched the user unit from its drop-in and the system unit, each once"
+for unit in 'smoothie-standin.service systemctl' 'smoothie-standin-user.service systemctl --user'; do
+  # shellcheck disable=SC2086
+  waited=$(up_before_check $unit)
+  [ "$waited" -ge 20000000 ] || fail "the check passed ${waited}us after ${unit%% *} came up, not 20 s"
+done
+pass "the check passed only once both units had stayed up 20 s"
+sleep 3
+blessed || fail "not blessed: $(entries)"
+pass "the good update was blessed: $(entries)"
+[ "$(vm 'sudo cat /efi/loader/smoothie-undo-prompts')" = 0 ] ||
+  fail "a boot that got past the prompt still counts as one left waiting"
+pass "a boot that got past the prompt doesn't count as one left waiting"
+
+section_stopped() {
+  echo "== a transaction that stops after the snapshot"
+  local before
+  before=$(vm 'sudo ls /efi/loader/entries' | sed -n 's/^smoothie-undo-\([0-9]*\)\.conf$/\1/p')
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo prepare </dev/null' 2>/dev/null
+  counted || fail "entries after prepare alone: $(entries)"
+  [ "$(undo_point)" != "$before" ] || fail "prepare alone took no new undo point"
+  [ -z "$before" ] || vm "sudo test ! -e /efi/EFI/smoothie/undo-$before.efi" ||
+    fail "the previous undo image is still there"
+  pass "prepare alone counts the tries, with a new undo point in place of the old one: $(entries)"
+  reboot_vm
+  [ "$(check_result)" = good ] || fail "the boot check didn't pass after prepare alone"
+  sleep 3
+  blessed || fail "not blessed: $(entries)"
+  pass "the unchanged system was blessed: $(entries)"
+}
+
+# no room on the boot partition for the undo image: the update goes ahead without an undo point,
+# never refused (the one that would make room among them)
+section_nospace() {
+  echo "== a boot partition too full for an undo point"
+  local out listed status=0
+  # the old undo image dropped first frees no room for the new one
+  vm 'sudo find /efi/EFI/smoothie -name "undo-*.efi" -exec truncate -s 4K {} + &&
+    sudo dd if=/dev/zero of=/efi/smoothie-test-fill bs=1M status=none; sync' 2>/dev/null || true
+  out=$(vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst 2>&1') || status=$?
+  vm 'sudo rm -f /efi/smoothie-test-fill && sync'
+  [ "$status" = 0 ] || fail "the update was refused with the boot partition full: $(tail -n 5 <<<"$out")"
+  [[ $out == *"couldn't make an undo point"* ]] || fail "no word of the missing undo point: $(tail -n 5 <<<"$out")"
+  listed=$(vm 'sudo ls /efi/EFI/smoothie') || fail "can't list /efi/EFI/smoothie"
+  [[ $(entries) != *smoothie-undo-* ]] && blessed && [[ $listed != *undo-* ]] ||
+    fail "after an update with no undo point: $(entries), $(vm 'sudo ls /efi/EFI/smoothie' | tr '\n' ' ')"
+  listed=$(vm 'sudo snapper --no-dbus --csvout --no-headers -c root list --columns cleanup,description') ||
+    fail "can't list snapper's snapshots"
+  ! grep -qx ',before update' <<<"$listed" ||
+    fail "a snapshot of the failed undo point is kept out of snapper's cleanup: $listed"
+  pass "with the boot partition full the update goes ahead, with no undo entry left to start by itself"
+}
+
+# An update started on a boot being tried takes no undo point (that system is unproven) and counts
+# the entry again: the check waits for it, and this boot is left unblessed. A gate unit the check
+# waits on, down at boot, holds the check open until the update is under way.
+section_during() {
+  echo "== an update started on a boot being tried"
+  vm 'printf "[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\n" |
+      sudo tee /etc/systemd/system/smoothie-test-gate.service >/dev/null &&
+    sudo systemctl daemon-reload && sudo systemctl start smoothie-test-gate &&
+    echo "system smoothie-test-gate.service" | sudo tee /etc/smoothie-undo/watch.d/gate.conf >/dev/null &&
+    sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null 2>&1 || fail "couldn't set up the gate"
+  counted && vm 'sudo grep -qx "system smoothie-test-gate.service" /var/lib/smoothie-boot/watching' ||
+    fail "after the update: $(entries), watching $(vm 'sudo cat /var/lib/smoothie-boot/watching' | tr '\n' ' ')"
+  reboot_vm
+  # the check starts after graphical.target, which may come after ssh does
+  for _ in $(seq 30); do
+    [ "$(vm 'systemctl is-active smoothie-undo-check' || true)" = activating ] && break
+    sleep 2
+  done
+  [ "$(vm 'systemctl is-active smoothie-undo-check' || true)" = activating ] ||
+    fail "the check isn't waiting for the gate: $(check_log 0)"
+  vm 'sudo touch /run/smoothie-test-hang &&
+    sudo systemd-run --quiet --unit=smoothie-test-pacman sh -c "pacman -U --noconfirm /home/smoothie/standin/4/*.pkg.tar.zst"'
+  for _ in $(seq 60); do vm 'pgrep -fx "/usr/bin/sleep 7777"' >/dev/null && break; sleep 2; done
+  vm 'pgrep -fx "/usr/bin/sleep 7777"' >/dev/null || fail "the update never reached its hanging hook"
+  vm 'sudo systemctl start smoothie-test-gate'
+  sleep 30
+  log=$(check_log 0)
+  [[ $log == *"stayed up"* && $log != *"this boot is good"* ]] &&
+    [ "$(vm 'systemctl is-active smoothie-undo-check' || true)" = activating ] ||
+    fail "the check didn't wait for the update under way: $log"
+  pass "the check waits for an update under way on the boot it judges"
+  vm 'sudo rm /run/smoothie-test-hang && sudo pkill -fx "/usr/bin/sleep 7777"'
+  for _ in $(seq 60); do vm 'systemctl is-active --quiet smoothie-test-pacman' || break; sleep 2; done
+  sleep 5
+  [[ $(check_log 0) == *"an update ran on this boot: it is tried from the next start"* ]] && counted &&
+    [ "$(standin_version)" = 4 ] || fail "after the update on the tried boot: $(entries), $(check_log 0)"
+  pass "that boot isn't blessed, and the update counts its own tries: $(entries)"
+  vm 'sudo rm /etc/smoothie-undo/watch.d/gate.conf /etc/systemd/system/smoothie-test-gate.service &&
+    sudo systemctl daemon-reload'
+  reboot_vm
+  [ "$(check_result)" = good ] && sleep 3 && blessed ||
+    fail "the update wasn't tried and blessed on its own boot: $(entries), $(check_log 0)"
+  pass "the next boot tried the update and blessed it"
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null
+}
+
+section_prompts() {
+  echo "== passphrase prompts left waiting"
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null
+  counted || fail "entries after reinstalling: $(entries)"
+  power_off
+  # the first three are given back; the fourth counts, as would a prompt the update broke
+  for _ in 1 2 3 4; do abandon_prompt; done
+  start_vm
+  initrd_log=$(vm 'sudo journalctl -b -u smoothie-undo-initrd -o cat --no-pager') || fail "no initrd log"
+  [[ $initrd_log != *"is the system again"* ]] || fail "the abandoned prompts started the undo"
+  give_back_log=$(vm 'sudo journalctl -b -u smoothie-undo-give-back -o cat --no-pager') || fail "no give-back log"
+  [[ $give_back_log == *"this one counts"* ]] ||
+    fail "past three prompts left waiting, this boot's try was given back again"
+  [ "$(efi_var LoaderBootCountPath)" = '\loader\entries\smoothie+1-2.conf' ] ||
+    fail "after three free prompts, one counted prompt and this boot, the entry isn't at two tries used"
+  pass "three prompts left waiting cost no tries; the fourth and this boot each used one"
+  [ "$(check_result)" = good ] || fail "the boot after the abandoned prompts failed its check"
+  sleep 3
+  blessed || fail "not blessed: $(entries)"
+  pass "that boot was blessed, no undo"
+}
+
+section_broken() {
+  echo "== a broken update"
+  proven=$(image_sum /efi/EFI/smoothie/smoothie.efi)
+  vm "sudo pacman -U --noconfirm ~/standin/3/*.pkg.tar.zst $linux_package" >/dev/null
+  [ "$(standin_version)" = 3 ] || fail "the broken version isn't installed"
+  counted || fail "entries after the broken update: $(entries)"
+  point=$(undo_point)
+  [ "$(image_sum /efi/EFI/smoothie/smoothie.efi)" != "$proven" ] ||
+    fail "the boot image wasn't rebuilt by the broken update"
+  [ "$(image_sum /efi/EFI/smoothie/undo-$point.efi)" = "$proven" ] ||
+    fail "undo-$point.efi isn't the image the system ran on before the update"
+  vm "sudo grep -qx 'uki /EFI/smoothie/undo-$point.efi' /efi/loader/entries/smoothie-undo-$point.conf" ||
+    fail "smoothie-undo-$point.conf doesn't boot undo-$point.efi: $(vm "sudo cat /efi/loader/entries/smoothie-undo-$point.conf")"
+  pass "the broken update rebuilt the boot image; the undo entry boots the one the system ran on"
+  # subvolumes made since the snapshot: root's is carried over to the restored system, a user's
+  # (one could have linked its folder into /etc in the snapshot) stays behind
+  vm 'sudo btrfs -q subvolume create /var/lib/smoothie-test-nested &&
+    echo kept | sudo tee /var/lib/smoothie-test-nested/file >/dev/null &&
+    mkdir -p /var/tmp/smoothie-test-user && btrfs -q subvolume create /var/tmp/smoothie-test-user/sub' ||
+    fail "couldn't make the test subvolumes"
+  # an admin's own subvolumes at the top level, named like the undo's
+  top_level 'sudo btrfs -q subvolume create /run/smoothie-test-top/@new-home /run/smoothie-test-top/@undone-mine' ||
+    fail "couldn't make the admin's subvolumes"
+  # the boot partition holds the two images and not a third: the undo puts its image back anyway
+  vm 'free=$(df --output=avail -B1 /efi | tail -n 1) size=$(sudo stat -c %s /efi/EFI/smoothie/smoothie.efi) &&
+    sudo dd if=/dev/zero of=/efi/smoothie-test-fill bs=1M count=$(( (free - size / 2) / 1048576 )) status=none && sync' ||
+    fail "couldn't fill the boot partition"
+  # boot 1 is started here; it, 2 and 3 restart by themselves, and 4 starts the undo entry
+  reboot_vm 'sudo systemctl reboot' 4 1500
+  for back in -1 -2 -3; do
+    log=$(check_log $back)
+    [[ $log == *"smoothie-standin-user.service crashed 3 times: this boot isn't good"* &&
+      $log == *"restarting: the session can't show what broke"* ]] ||
+      fail "boot $((4 + back)) of the broken update didn't restart itself after three crashes: $log"
+  done
+  pass "boots 1 to 3 of the broken update each restarted by themselves after the third crash"
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$point.conf" ] ||
+    fail "the fourth boot started $(efi_var LoaderEntrySelected), not smoothie-undo-$point.conf"
+  initrd_log=$(vm 'sudo journalctl -b -u smoothie-undo-initrd -o cat --no-pager') || fail "no initrd log"
+  [ "$(grep -c "is the system again" <<<"$initrd_log")" = 1 ] || fail "the undo didn't run in the initrd"
+  pass "the fourth boot started smoothie-undo-$point.conf by itself and put snapshot $point back"
+  # the snapshot was taken inside pacman's transaction, so it holds pacman's lock: the initrd
+  # takes it away, before any check could
+  [[ $initrd_log == *"removed pacman's lock from the restored system"* ]] ||
+    fail "the initrd didn't take pacman's lock out of the restored system"
+  pass "the initrd took pacman's lock out of the restored system"
+  [[ $initrd_log == *"carried /var/lib/smoothie-test-nested over"* &&
+    $initrd_log == *"/var/tmp/smoothie-test-user/sub isn't root's"* ]] &&
+    [ "$(vm 'sudo cat /var/lib/smoothie-test-nested/file')" = kept ] && vm 'test ! -e /var/tmp/smoothie-test-user/sub' ||
+    fail "the subvolumes made since the snapshot: $(grep -E 'carried|root.s|link' <<<"$initrd_log")"
+  vm 'sudo btrfs -q subvolume delete /var/lib/smoothie-test-nested'
+  pass "root's subvolume made since the snapshot was carried over; a user's stayed behind"
+  [ "$(standin_version)" = 2 ] || fail "after the undo smoothie-standin is $(standin_version), not 2"
+  pass "smoothie-standin is back at version 2"
+  # the undo entry has no try counter, so this boot is never assessed: smoothie-undo-after does the rest
+  await_after
+  [ "$(entries)" = "smoothie.conf " ] || fail "entries after the undo: $(entries)"
+  pass "the restored system is the normal entry again: $(entries)"
+  [ "$(image_sum /efi/EFI/smoothie/smoothie.efi)" = "$proven" ] ||
+    fail "the main boot image isn't the one snapshot $point ran on"
+  vm "sudo test ! -e /efi/EFI/smoothie/undo-$point.efi" || fail "the undo image is still there"
+  vm 'sudo rm -f /efi/smoothie-test-fill && sync'
+  pass "the main boot image is the one snapshot $point ran on, with no room for a third image"
+  top_level 'sudo test -d /run/smoothie-test-top/@new-home && sudo test -d /run/smoothie-test-top/@undone-mine &&
+    sudo btrfs -q subvolume delete /run/smoothie-test-top/@new-home /run/smoothie-test-top/@undone-mine' ||
+    fail "an admin's @new-home or @undone-mine was deleted"
+  pass "an admin's @new-home and @undone-mine outlived the undo"
+  [ "$(vm 'cat /proc/sys/kernel/panic')" = 10 ] || fail "kernel.panic is $(vm 'cat /proc/sys/kernel/panic'), not 10"
+  pass "a kernel panic restarts in 10 s"
+  verify=$(vm 'sudo sbctl verify' 2>&1) || fail "sbctl verify failed: $verify"
+  [[ $verify == *"/efi/EFI/smoothie/smoothie.efi is signed"* && $verify != *"not signed"* ]] ||
+    fail "sbctl verify: $verify"
+  vm 'sudo sbctl status' | grep 'Secure Boot:.*Enabled' >/dev/null || fail "Secure Boot is off"
+  pass "every boot file is signed and Secure Boot stayed on"
+  vm "sudo grep -q '\"snapshot\": $point,' /var/lib/smoothie-boot/undone-notice" ||
+    fail "no notice of the undo for the shell: $(vm 'sudo cat /var/lib/smoothie-boot/undone-notice')"
+  vm "sudo grep -q '\"waiting\": 1}' /var/lib/smoothie-boot/undone-notice" ||
+    fail "the notice doesn't count the one held package installed: $(vm 'sudo cat /var/lib/smoothie-boot/undone-notice')"
+  pass "the shell has its notice: $(vm 'sudo cat /var/lib/smoothie-boot/undone-notice')"
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/held')" = "$(printf 'smoothie-standin\t3-1')" ] &&
+    [ "$(vm 'stat -c %a /var/lib/smoothie-boot/held')" = 644 ] ||
+    fail "the packages held after the undo: $(vm 'sudo cat /var/lib/smoothie-boot/held')"
+  vm 'sudo grep -qx "IgnorePkg = smoothie-standin" /etc/pacman.d/smoothie-undo-held.conf' ||
+    fail "pacman's file for the hold: $(vm 'cat /etc/pacman.d/smoothie-undo-held.conf')"
+  pass "the undone version is held: $(vm 'sudo cat /var/lib/smoothie-boot/held')"
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null ||
+    fail "pacman can't run on the restored system (its lock came back with the snapshot?)"
+  counted || fail "entries after an update on the restored system: $(entries)"
+  pass "pacman runs on the restored system and the update took a new undo point: $(entries)"
+}
+
+# the hold from a state the undo left: version 3 held, a local repository offering 3 and then 4.
+# pacman.conf is swapped for one that has only that repository and includes the hold's file, so
+# the system's own packages are never upgraded
+section_held() {
+  echo "== the packages an undone update brought are held"
+  local repo=/home/smoothie/standin-repo conf='/etc/pacman.conf' out
+  vm "rm -rf $repo && mkdir $repo && cp ~/standin/3/*.pkg.tar.zst $repo/ &&
+    cd $repo && repo-add standin.db.tar.gz *.pkg.tar.zst >/dev/null 2>&1" || fail "couldn't make the local repository"
+  vm "sudo cp $conf $conf.held-test && printf '[options]\\nHoldPkg = pacman glibc\\nArchitecture = auto\\nSigLevel = Never\\n\\n[standin]\\nServer = file://$repo\\nInclude = /etc/pacman.d/smoothie-undo-held.conf\\n' |
+    sudo tee $conf >/dev/null" || fail "couldn't write the test pacman.conf"
+  [ "$(standin_version)" = 2 ] || fail "smoothie-standin is $(standin_version), not 2"
+  # this repository's database, not one an earlier section left under the same name
+  vm 'sudo pacman -Syy >/dev/null 2>&1' || fail "couldn't sync the local repository"
+  vm 'printf "smoothie-standin\t3-1\n" | sudo tee /var/lib/smoothie-boot/held >/dev/null &&
+    sudo /usr/lib/smoothie-undo/smoothie-undo held-release' >/dev/null 2>&1 || fail "held-release failed"
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/held')" = "$(printf 'smoothie-standin\t3-1')" ] &&
+    vm 'grep -qx "IgnorePkg = smoothie-standin" /etc/pacman.d/smoothie-undo-held.conf' ||
+    fail "the hold ended with only version 3 offered: $(vm 'sudo cat /var/lib/smoothie-boot/held')"
+  out=$(vm 'sudo pacman -Syu --noconfirm 2>&1') || fail "pacman -Syu failed: $out"
+  [ "$(standin_version)" = 2 ] || fail "pacman -Syu brought the held version: $(standin_version)"
+  pass "pacman -Syu leaves the held package at 2 while the repository offers only the broken 3"
+  vm "cp ~/standin/4/*.pkg.tar.zst $repo/ && cd $repo && repo-add standin.db.tar.gz *4-1*.pkg.tar.zst >/dev/null 2>&1 &&
+    sudo pacman -Sy --noconfirm >/dev/null 2>&1" || fail "couldn't offer version 4"
+  vm 'sudo test -s /var/lib/smoothie-boot/held' || fail "the hold ended before anything looked at the new version"
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null 2>&1 || fail "a transaction by hand failed"
+  vm 'sudo test ! -e /var/lib/smoothie-boot/held && ! grep -q IgnorePkg /etc/pacman.d/smoothie-undo-held.conf' ||
+    fail "the next transaction didn't end the hold: $(vm 'sudo cat /var/lib/smoothie-boot/held /etc/pacman.d/smoothie-undo-held.conf')"
+  pass "a transaction after a newer version is out ends the hold"
+  vm 'sudo pacman -Su --noconfirm' >/dev/null 2>&1 || fail "pacman -Su failed"
+  [ "$(standin_version)" = 4 ] || fail "the next update didn't bring version 4: $(standin_version)"
+  pass "the next update brings the newer version"
+  vm 'printf "smoothie-standin\t5-1\n" | sudo tee /var/lib/smoothie-boot/held >/dev/null &&
+    sudo /usr/lib/smoothie-undo/smoothie-undo held-release' >/dev/null 2>&1 &&
+    vm 'grep -qx "IgnorePkg = smoothie-standin" /etc/pacman.d/smoothie-undo-held.conf' || fail "couldn't hold version 5"
+  ! vm 'sudo /usr/lib/smoothie-undo/smoothie-undo held-drop "smoothie-standin;true"' >/dev/null 2>&1 &&
+    vm 'sudo test -s /var/lib/smoothie-boot/held' || fail "held-drop took something that isn't a package name"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo held-drop smoothie-standin' >/dev/null 2>&1 &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/held && ! grep -q IgnorePkg /etc/pacman.d/smoothie-undo-held.conf' ||
+    fail "held-drop didn't end the hold: $(vm 'sudo cat /var/lib/smoothie-boot/held /etc/pacman.d/smoothie-undo-held.conf')"
+  pass "held-drop (the Store's Install Anyway) ends the hold on the package it names, and takes only package names"
+  vm "sudo mv $conf.held-test $conf && rm -rf $repo" || fail "couldn't put pacman.conf back"
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null 2>&1 || fail "couldn't put version 2 back"
+}
+
+section_desktop() {
+  echo "== a desktop that crashed three times inside its own unit"
+  local log
+  # Hyprland's stand-in, kept up by start-hyprland through its crashes: one run of the unit, the
+  # crashes only in smoothie-hyprland's note. The boot after the flag is set takes the flag away and
+  # notes a crash every 15 s once the check is looking, three in all: each comes before the unit
+  # has been up 20 s since the last, and the third (safe mode) only after 20 s in all
+  vm 'mkdir -p ~/.config/systemd/user && cat >~/.config/systemd/user/wayland-wm@.service' <<'EOF'
+[Service]
+ExecStart=/usr/bin/sh -c 'if rm /var/tmp/smoothie-test-desktop 2>/dev/null; then mkdir -p %t/smoothie; until [ "$$(systemctl is-active smoothie-undo-check.service)" = activating ]; do sleep 1; done; for i in 1 2 3; do sleep 15; date +%%s >>%t/smoothie/desktop-crashes; done; fi; exec sleep infinity'
+
+[Install]
+WantedBy=default.target
+EOF
+  vm 'systemctl --user daemon-reload && systemctl --user enable --now wayland-wm@hyprland.desktop.service &&
+    echo "user wayland-wm@hyprland.desktop.service" | sudo tee /etc/smoothie-undo/watch.d/desktop.conf >/dev/null' \
+    >/dev/null 2>&1 || fail "couldn't start the desktop stand-in"
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null
+  counted || fail "entries after the update: $(entries)"
+  vm 'sudo grep -qx "user wayland-wm@hyprland.desktop.service" /var/lib/smoothie-boot/watching' ||
+    fail "prepare didn't record the desktop stand-in as up: $(vm 'sudo cat /var/lib/smoothie-boot/watching')"
+  vm 'touch /var/tmp/smoothie-test-desktop'
+  # boot 1 is started here and restarts by itself; boot 2 has no crash
+  reboot_vm 'sudo systemctl reboot' 2 600
+  log=$(check_log -1)
+  [[ $log == *"wayland-wm@hyprland.desktop.service started again: counting from now"* &&
+    $log == *"wayland-wm@hyprland.desktop.service crashed 3 times: this boot isn't good"* &&
+    $log == *"restarting: the session can't show what broke"* && $log != *"stayed up"* ]] ||
+    fail "a desktop that crashed three times inside its unit wasn't found broken: $log"
+  pass "a desktop that crashed every 15 s inside its own unit was never counted up and made the boot restart by itself"
+  [ "$(check_result)" = good ] || fail "the boot after the crashes didn't pass: $(check_log 0)"
+  sleep 3
+  blessed || fail "not blessed: $(entries)"
+  pass "the next boot, with no crash, was blessed: $(entries)"
+  vm 'systemctl --user disable --now wayland-wm@hyprland.desktop.service && rm ~/.config/systemd/user/wayland-wm@.service &&
+    systemctl --user daemon-reload && sudo rm /etc/smoothie-undo/watch.d/desktop.conf' >/dev/null 2>&1 ||
+    fail "couldn't take the desktop stand-in away"
+}
+
+section_panic() {
+  echo "== a kernel panic"
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null
+  counted || fail "entries after reinstalling: $(entries)"
+  # the update's first try panics early in its boot, before any login prompt, once
+  vm 'printf "[Unit]\nDefaultDependencies=no\nAfter=local-fs.target\nConditionPathExists=/var/lib/smoothie-panic-once\n[Service]\nType=oneshot\nExecStart=/usr/bin/sh -c \"rm /var/lib/smoothie-panic-once; sync; echo c >/proc/sysrq-trigger\"\n[Install]\nWantedBy=sysinit.target\n" |
+    sudo tee /etc/systemd/system/smoothie-panic.service >/dev/null && sudo systemctl enable smoothie-panic &&
+    sudo touch /var/lib/smoothie-panic-once' >/dev/null 2>&1
+  reboot_vm 'sudo systemctl reboot' 1 600
+  [ "$(efi_var LoaderBootCountPath)" = '\loader\entries\smoothie+1-2.conf' ] ||
+    fail "the boot after the panic isn't the update's second try: $(efi_var LoaderBootCountPath)"
+  pass "the first try panicked and restarted by itself; this is the second try"
+  vm 'sudo systemctl disable smoothie-panic && sudo rm /etc/systemd/system/smoothie-panic.service' >/dev/null 2>&1
+  [ "$(standin_version)" = 2 ] && [ "$(check_result)" = good ] || fail "the boot after the panic isn't good"
+  sleep 3
+  blessed || fail "not blessed: $(entries)"
+  pass "the next boot was blessed: $(entries)"
+}
+
+section_system() {
+  echo "== a system unit that gives up"
+  vm 'sudo pacman -U --noconfirm ~/standin/1/*.pkg.tar.zst' >/dev/null
+  counted || fail "entries after the update: $(entries)"
+  point=$(undo_point)
+  vm 'sudo mkdir -p /etc/systemd/system/smoothie-standin.service.d &&
+    printf "[Service]\nExecStart=\nExecStart=/usr/bin/false\n" |
+    sudo tee /etc/systemd/system/smoothie-standin.service.d/fail.conf >/dev/null'
+  reboot_vm
+  [ "$(check_result)" = waiting ] || fail "the check didn't keep waiting with its system unit failed"
+  [[ $(trouble) == "failed $point "*" system smoothie-standin.service" ]] || fail "the note for the notice: $(trouble)"
+  [[ $(check_log 0) != *restarting* ]] || fail "a broken system unit restarted the machine"
+  pass "a system unit that gave up keeps the boot unproven, no restart, and the session's notice is noted"
+  refused 'systemctl start --no-ask-password smoothie-undo-now.service' ||
+    fail "the user started the undo from ssh, off the seat"
+  pass "off the seat, the user can't start the undo"
+  # the same boot, as if a user unit had broken it: that alone takes an admin
+  vm 'sudo cp /run/smoothie-undo/trouble /run/smoothie-undo/trouble.real &&
+    sudo sed -i "s/\tsystem\t/\tuser\t/" /run/smoothie-undo/trouble'
+  [[ $(trouble) == "failed $point "*" user smoothie-standin.service" ]] || fail "couldn't fake a user unit's trouble: $(trouble)"
+  refused 'sudo systemctl start smoothie-undo-now.service' || fail "the undo started for a user unit's trouble"
+  [[ $(vm 'sudo journalctl -b -u smoothie-undo-now -o cat --no-pager') == *"a user unit broke this boot"* ]] ||
+    fail "smoothie-undo-now refused for another reason: $(vm 'sudo journalctl -b -u smoothie-undo-now -o cat --no-pager')"
+  vm 'sudo mv /run/smoothie-undo/trouble.real /run/smoothie-undo/trouble'
+  pass "a user unit's trouble doesn't let even root's start of the undo through"
+  reboot_vm 'sudo systemctl start smoothie-undo-now.service'
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$point.conf" ] ||
+    fail "Undo Update started $(efi_var LoaderEntrySelected), not smoothie-undo-$point.conf"
+  await_after
+  [ "$(standin_version)" = 2 ] && vm 'test ! -e /etc/systemd/system/smoothie-standin.service.d/fail.conf' ||
+    fail "the undo didn't bring back 2 without the broken drop-in"
+  [ "$(entries)" = "smoothie.conf " ] || fail "entries after the undo: $(entries)"
+  pass "Undo Update started the undo entry at once and brought 2 back: $(entries)"
+}
+
+section_cutoff() {
+  echo "== an update cut off"
+  # finished, then a crash seconds later, before pacman's taking its lock away reached the disk:
+  # a hook after arm links the lock aside, put back once pacman is done (the same file)
+  vm 'sudo mkdir -p /etc/pacman.d/hooks &&
+    printf "[Trigger]\nOperation = Install\nOperation = Upgrade\nType = Package\nTarget = smoothie-standin\n\n[Action]\nDescription = keeps the lock\nWhen = PostTransaction\nExec = /usr/bin/ln -f /var/lib/pacman/db.lck /var/lib/pacman/db.lck.keep\n" |
+    sudo tee /etc/pacman.d/hooks/zzzz-smoothie-test-keep-lock.hook >/dev/null &&
+    sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst && sudo rm /etc/pacman.d/hooks/zzzz-smoothie-test-keep-lock.hook &&
+    sudo mv /var/lib/pacman/db.lck.keep /var/lib/pacman/db.lck && sync' >/dev/null
+  counted || fail "entries after reinstalling: $(entries)"
+  [ "$(vm 'sudo stat -c "%i %W" /var/lib/pacman/db.lck')" = "$(vm 'sudo head -n 1 /var/lib/smoothie-boot/started')" ] ||
+    fail "the lock put back isn't the update's own"
+  reboot_vm "sudo systemd-run --quiet --on-active=1 sh -c 'echo c >/proc/sysrq-trigger'"
+  [ "$(check_result)" = good ] || fail "a crash just after a finished update was taken for a cut-off one: $(check_log 0)"
+  [[ $(check_log 0) == *"removed pacman's lock, left by a crash that cut off no update"* ]] &&
+    vm 'test ! -e /var/lib/pacman/db.lck' || fail "the lock a finished update left is still there: $(check_log 0)"
+  sleep 3
+  blessed || fail "not blessed: $(entries)"
+  pass "a crash just after an update finished isn't a cut-off; its leftover lock is taken away"
+  # another lock than the last update's, with that update never finished: a later pacman cut
+  # off before it changed anything (a refresh, a download)
+  # (on a counted boot: a hook after prepare stopped the update, so it never finished)
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null
+  counted || fail "entries after reinstalling: $(entries)"
+  # (stopped before it started, it logged no transaction line past where prepare read the log)
+  vm 'sudo rm /var/lib/smoothie-boot/finished &&
+    sudo sed -i "2s/.*/$(stat -c %s /var/log/pacman.log)/" /var/lib/smoothie-boot/started &&
+    sudo touch /var/lib/pacman/db.lck && sync'
+  reboot_vm "sudo systemd-run --quiet --on-active=1 sh -c 'echo c >/proc/sysrq-trigger'"
+  [ "$(check_result)" = good ] || fail "a later pacman's lock was taken for a cut-off: $(check_log 0)"
+  [[ $(check_log 0) == *"removed pacman's lock, left by a crash that cut off no update"* ]] &&
+    vm 'test ! -e /var/lib/pacman/db.lck' || fail "the lock a later pacman left is still there: $(check_log 0)"
+  sleep 3
+  blessed || fail "not blessed: $(entries)"
+  pass "a later pacman's lock isn't a cut-off either; it is taken away"
+  # the power goes while a hook of the transaction runs: version 4's own
+  vm 'sudo touch /run/smoothie-test-hang &&
+    sudo systemd-run --quiet --unit=smoothie-test-pacman sh -c "pacman -U --noconfirm /home/smoothie/standin/4/*.pkg.tar.zst"'
+  for _ in $(seq 60); do vm 'pgrep -fx "/usr/bin/sleep 7777"' >/dev/null && break; sleep 2; done
+  vm 'pgrep -fx "/usr/bin/sleep 7777"' >/dev/null || fail "the update never reached its hanging hook"
+  # what tells a held lock from a left one
+  [ -n "$(vm 'sudo find /proc/[0-9]*/fd -maxdepth 1 -lname /var/lib/pacman/db.lck -print -quit 2>/dev/null')" ] ||
+    fail "no process has pacman's lock open while it runs a hook"
+  counted || fail "entries while the update runs: $(entries)"
+  # its own lock, held: pacman is still in it, nothing is cut off
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo mark && sudo test ! -e /var/lib/smoothie-boot/cut-off' >/dev/null 2>&1 ||
+    fail "an update still running was noted as cut off"
+  point=$(undo_point)
+  # pacman's log reaches the disk: the mark, not a log ending in the start, keeps the cut-off
+  vm sync
+  pve "qm stop $vmid" >/dev/null
+  start_vm
+  [ "$(check_result)" = waiting ] || fail "a boot on a cut-off update didn't keep waiting"
+  [[ $(trouble) == "cut-off $point "*" system -" ]] || fail "the note for the notice: $(trouble)"
+  pass "a boot on an update the power cut off stays unproven and notes it for the session's notice"
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off')" = smoothie-standin ] ||
+    fail "the boot noted $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1'), not smoothie-standin"
+  # Finish Update takes the lock away first, noting the cut-off itself; an upgrade that then
+  # fails changes nothing
+  vm 'sudo rm /var/lib/smoothie-boot/cut-off && sudo /usr/lib/smoothie-undo/smoothie-undo unlock' 2>/dev/null ||
+    fail "unlock failed on a lock nobody holds"
+  vm 'test ! -e /var/lib/pacman/db.lck' && [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off')" = smoothie-standin ] ||
+    fail "unlock left the lock, or noted $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  # the log read from here on: only the mark is left to keep the cut-off
+  vm 'sudo sed -i "2s/.*/$(stat -c %s /var/log/pacman.log)/" /var/lib/smoothie-boot/started && sync'
+  # and as if it had taken no undo point, started on a boot still being tried: the note names the
+  # earlier update the undo goes back past
+  vm 'sudo touch /var/lib/smoothie-boot/unproven-update && sync'
+  reboot_vm
+  since=$(vm "sudo cut -f2 /var/lib/smoothie-boot/points/$point")
+  [ "$(check_result)" = waiting ] && [[ $(trouble) == "cut-off $point "*" system - $since" ]] ||
+    fail "with its lock gone, the cut-off update was taken for a good one: $(check_log 0), noted $(trouble)"
+  vm 'sudo rm /var/lib/smoothie-boot/unproven-update'
+  pass "the cut-off stays noted once pacman's lock is gone, with the update the undo goes back past"
+  # as a cut while files were written leaves it: pacman's log (kept apart from the root, so not
+  # undone) ends in the transaction's start
+  vm 'echo "[2026-12-08T00:00:00+0000] [ALPM] transaction started" | sudo tee -a /var/log/pacman.log >/dev/null &&
+    sync'
+  reboot_vm 'sudo systemctl start smoothie-undo-now.service'
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$point.conf" ] ||
+    fail "Undo Update started $(efi_var LoaderEntrySelected), not smoothie-undo-$point.conf"
+  await_after
+  [ "$(standin_version)" = 2 ] || fail "after the undo smoothie-standin is $(standin_version), not 2"
+  vm 'test ! -e /var/lib/pacman/db.lck && test ! -e /usr/share/libalpm/hooks/50-smoothie-test-hang.hook &&
+    sudo test ! -e /var/lib/smoothie-boot/cut-off' ||
+    fail "pacman's lock, the hanging hook or the cut-off note outlived the undo"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo mark && sudo test ! -e /var/lib/smoothie-boot/cut-off &&
+    test ! -e /run/smoothie-undo/trouble' ||
+    fail "the undone update was taken for a cut-off again: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1'), $(trouble)"
+  pass "Undo Update brought 2 back, without pacman's lock, and the cut-off stays over"
+  # Finish Update after an update cut off in its last hook: every package is in pacman's database
+  # already, so the upgrade has nothing to do and the reinstall runs the hooks again. From a
+  # repository of the stand-in alone, so nothing else is upgraded.
+  vm 'sudo touch /run/smoothie-test-hang &&
+    sudo systemd-run --quiet --unit=smoothie-test-pacman sh -c "pacman -U --noconfirm /home/smoothie/standin/4/*.pkg.tar.zst"'
+  for _ in $(seq 60); do vm 'pgrep -fx "/usr/bin/sleep 7777"' >/dev/null && break; sleep 2; done
+  vm 'pgrep -fx "/usr/bin/sleep 7777"' >/dev/null || fail "the second update never reached its hanging hook"
+  counted || fail "entries while the second update runs: $(entries)"
+  # on disk before the cut, as the power going later would leave it: pacman's database has
+  # version 4 already, so only a reinstall runs its hooks again
+  vm sync
+  pve "qm stop $vmid" >/dev/null
+  start_vm
+  [ "$(check_result)" = waiting ] && [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off')" = smoothie-standin ] ||
+    fail "the second cut-off: $(check_result), noting $(vm 'sudo cat /var/lib/smoothie-boot/cut-off')"
+  [[ $(vm 'sudo journalctl -b -o cat -u smoothie-undo-mark.service') == *"an update was cut off: noted its packages"* ]] ||
+    fail "smoothie-undo-mark.service didn't note the cut-off early in the boot"
+  reinstalls() { vm 'grep -c "reinstalled smoothie-standin " /var/log/pacman.log || true'; }
+  # in no repository and not in pacman's cache: named, and still noted
+  vm 'printf "[options]\nArchitecture = auto\nSigLevel = Never\n" >~/standin/bare.conf'
+  vm '! ls /var/cache/pacman/pkg/smoothie-standin-4-* 2>/dev/null' || fail "version 4 is in pacman's cache already"
+  out=$(vm 'sudo /usr/lib/smoothie-undo/smoothie-undo redo --noconfirm --config /home/smoothie/standin/bare.conf 2>&1') &&
+    fail "redo said it finished a package it had nowhere to get"
+  [[ $out == *"not finished: smoothie-standin "* ]] && vm 'sudo test -e /var/lib/smoothie-boot/cut-off' ||
+    fail "redo without the package: $out"
+  pass "a package no repository or cache has is named, and the cut-off stays noted"
+  # from a repository of the stand-in alone, so nothing else is upgraded
+  vm 'mkdir -p ~/standin/repo && cp ~/standin/4/*.pkg.tar.zst ~/standin/repo/ &&
+    repo-add -q ~/standin/repo/standin.db.tar.gz ~/standin/repo/*.pkg.tar.zst &&
+    printf "[options]\nArchitecture = auto\nSigLevel = Never\n\n[standin]\nServer = file:///home/smoothie/standin/repo\n" >~/standin/pacman.conf'
+  before=$(reinstalls)
+  [[ $(trouble) == "cut-off "* ]] || fail "the boot told no session of the cut-off: $(trouble)"
+  out=$(vm 'sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf 2>&1') ||
+    fail "Finish Update failed: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off && test ! -e /var/lib/pacman/db.lck' && [ "$(standin_version)" = 4 ] ||
+    fail "after Finish Update: still noted, locked, or smoothie-standin $(standin_version)"
+  [ "$(reinstalls)" = $((before + 1)) ] || fail "Finish Update never reinstalled smoothie-standin"
+  [ -z "$(trouble)" ] && [[ $out != *"couldn't strike"* ]] ||
+    fail "after Finish Update a later session is still told of the cut-off ($(trouble)): $out"
+  pass "Finish Update reinstalled the cut-off package from a repository, and no later session is told of it"
+  # from pacman's cache when no repository has the version installed (the mark as a cut-off leaves it)
+  vm 'echo smoothie-standin | sudo tee /var/lib/smoothie-boot/cut-off >/dev/null &&
+    sudo cp ~/standin/4/*.pkg.tar.zst /var/cache/pacman/pkg/'
+  before=$(reinstalls)
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo redo --noconfirm --config /home/smoothie/standin/bare.conf' >/dev/null 2>&1 ||
+    fail "redo from the cache failed: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off && sudo rm /var/cache/pacman/pkg/smoothie-standin-4-*' &&
+    [ "$(reinstalls)" = $((before + 1)) ] || fail "redo didn't reinstall smoothie-standin from pacman's cache"
+  pass "redo reinstalled it from pacman's cache when no repository had it"
+  # cut while its files were being written: libalpm writes the entry's desc and file list last,
+  # so its files are no package's (pacman -Q still lists it, by the folder's name). unlock puts
+  # it back whole (the mark stays), and Finish Update writes it whole
+  vm 'echo smoothie-standin | sudo tee /var/lib/smoothie-boot/cut-off >/dev/null &&
+    sudo rm /var/lib/pacman/local/smoothie-standin-4-1/desc /var/lib/pacman/local/smoothie-standin-4-1/files &&
+    ! pacman -Qo /usr/lib/systemd/system/smoothie-standin.service' >/dev/null 2>&1 ||
+    fail "couldn't take smoothie-standin's files out of pacman's database"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo unlock --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 ||
+    fail "unlock couldn't put smoothie-standin back into pacman's database"
+  [ "$(standin_version)" = 4 ] && vm 'pacman -Qo /usr/lib/systemd/system/smoothie-standin.service' >/dev/null 2>&1 &&
+    [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off')" = smoothie-standin ] ||
+    fail "after unlock: smoothie-standin $(standin_version), noted $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  before=$(reinstalls)
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' && [ "$(reinstalls)" = $((before + 1)) ] ||
+    fail "Finish Update didn't write the half-written smoothie-standin again"
+  pass "a package cut while being written goes back into pacman's database and is written whole"
+  # the same, with the mend that set its entry aside cut off before putting it back
+  vm 'echo smoothie-standin | sudo tee /var/lib/smoothie-boot/cut-off >/dev/null &&
+    sudo rm /var/lib/pacman/local/smoothie-standin-4-1/desc /var/lib/pacman/local/smoothie-standin-4-1/files &&
+    sudo mkdir -p /var/lib/pacman/smoothie-undo-torn &&
+    sudo mv /var/lib/pacman/local/smoothie-standin-4-1 /var/lib/pacman/smoothie-undo-torn/ && ! pacman -Q smoothie-standin' \
+    >/dev/null 2>&1 || fail "couldn't leave smoothie-standin's entry set aside"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo unlock --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 &&
+    vm 'pacman -Qo /usr/lib/systemd/system/smoothie-standin.service && sudo test ! -e /var/lib/pacman/smoothie-undo-torn' \
+      >/dev/null 2>&1 && [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off')" = smoothie-standin ] ||
+    fail "the entry a cut-off mend set aside wasn't put back: $(vm 'sudo ls /var/lib/pacman/smoothie-undo-torn 2>&1')"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' || fail "Finish Update after a cut-off mend didn't finish"
+  pass "an entry a cut-off mend set aside comes back, and Finish Update puts it right"
+  # interrupted (Ctrl-C, a closed terminal) or failed partway: pacman took its lock away, and its
+  # log says the transaction started and never completed
+  vm 'sudo rm /var/lib/smoothie-boot/finished &&
+    echo "[2026-12-08T00:00:00+0000] [ALPM] transaction started" | sudo tee -a /var/log/pacman.log >/dev/null'
+  # while a pacman still holds its lock, that log is its own transaction's, under way
+  vm 'sudo systemd-run --quiet --unit=smoothie-test-holder sh -c "exec 3>/var/lib/pacman/db.lck; exec sleep 600" &&
+    for i in $(seq 50); do
+      sudo find /proc/[0-9]*/fd -lname /var/lib/pacman/db.lck 2>/dev/null | grep -q . && break; sleep 0.2
+    done && sudo /usr/lib/smoothie-undo/smoothie-undo mark' >/dev/null 2>&1
+  vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' ||
+    fail "a transaction pacman is still in was noted as cut off"
+  vm 'sudo systemctl stop smoothie-test-holder && sudo rm -f /var/lib/pacman/db.lck'
+  pass "a transaction pacman is still in isn't taken for one cut off"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo mark' >/dev/null 2>&1
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')" = smoothie-standin ] ||
+    fail "an interrupted transaction wasn't noted: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off && sudo test -e /var/lib/smoothie-boot/finished' ||
+    fail "Finish Update didn't finish the interrupted transaction"
+  pass "a transaction stopped partway with its lock gone is a cut-off too, and Finish Update finishes it"
+  # the next one cancelled after noting its packages, before noting itself (an rm that hangs
+  # there, killed) while that cut-off is still pending: the mark holds the cut-off's packages
+  # only, never the cancelled one's
+  local status
+  status=$(vm 'sudo rm /var/lib/smoothie-boot/finished && echo smoothie-standin | sudo tee /var/lib/smoothie-boot/targets >/dev/null &&
+    echo "[2026-12-08T00:00:00+0000] [ALPM] transaction started" | sudo tee -a /var/log/pacman.log >/dev/null &&
+    sudo mkdir -p /run/smoothie-test-bin && sudo cp /usr/bin/rm /run/smoothie-test-bin/rm.real &&
+    printf "#!/bin/sh\ncase \"\$*\" in *removals.next*) exec sleep 60 ;; esac\nexec /run/smoothie-test-bin/rm.real \"\$@\"\n" |
+      sudo tee /run/smoothie-test-bin/rm >/dev/null && sudo chmod 755 /run/smoothie-test-bin/rm &&
+    sudo mount --bind /run/smoothie-test-bin/rm /usr/bin/rm &&
+    { echo smoothie-cancelled | sudo timeout -s KILL 15 /usr/lib/smoothie-undo/smoothie-undo prepare - >/dev/null 2>&1; echo $?; }
+    sudo umount /usr/bin/rm; sudo /usr/bin/rm -r /run/smoothie-test-bin; sudo /usr/lib/smoothie-undo/smoothie-undo mark >/dev/null 2>&1 || true')
+  [ "$status" = 137 ] || fail "the prepare meant to hang after noting its packages ended with $status"
+  vm 'sudo grep -qx smoothie-cancelled /var/lib/smoothie-boot/targets' ||
+    fail "the cancelled prepare hung before noting its packages: $(vm 'sudo cat /var/lib/smoothie-boot/targets 2>&1')"
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')" = smoothie-standin ] ||
+    fail "a transaction cancelled before noting itself joined the pending cut-off: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' || fail "Finish Update didn't finish the pending cut-off"
+  pass "a transaction cancelled before noting itself, while a cut-off is pending, doesn't join it"
+  # killed in its hooks after "completed" (its mkinitcpio never ran), the lock then taken away by hand
+  vm 'sudo rm /var/lib/smoothie-boot/finished &&
+    echo "[2026-12-08T00:00:00+0000] [ALPM] transaction completed" | sudo tee -a /var/log/pacman.log >/dev/null &&
+    sudo /usr/lib/smoothie-undo/smoothie-undo mark' >/dev/null 2>&1
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')" = smoothie-standin ] ||
+    fail "a transaction killed in its hooks wasn't noted: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off && sudo test -e /var/lib/smoothie-boot/finished' ||
+    fail "Finish Update didn't finish the transaction killed in its hooks"
+  pass "a transaction killed in its hooks, its lock gone, is a cut-off too, and Finish Update finishes it"
+  # its arm ran but couldn't write that it finished (a full disk): finished all the same
+  vm "sudo rm /var/lib/smoothie-boot/finished &&
+    printf '%s\n' '[2026-12-08T00:00:00+0000] [ALPM] transaction completed' \"[2026-12-08T00:00:00+0000] [ALPM] running 'zzz-smoothie-undo-arm.hook'...\" |
+      sudo tee -a /var/log/pacman.log >/dev/null && sudo /usr/lib/smoothie-undo/smoothie-undo mark" >/dev/null 2>&1
+  vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' ||
+    fail "a transaction whose arm ran was noted as cut off: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'date -Iseconds | sudo tee /var/lib/smoothie-boot/finished >/dev/null'
+  pass "a completed transaction whose arm ran isn't a cut-off, though arm couldn't write so"
+  # Ctrl-C in a hook (mkinitcpio writing the image): pacman runs the rest, arm too, and logs it
+  # completed; the image it left cut short makes it a cut-off all the same
+  vm 'sudo cp /efi/EFI/smoothie/smoothie.efi /var/tmp/smoothie-test-image && sudo mkdir -p /etc/pacman.d/hooks &&
+    printf "[Trigger]\nOperation = Install\nOperation = Upgrade\nType = Package\nTarget = smoothie-standin\n[Action]\nWhen = PostTransaction\nExec = /usr/bin/truncate -s 1M /efi/EFI/smoothie/smoothie.efi\n" |
+      sudo tee /etc/pacman.d/hooks/50-smoothie-test-cut-image.hook >/dev/null &&
+    sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null 2>&1 || fail "couldn't run the update whose image is cut short"
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')" = smoothie-standin ] ||
+    fail "an update that left its boot image cut short wasn't noted: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  # finished while the image still comes out cut short: the packages are back, the image is why
+  local out
+  out=$(vm 'sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf 2>&1 || true')
+  [[ $out == *"reinstalled, but the boot image /efi/EFI/smoothie/smoothie.efi is missing or cut short"* && $out != *"not in a repository"* ]] ||
+    fail "Finish Update with the image still cut short said: $out"
+  vm 'sudo rm /etc/pacman.d/hooks/50-smoothie-test-cut-image.hook &&
+    sudo cp /var/tmp/smoothie-test-image /efi/EFI/smoothie/smoothie.efi && sudo rm /var/tmp/smoothie-test-image && sync &&
+    sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' || fail "Finish Update didn't finish the update with its image cut short"
+  pass "an update whose boot image a hook left cut short is a cut-off, though pacman logged it completed"
+  # Ctrl-C in mkinitcpio before it wrote: the image is whole, but its kernel's modules are gone
+  vm 'printf "[Trigger]\nOperation = Install\nOperation = Upgrade\nType = Package\nTarget = smoothie-standin\n[Action]\nWhen = PostTransaction\nExec = /usr/bin/mv /usr/lib/modules/%s/pkgbase /var/tmp/smoothie-test-pkgbase\n" "$(uname -r)" |
+      sudo tee /etc/pacman.d/hooks/50-smoothie-test-old-kernel.hook >/dev/null &&
+    sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null 2>&1 || fail "couldn't run the update whose image starts a kernel gone"
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')" = smoothie-standin ] ||
+    fail "an update that left the image of a kernel gone wasn't noted: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'sudo rm /etc/pacman.d/hooks/50-smoothie-test-old-kernel.hook &&
+    sudo mv /var/tmp/smoothie-test-pkgbase "/usr/lib/modules/$(uname -r)/pkgbase" &&
+    sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' || fail "Finish Update didn't finish the update whose image starts a kernel gone"
+  pass "an update stopped before its boot image was written (the image's kernel is gone) is a cut-off"
+  # the same with that kernel's modules kept, as no package's files (kernel-modules-hook copies the
+  # running kernel's back after an upgrade): here its folder moved and linked back, which
+  # pacman -Qo follows to where no package has it
+  vm 'printf "[Trigger]\nOperation = Install\nOperation = Upgrade\nType = Package\nTarget = smoothie-standin\n[Action]\nWhen = PostTransaction\nExec = /bin/sh -c \"mv /usr/lib/modules/%s /usr/lib/modules/smoothie-test-kept && ln -s smoothie-test-kept /usr/lib/modules/%s\"\n" "$(uname -r)" "$(uname -r)" |
+      sudo tee /etc/pacman.d/hooks/50-smoothie-test-kept-kernel.hook >/dev/null &&
+    sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null 2>&1 || fail "couldn't run the update whose image starts a kernel kept as no package's"
+  vm 'test -L "/usr/lib/modules/$(uname -r)" && test -e "/usr/lib/modules/$(uname -r)/pkgbase"' ||
+    fail "the test hook didn't keep the kernel's modules as no package's"
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')" = smoothie-standin ] ||
+    fail "an update that left the image of a kernel no package holds wasn't noted: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'sudo rm /etc/pacman.d/hooks/50-smoothie-test-kept-kernel.hook "/usr/lib/modules/$(uname -r)" &&
+    sudo mv /usr/lib/modules/smoothie-test-kept "/usr/lib/modules/$(uname -r)" &&
+    sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' || fail "Finish Update didn't finish the update whose image starts a kernel kept"
+  pass "an update stopped before its boot image was written is a cut-off though the old kernel's modules were kept"
+  # a removal stopped at the snapshot (Ctrl-C there logs no transaction line): the next update,
+  # removing nothing, is still noted as this one
+  local out
+  out=$(vm 'printf "[2026-12-08T00:00:00+0000] [PACMAN] Running \047pacman -R smoothie-standin\047\n[2026-12-08T00:00:00+0000] [ALPM] running \04700-smoothie-undo-note-removals.hook\047...\n[2026-12-08T00:00:00+0000] [ALPM] running \04700-smoothie-undo-prepare.hook\047...\n" |
+      sudo tee -a /var/log/pacman.log >/dev/null && sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst 2>&1') ||
+    fail "couldn't run the update after a removal stopped at the snapshot: $out"
+  [[ $out != *"couldn't tell what this transaction removes"* ]] ||
+    fail "a removal stopped at the snapshot made the next update go unnoted: $out"
+  pass "a removal stopped at the snapshot doesn't keep the next update from being noted"
+  # a package being written when the cut came is out of pacman's database: it stays noted; one
+  # being removed that is gone comes off
+  vm 'printf "%s\n" smoothie-gone -smoothie-removed | sudo tee /var/lib/smoothie-boot/cut-off >/dev/null'
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo redo --noconfirm --config /home/smoothie/standin/bare.conf' >/dev/null 2>&1 &&
+    fail "redo said it finished a package it had nowhere to get"
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off')" = smoothie-gone ] ||
+    fail "redo left $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1'), not smoothie-gone"
+  vm 'sudo rm /var/lib/smoothie-boot/cut-off'
+  pass "a package the cut took out of the database stays noted; a finished removal comes off"
+  # a mark of finished removals alone runs no transaction, so no arm: redo counts the tries the
+  # cut-off boots used again itself (here the last one)
+  vm 'sudo sh -c "cd /efi/loader/entries && mv smoothie+*.conf smoothie+0-3.conf" &&
+    echo -smoothie-removed | sudo tee /var/lib/smoothie-boot/cut-off >/dev/null &&
+    sudo /usr/lib/smoothie-undo/smoothie-undo redo --noconfirm' >/dev/null 2>&1 &&
+    [[ $(entries) == *"smoothie+3.conf"* ]] && vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' ||
+    fail "redo with only finished removals left: $(entries)"
+  pass "Finish Update with nothing left to install counts the tries again"
+  # a removal the power cut off in a hook: the removals hook (before prepare) notes it as one,
+  # and Finish Update has nothing to install
+  vm 'mkdir -p ~/standin/extra && cat > ~/standin/extra/PKGBUILD' <<'EOF'
+pkgname=smoothie-extra
+pkgver=1
+pkgrel=1
+pkgdesc='removed in the undo test'
+arch=(any)
+options=(!debug !strip)
+package() { install -Dm644 /dev/null "$pkgdir/usr/share/smoothie-extra/1"; }
+EOF
+  vm 'cd ~/standin/extra && makepkg -f >/dev/null 2>&1 && sudo pacman -U --noconfirm ~/standin/extra/*.pkg.tar.zst' \
+    >/dev/null 2>&1 || fail "couldn't install smoothie-extra"
+  vm 'sudo mkdir -p /etc/pacman.d/hooks &&
+    printf "[Trigger]\nOperation = Remove\nType = Package\nTarget = smoothie-extra\n\n[Action]\nDescription = hangs\nWhen = PostTransaction\nExec = /bin/sh -c \"test ! -e /run/smoothie-test-hang || exec /usr/bin/sleep 7777\"\n" |
+      sudo tee /etc/pacman.d/hooks/50-smoothie-test-hang-remove.hook >/dev/null &&
+    sudo touch /run/smoothie-test-hang &&
+    sudo systemd-run --quiet --unit=smoothie-test-remove pacman -R --noconfirm smoothie-extra'
+  for _ in $(seq 60); do vm 'pgrep -fx "/usr/bin/sleep 7777"' >/dev/null && break; sleep 2; done
+  vm 'pgrep -fx "/usr/bin/sleep 7777"' >/dev/null || fail "the removal never reached its hanging hook"
+  vm sync
+  pve "qm stop $vmid" >/dev/null
+  start_vm
+  [ "$(check_result)" = waiting ] && [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off')" = -smoothie-extra ] ||
+    fail "the cut-off removal: $(check_result), noting $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/pacman.conf' >/dev/null 2>&1 &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off && ! pacman -Q smoothie-extra' >/dev/null 2>&1 &&
+    [[ $(entries) == *"smoothie+3.conf"* ]] || fail "Finish Update didn't end the cut-off removal: $(entries)"
+  vm 'sudo rm /etc/pacman.d/hooks/50-smoothie-test-hang-remove.hook'
+  pass "a removal cut off is noted as one by the removals hook, and Finish Update ends it"
+  reboot_vm
+  [ "$(check_result)" = good ] || fail "the finished update's boot isn't good: $(check_log 0)"
+  sleep 3
+  blessed || fail "the finished update wasn't blessed: $(entries)"
+  pass "Finish Update reinstalled what the cut-off update left, and the next boot proved it"
+  # a lock another package manager holds is no cut-off: unlock leaves it and says so (exit 3)
+  local held=0
+  vm 'sudo touch /var/lib/pacman/db.lck &&
+    sudo systemd-run -q --unit=smoothie-test-holder sh -c "exec 9</var/lib/pacman/db.lck; exec sleep 7778" &&
+    for _ in $(seq 20); do pgrep -fx "sleep 7778" >/dev/null && break; sleep 0.5; done' >/dev/null 2>&1
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo unlock --noconfirm' >/dev/null 2>&1 || held=$?
+  [ "$held" = 3 ] && vm 'test -e /var/lib/pacman/db.lck && sudo test ! -e /var/lib/smoothie-boot/cut-off' ||
+    fail "unlock on a held lock: exit $held, cut-off $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'sudo systemctl stop smoothie-test-holder && sudo rm /var/lib/pacman/db.lck' >/dev/null 2>&1 ||
+    fail "couldn't let the held lock go"
+  pass "unlock leaves a lock another package manager holds, notes no cut-off, and exits 3"
+  # the standin repository has only version 4: the next section starts from 2
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null
+}
+
+section_mount() {
+  echo "== a mount that fails"
+  vm 'sudo pacman -U --noconfirm ~/standin/1/*.pkg.tar.zst' >/dev/null
+  counted || fail "entries after the update: $(entries)"
+  point=$(undo_point)
+  vm 'echo "UUID=00000000-0000-0000-0000-000000000000 /mnt/gone ext4 x-systemd.device-timeout=5s 0 2" |
+    sudo tee -a /etc/fstab >/dev/null'
+  # three boots end at the emergency shell and restart; the fourth starts the undo entry
+  reboot_vm 'sudo systemctl reboot' 1 1500
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$point.conf" ] ||
+    fail "the fourth boot started $(efi_var LoaderEntrySelected), not smoothie-undo-$point.conf"
+  # the emergency boots never flush their journal to disk; the shell's own console is the serial one
+  restarts=$(pve "grep -c 'stopped at the emergency shell: restarting' $serial" || true)
+  [ "$restarts" = 3 ] || fail "$restarts boots restarted from the emergency shell, not 3"
+  await_after
+  [ "$(standin_version)" = 2 ] && ! vm 'grep -q /mnt/gone /etc/fstab' || fail "the undo didn't bring back 2 and its fstab"
+  pass "three boots restarted from the emergency shell, then the undo brought 2 back"
+}
+
+section_initrd() {
+  echo "== a root that won't mount in the initrd"
+  vm 'sudo pacman -U --noconfirm ~/standin/1/*.pkg.tar.zst' >/dev/null
+  counted || fail "entries after the update: $(entries)"
+  point=$(undo_point)
+  # after the update's snapshot, so the undo takes it away: the initrd mounts a subvolume that
+  # isn't there, and stops at its emergency shell
+  vm 'sudo mkdir -p /etc/systemd/system/sysroot.mount.d &&
+    printf "[Mount]\nOptions=subvol=@gone\n" | sudo tee /etc/systemd/system/sysroot.mount.d/gone.conf >/dev/null &&
+    echo "FILES+=(/etc/systemd/system/sysroot.mount.d/gone.conf)" |
+    sudo tee /etc/mkinitcpio.conf.d/gone.conf >/dev/null && sudo mkinitcpio -P >/dev/null 2>&1' ||
+    fail "rebuilding the boot image with a root that won't mount"
+  [[ $(initrd_files) == *sysroot.mount.d/gone.conf* ]] ||
+    fail "the boot image doesn't carry the broken mount"
+  reboot_vm 'sudo systemctl reboot' 1 1500
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$point.conf" ] ||
+    fail "the fourth boot started $(efi_var LoaderEntrySelected), not smoothie-undo-$point.conf"
+  restarts=$(pve "grep -c 'stopped at the emergency shell: restarting' $serial" || true)
+  [ "$restarts" = 3 ] || fail "$restarts boots restarted from the initrd's emergency shell, not 3"
+  await_after
+  [ "$(standin_version)" = 2 ] && vm 'test ! -e /etc/mkinitcpio.conf.d/gone.conf' ||
+    fail "the undo didn't bring back 2 without the broken mount"
+  pass "three boots restarted from the initrd's emergency shell, then the undo brought 2 back"
+}
+
+section_slow() {
+  echo "== a good update on a slow machine"
+  local cores memory
+  cores=$(pve "qm config $vmid" | sed -n 's/^cores: //p')
+  memory=$(pve "qm config $vmid" | sed -n 's/^memory: //p')
+  power_off
+  pve "qm set $vmid --cores 1 --memory 2048" >/dev/null
+  start_vm
+  # the boot image rebuilt too, and a loop that keeps the one core busy from early in the boot
+  vm "sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst $linux_package" >/dev/null
+  counted || fail "entries after the update: $(entries)"
+  vm 'printf "[Service]\nExecStart=/usr/bin/sh -c \"while :; do :; done\"\n[Install]\nWantedBy=sysinit.target\n" |
+    sudo tee /etc/systemd/system/smoothie-busy.service >/dev/null && sudo systemctl enable smoothie-busy' >/dev/null 2>&1
+  reboot_vm 'sudo systemctl reboot' 1 900
+  [ "$(vm nproc)" = 1 ] || fail "the VM didn't come up with one core"
+  [ "$(check_result)" = good ] || fail "a good update on a slow machine wasn't found good: $(check_log 0)"
+  sleep 3
+  blessed || fail "not blessed: $(entries)"
+  [[ $(efi_var LoaderEntrySelected) != smoothie-undo-* ]] || fail "the slow machine undid a good update"
+  pass "on one busy core and 2 GB, the good update was blessed: $(entries)"
+  vm 'sudo systemctl disable --now smoothie-busy && sudo rm /etc/systemd/system/smoothie-busy.service' >/dev/null 2>&1
+  power_off
+  pve "qm set $vmid --cores $cores --memory $memory" >/dev/null
+  start_vm
+}
+
+section_picked() {
+  echo "== an undo picked by hand after the update was blessed"
+  proven=$(image_sum /efi/EFI/smoothie/smoothie.efi)
+  vm "sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst $linux_package" >/dev/null
+  counted || fail "entries after the update: $(entries)"
+  point=$(undo_point)
+  [ "$(image_sum /efi/EFI/smoothie/smoothie.efi)" != "$proven" ] || fail "the boot image wasn't rebuilt by the update"
+  settle
+  [[ $(entries) == *"smoothie-undo-$point.conf"* ]] || fail "the blessed update's undo entry is gone: $(entries)"
+  # room for the two images and not a third
+  vm 'free=$(df --output=avail -B1 /efi | tail -n 1) size=$(sudo stat -c %s /efi/EFI/smoothie/smoothie.efi) &&
+    sudo dd if=/dev/zero of=/efi/smoothie-test-fill bs=1M count=$(( (free - size / 2) / 1048576 )) status=none && sync' ||
+    fail "couldn't fill the boot partition"
+  reboot_vm "sudo bootctl set-oneshot smoothie-undo-$point.conf && sudo systemctl reboot"
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$point.conf" ] ||
+    fail "the boot picked by hand started $(efi_var LoaderEntrySelected)"
+  await_after
+  [ "$(entries)" = "smoothie.conf " ] && [ "$(image_sum /efi/EFI/smoothie/smoothie.efi)" = "$proven" ] ||
+    fail "after an undo picked by hand: $(entries), $(vm 'sudo journalctl -b -u smoothie-undo-after -o cat --no-pager')"
+  vm 'sudo rm -f /efi/smoothie-test-fill && sync'
+  pass "an undo picked by hand after the update was blessed puts its boot image back, with no room for a third"
+}
+
+section_plain() {
+  echo "== a good boot"
+  reboot_vm
+  refused 'sudo systemctl start smoothie-undo-now.service' || fail "the undo started on a boot nothing broke"
+  [ "$(efi_var LoaderEntrySelected)" = smoothie.conf ] && blessed ||
+    fail "the plain boot: $(efi_var LoaderEntrySelected), $(entries)"
+  pass "on a boot nothing broke, Undo Update refuses"
+  # the check doesn't run on a boot not being tried: mark tells the session of a cut-off there
+  # (Finish Update only: no undo entry is this boot's) and takes a lock that cut off nothing away
+  # its time is the one kept when the mark was made, not a later prepare's
+  vm 'echo smoothie-standin | sudo tee /var/lib/smoothie-boot/cut-off >/dev/null &&
+    echo 2026-12-01T00:00:00+00:00 | sudo tee /var/lib/smoothie-boot/cut-off.when >/dev/null &&
+    sudo touch /var/lib/pacman/db.lck && sudo /usr/lib/smoothie-undo/smoothie-undo mark' >/dev/null 2>&1
+  [[ $(trouble) == "cut-off - 2026-12-01T00:00:00+00:00 system -" ]] && vm 'test ! -e /var/lib/pacman/db.lck' ||
+    fail "mark on a boot not being tried: noted $(trouble), lock $(vm 'ls /var/lib/pacman/db.lck 2>&1')"
+  vm 'sudo rm /var/lib/smoothie-boot/cut-off /var/lib/smoothie-boot/cut-off.when /run/smoothie-undo/trouble'
+  pass "on a boot not being tried, mark tells the session of a cut-off and takes a stale lock away"
+  # after drops the cut-off note once per undo: run again (one that failed partway), it keeps the
+  # note of an update cut off since
+  vm 'cd /var/lib/smoothie-boot && { sudo cp -a undone-handled /run/smoothie-test-handled || true; } &&
+    { sudo cp -a undone-notice /run/smoothie-test-notice || true; } &&
+    printf "999999\t-\t@undone-20000101-000000\t-\tunmarked\n" | sudo tee undone >/dev/null &&
+    echo smoothie-standin | sudo tee cut-off >/dev/null && sudo /usr/lib/smoothie-undo/smoothie-undo after' >/dev/null 2>&1
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')" = smoothie-standin ] ||
+    fail "after run again dropped a later cut-off: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  vm 'cd /var/lib/smoothie-boot && sudo rm -f cut-off undone undone-handled undone-notice &&
+    { ! sudo test -e /run/smoothie-test-handled || sudo mv /run/smoothie-test-handled undone-handled; } &&
+    { ! sudo test -e /run/smoothie-test-notice || sudo mv /run/smoothie-test-notice undone-notice; }'
+  pass "after run again for the same undo keeps the note of an update cut off since"
+  # two starts to resume from hibernation took tries of an update: back from sleep they come
+  # back; a sleep with no start in it changes nothing
+  local main='sudo sh -c "cd /efi/loader/entries && ls smoothie.conf smoothie+*.conf 2>/dev/null || true"'
+  vm 'sudo sh -c "cd /efi/loader/entries && mv smoothie.conf smoothie+3.conf" && sync &&
+    sudo /usr/lib/smoothie-undo/smoothie-undo sleep-before && ! findmnt -t vfat -M /efi &&
+    sudo sh -c "cd /efi/loader/entries && mv smoothie+3.conf smoothie+1-2.conf" && sync &&
+    sudo /usr/lib/smoothie-undo/smoothie-undo sleep-after' >/dev/null 2>&1
+  [ "$(vm "$main")" = smoothie+3.conf ] || fail "tries taken by resumes (or the partition stayed mounted): $(entries)"
+  vm 'sudo /usr/lib/smoothie-undo/smoothie-undo sleep-before && sudo /usr/lib/smoothie-undo/smoothie-undo sleep-after' >/dev/null 2>&1
+  [ "$(vm "$main")" = smoothie+3.conf ] || fail "a sleep with no start changed the entries: $(entries)"
+  vm 'sudo sh -c "cd /efi/loader/entries && mv smoothie+3.conf smoothie.conf" && sync'
+  [ "$(vm "$main")" = smoothie.conf ] || fail "couldn't put smoothie.conf back: $(entries)"
+  pass "hibernation unmounts the boot partition; the tries resumes took come back; a sleep with no start changes nothing"
+}
+
+# --- power cuts with no sync --------------------------------------------------------------------
+# Each point an update can be cut at: something on the VM reaches the point and writes
+# "smoothie-test at: WHAT [the process chain above it] -- smoothie-test: cut here" to the serial console
+# (what comes first: the host's log stops where it reads "cut here"), where the host, listening
+# since before the update, cuts the power at once (qm stop; no sync first). What then
+# comes up is noted, the update is finished (Finish Update), and the boots go on until it is
+# blessed or undone; the system must then be whole. A ROW line per point, for the report.
+
+# on the VM, once: the line the host cuts at, and the packages the cut updates are made of
+cut_tools() {
+  # the image stops wrap objcopy, which mkinitcpio uses only without ukify
+  ! vm 'command -v ukify' >/dev/null 2>&1 || fail "ukify is installed: mkinitcpio would bypass the objcopy stops"
+  vm 'grep -q "smoothie-test at" /usr/local/bin/smoothie-test-cut-here && test -e ~/standin/cutrepo/cut.db.tar.gz' 2>/dev/null && return 0
+  vm 'sudo tee /usr/local/bin/smoothie-test-cut-here >/dev/null && sudo chmod 755 /usr/local/bin/smoothie-test-cut-here' <<'EOF'
+#!/bin/sh
+# smoothie-test-cut-here WHAT [PID]: the test host cuts the power when it reads this (test only)
+p=${2:-$PPID} chain=
+while [ "${p:-0}" -gt 1 ] 2>/dev/null; do
+  chain="$chain <- $(tr '\0' ' ' </proc/$p/cmdline 2>/dev/null | cut -c1-60)"
+  p=$(awk '/^PPid:/ { print $2 }' /proc/$p/status 2>/dev/null)
+done
+echo "smoothie-test at: $1 [${chain# <- }] -- smoothie-test: cut here" >/dev/ttyS0
+EOF
+  # smoothie-bulk: 2 is 6000 files of 64 KiB (no compression helps), long enough to be cut while
+  # unpacked; it waits in its post_upgrade while /run/smoothie-test-pause-bulk is there. Version 5 of the
+  # stand-in runs like 2 and needs smoothie-bulk, so an update of both writes smoothie-bulk first
+  vm 'mkdir -p ~/standin/bulk1 ~/standin/bulk2 ~/standin/5 ~/standin/cutrepo &&
+    printf "%s\n" "pkgname=smoothie-bulk" "pkgver=1" "pkgrel=1" "arch=(any)" "options=(!debug !strip)" \
+      "package() { install -d \"\$pkgdir/usr/share/smoothie-bulk\"; for i in \$(seq 10); do echo 1 >\"\$pkgdir/usr/share/smoothie-bulk/1-\$i\"; done; }" \
+      >~/standin/bulk1/PKGBUILD &&
+    printf "%s\n" "post_upgrade() {" "  [ ! -e /run/smoothie-test-pause-bulk ] || { /usr/local/bin/smoothie-test-cut-here \"post_upgrade of smoothie-bulk 2\"; sleep 7777; }" "}" \
+      >~/standin/bulk2/bulk.install &&
+    printf "%s\n" "pkgname=smoothie-bulk" "pkgver=2" "pkgrel=1" "arch=(any)" "options=(!debug !strip)" "install=bulk.install" \
+      "package() { install -d \"\$pkgdir/usr/share/smoothie-bulk\"; for i in \$(seq 6000); do head -c 65536 /dev/urandom >\"\$pkgdir/usr/share/smoothie-bulk/2-\$i\"; done; }" \
+      >~/standin/bulk2/PKGBUILD &&
+    sed -e "s/^pkgver=2/pkgver=5/" -e "s/^arch=(any)/arch=(any)\ndepends=(smoothie-bulk)/" ~/standin/2/PKGBUILD >~/standin/5/PKGBUILD &&
+    for p in bulk1 bulk2 5; do (cd ~/standin/$p && makepkg -fd >/dev/null 2>&1) || exit 1; done &&
+    cp ~/standin/bulk2/*.pkg.tar.zst ~/standin/5/*.pkg.tar.zst ~/standin/cutrepo/ &&
+    repo-add -q ~/standin/cutrepo/cut.db.tar.gz ~/standin/cutrepo/*.pkg.tar.zst &&
+    printf "[options]\nArchitecture = auto\nSigLevel = Never\n\n[cut]\nServer = file:///home/smoothie/standin/cutrepo\n" >~/standin/cut.conf' ||
+    fail "couldn't build the packages for the cuts"
+}
+
+# BINARY on the VM (in /usr/bin) is covered by a wrapper that stops, and has the power cut, when
+# CONDITION (a shell test of its arguments) holds; else it runs the real one. Gone at the next boot.
+pause_at() {
+  vm "sudo mkdir -p /run/smoothie-test-pause && sudo cp /usr/bin/$1 /run/smoothie-test-pause/$1.real &&
+    sudo tee /run/smoothie-test-pause/$1 >/dev/null && sudo chmod 755 /run/smoothie-test-pause/$1 &&
+    sudo mount --bind /run/smoothie-test-pause/$1 /usr/bin/$1" <<EOF || fail "couldn't put the stop over $1"
+#!/bin/bash
+if $2; then /usr/local/bin/smoothie-test-cut-here "$1 \$*" \$\$; exec /usr/bin/sleep 7777; fi
+exec /run/smoothie-test-pause/$1.real "\$@"
+EOF
+}
+
+# runs COMMAND on the VM as root (its own unit, and WATCH beside it when given) and cuts the power
+# SECONDS (0) after the stop's line shows; prints what the line says was running
+cut_during() {
+  local command=$1 wait=${2:-0} watch=${3:-} listener line
+  ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$host" "rm -f $serial; /var/lib/vz/undo/console $vmid \
+    --answer-file $answer --until 'smoothie-test: cut here' --timeout 1200 --log $serial && sleep $wait && qm stop $vmid" </dev/null >/dev/null &
+  listener=$!
+  sleep 3
+  [ -z "$watch" ] || vm "sudo systemd-run --quiet --expand-environment=no --unit=smoothie-test-watch sh -c '$watch'" ||
+    fail "couldn't start the watcher"
+  vm "sudo systemd-run --quiet --expand-environment=no --unit=smoothie-test-update sh -c '$command'" ||
+    fail "couldn't start the update"
+  wait "$listener" || fail "the update never came to the point to cut at: $(pve "tail -c 2000 $serial" | tr -d '\r' | tail -n 8)"
+  # from its start: a kernel line written into the middle of it leaves the marker apart
+  line=$(pve "tr -d '\\r' <$serial | grep -a -o 'smoothie-test at: .*' | tail -n 1")
+  line=${line#smoothie-test at: }
+  echo "${line%% -- smoothie-test: cut here*}"
+}
+
+# the start after a cut, through any restarts it makes by itself, to the login prompt; the boots it
+# took are counted on the serial console
+boot_after_cut() {
+  pve "rm -f $serial; qm start $vmid && /var/lib/vz/undo/console $vmid --answer-file $answer --until 'login:' \
+    --timeout 1500 --log $serial" >/dev/null ||
+    fail "no login prompt after the cut: $(pve "tail -c 3000 $serial" | tr -d '\r' | grep -av '^\s*$' | tail -n 12)"
+  for _ in $(seq 30); do vm_once true 2>/dev/null && return 0; sleep 2; done
+  fail "no ssh after the cut"
+}
+
+# pacman's entries of the packages a cut update writes: SIZE of desc, files and mtree each
+db_shape() {
+  vm 'cd /var/lib/pacman/local && for d in smoothie-standin-[0-9]* smoothie-bulk-[0-9]* linux-[0-9]*; do
+      [ -d "$d" ] || continue; printf "%s(" "$d"
+      for f in desc files mtree; do printf "%s" "$(stat -c %s "$d/$f" 2>/dev/null || echo -)"; [ $f = mtree ] || printf /; done
+      printf ") "; done; test ! -e db.lck || printf "db.lck"'
+}
+
+# the boot after a cut: ENTRY STARTED, the check's result (good, waiting, failed; uncounted: the
+# check doesn't run; undo: the undo entry started), the entries, the trouble, the mark, pacman's
+# entries of the update's packages
+cut_boot_state() {
+  local selected counted result mark
+  selected=$(efi_var LoaderEntrySelected 2>/dev/null || true)
+  counted=$(efi_var LoaderBootCountPath 2>/dev/null || true)
+  if [[ $selected == smoothie-undo-* ]]; then result=undo
+  elif [ -z "$counted" ]; then result=uncounted
+  else result=$(check_result); fi
+  mark=$(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>/dev/null' | tr '\n' ' ')
+  echo "$(pve "grep -a -c 'Please enter passphrase' $serial" || true) start(s), $selected $result; entries $(entries); trouble $(trouble); mark ${mark:-none}; $(db_shape)"
+}
+
+# whole: pacman's database consistent, every file of the update's packages as packaged, the
+# running kernel one an installed package holds, the boot image signed
+check_whole() {
+  local out
+  out=$(vm 'sudo pacman -Dk 2>&1') || fail "pacman's database isn't consistent: $out"
+  out=$(vm 'sudo pacman -Qkkq smoothie-standin linux $(pacman -Qq smoothie-bulk 2>/dev/null) 2>&1') ||
+    fail "files of the update's packages aren't as packaged: $(head -n 5 <<<"$out")"
+  vm 'test -e /usr/lib/modules/$(uname -r)/pkgbase && pacman -Qqo /usr/lib/modules/$(uname -r)/vmlinuz' >/dev/null 2>&1 ||
+    fail "the running kernel $(vm 'uname -r') isn't an installed package's"
+  out=$(vm 'sudo sbctl verify 2>&1') && [[ $out != *"not signed"* ]] || fail "sbctl verify: $out"
+}
+
+# the end of a cut: the undo's after, Finish Update (always: it finishes the cut update, or makes it
+# again when nothing of it was left), then the boots until it is blessed. Prints the final state.
+end_cut() {
+  local selected out undone=
+  selected=$(efi_var LoaderEntrySelected || true)
+  if [[ $selected == smoothie-undo-* ]]; then await_after; else after_settled; fi
+  # this start's initrd put the snapshot back (an undo started now, or one a cut left to finish)
+  [[ $(vm 'sudo journalctl -b -u smoothie-undo-initrd -o cat --no-pager') != *"is the system again"* ]] || undone=1
+  out=$(vm "sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config $cut_config 2>&1") ||
+    fail "Finish Update failed after the cut: $(tail -n 8 <<<"$out")"
+  vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off && test ! -e /var/lib/pacman/db.lck' ||
+    fail "Finish Update left the mark or the lock: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1')"
+  settle
+  check_whole
+  echo "$([ -n "$undone" ] && echo "undone, then finished" || echo finished) and blessed: standin $(standin_version), bulk $(vm 'pacman -Q smoothie-bulk | cut -d" " -f2'), linux $(vm 'pacman -Q linux | cut -d" " -f2'), uname $(vm 'uname -r')"
+}
+
+# the repository Finish Update upgrades from after a cut
+cut_config=/home/smoothie/standin/cut.conf
+
+# one point: from standin 2 and smoothie-bulk 1, blessed, the cut (STOP set up by the caller), its boot,
+# its end. The boot after the cut must start (the main entry, uncounted or with tries, or the undo
+# entry) and its check must not fail; where the stop was reached must be known
+cut_point() {
+  local name=$1 how=$2 command=$3 wait=${4:-0} watch=${5:-} where boot final
+  echo "== a power cut: $name"
+  where=$(cut_during "$command" "$wait" "$watch")
+  [ -n "$where" ] || fail "$name: the stop's line wasn't on the serial console"
+  [[ $where != "pacman finished, exit "* || $where == "pacman finished, exit 0"* ]] || fail "$name: the update failed: $where"
+  boot_after_cut
+  boot=$(cut_boot_state)
+  [[ $boot =~ ^[0-9]+\ start\(s\),\ [^\ ]*\ (good|waiting|uncounted|undo)\; ]] || fail "$name: the boot after the cut: $boot"
+  final=$(end_cut)
+  printf 'ROW | %s | %s | %s | %s | %s | PASS\n' "$name" "$how" "$where" "$boot" "$final"
+}
+
+# back to standin 2 and smoothie-bulk 1, blessed, for the next point
+cut_reset() {
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst ~/standin/bulk1/*.pkg.tar.zst' >/dev/null 2>&1 ||
+    fail "couldn't go back to standin 2 and smoothie-bulk 1"
+  settle
+}
+
+# the end of a cut section: back to standin 2 without smoothie-bulk, blessed, as the other sections start
+cut_done() {
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst && { ! pacman -Q smoothie-bulk || sudo pacman -R --noconfirm smoothie-bulk; }' \
+    >/dev/null 2>&1 || fail "couldn't go back to standin 2 without smoothie-bulk"
+  settle
+}
+
+standin5='pacman -U --noconfirm /home/smoothie/standin/5/*.pkg.tar.zst'
+bulk2='/home/smoothie/standin/bulk2/*.pkg.tar.zst'
+
+# a: while pacman writes the packages
+section_cutwrite() {
+  echo "== power cuts while pacman writes"
+  cut_tools
+  cut_reset
+  # a1: in the middle of unpacking smoothie-bulk 2's 6000 files
+  cut_point "a1 unpacking files" "a watcher polling every 50 ms for 300 to 3000 of smoothie-bulk 2's files on disk" \
+    "$standin5 $bulk2" 0 \
+    'until n=$(ls /usr/share/smoothie-bulk | grep -c "^2-"); [ "$n" -ge 300 ] && [ "$n" -le 3000 ]; do sleep 0.05; done
+      d=$(ls -d /var/lib/pacman/local/smoothie-bulk-2-* 2>/dev/null); /usr/local/bin/smoothie-test-cut-here "$n of 6000 files of smoothie-bulk 2 unpacked; its entry ${d:-not made}$(test -n "$d" && ls $d | tr "\n" " ")" $(pgrep -x pacman)'
+  cut_reset
+  # a2: between two packages of one transaction, long enough for btrfs to commit (30 s) what
+  # pacman wrote without its data being written back (30 s)
+  vm 'sudo touch /run/smoothie-test-pause-bulk'
+  cut_point "a2 between two packages, 28 s on" "smoothie-bulk 2's post_upgrade waits; the power goes 28 s later" \
+    "$standin5 $bulk2" 28
+  cut_reset
+  # f: pacman done, arm's writes maybe not on the disk yet
+  cut_point "f just after pacman" "pacman's own command line: the line once it exits" \
+    "$standin5 $linux_package; /usr/local/bin/smoothie-test-cut-here \"pacman finished, exit \$?\""
+  cut_done
+}
+
+# b, c: while the boot image is written and signed
+section_cutimage() {
+  echo "== power cuts while the boot image is made"
+  cut_tools
+  cut_reset
+  # b: objcopy (mkinitcpio's UKI) has written half the image into place
+  vm 'sudo mkdir -p /run/smoothie-test-pause && sudo cp /usr/bin/objcopy /run/smoothie-test-pause/objcopy.real &&
+    sudo tee /run/smoothie-test-pause/objcopy >/dev/null && sudo chmod 755 /run/smoothie-test-pause/objcopy &&
+    sudo mount --bind /run/smoothie-test-pause/objcopy /usr/bin/objcopy' <<'EOF' || fail "couldn't put the stop over objcopy"
+#!/bin/bash
+out=${@: -1}
+if [[ " $* " == *" --add-section "* && $out == /efi/EFI/smoothie/smoothie.efi ]]; then
+  /run/smoothie-test-pause/objcopy.real "${@:1:$#-1}" /run/smoothie-test-pause/uki || exit
+  size=$(stat -c %s /run/smoothie-test-pause/uki)
+  head -c $((size / 2)) /run/smoothie-test-pause/uki >"$out"
+  /usr/local/bin/smoothie-test-cut-here "objcopy wrote $((size / 2)) of $size bytes of $out" $$
+  exec /usr/bin/sleep 7777
+fi
+exec /run/smoothie-test-pause/objcopy.real "$@"
+EOF
+  cut_point "b mkinitcpio writing the image" "an objcopy wrapper (bind mount, test only) writes half the image, then waits" \
+    "$standin5 $linux_package"
+  cut_reset
+  # c: sbctl about to sign the image mkinitcpio wrote
+  pause_at sbctl '[ "$1" = sign ] && [ "${@: -1}" = /efi/EFI/smoothie/smoothie.efi ]'
+  cut_point "c sbctl signing" "an sbctl wrapper waits as mkinitcpio's post hook starts it" "$standin5 $linux_package"
+  cut_done
+}
+
+# d: inside prepare's writes to the boot partition (esp_put, esp_rename_entry)
+section_cutesp() {
+  echo "== power cuts while prepare writes the boot partition"
+  cut_tools
+  cut_reset
+  pause_at sync '[ "$#" = 1 ] && [[ $1 == /efi/EFI/smoothie/undo-*.efi.new ]]'
+  cut_point "d1 undo image .new written" "a sync wrapper waits before undo-N.efi.new is flushed" "$standin5"
+  cut_reset
+  pause_at sync '[ "$#" = 1 ] && [[ $1 == /efi/loader/entries/smoothie-undo-*.conf ]]'
+  cut_point "d2 undo entry renamed into place" "a sync wrapper waits before smoothie-undo-N.conf is flushed after its rename" "$standin5"
+  cut_reset
+  pause_at sync '[ "$#" = 1 ] && [ "$1" = /efi/loader/entries/smoothie+3.conf ]'
+  cut_point "d3 main entry renamed to counted" "a sync wrapper waits before smoothie+3.conf is flushed after its rename" "$standin5"
+  cut_done
+}
+
+# the undo's after, if this boot runs it, done
+after_settled() {
+  for _ in $(seq 60); do
+    [ "$(vm 'systemctl show -P ActiveState smoothie-undo-after.service')" != activating ] &&
+      vm 'sudo test ! -e /var/lib/smoothie-boot/undone' && return 0
+    sleep 2
+  done
+  fail "smoothie-undo-after didn't finish: $(vm 'sudo journalctl -b -u smoothie-undo-after -o cat --no-pager')"
+}
+
+# e, d4: an undo cut while the initrd swaps the subvolumes, and while after copies the image back.
+# The undo is started at once (bootctl set-oneshot), so the main entry keeps its tries and the start
+# after the cut is the updated image's, whose initrd must finish the swap. e4: across a kernel
+# bump, cut once the swap is done and before after: the initrd put the main entry out of tries
+# right after the swap, so the start after the cut is the undo entry's old kernel again, never the
+# bumped one on a system without its modules.
+section_cutswap() {
+  echo "== power cuts during an undo"
+  cut_tools
+  # in every boot image from here on: an mv that stops the swap at the step named in
+  # ~/smoothie-test-swap-step, only on a start of the undo entry
+  vm 'sudo mkdir -p /etc/smoothie-test /etc/systemd/system/smoothie-undo-initrd.service.d &&
+    sudo cp /usr/bin/mv /etc/smoothie-test/mv.real && sudo tee /etc/smoothie-test/mv >/dev/null && sudo chmod 755 /etc/smoothie-test/mv &&
+    printf "[Service]\nExecStartPre=/usr/bin/mount --bind /etc/smoothie-test/mv /usr/bin/mv\nExecStopPost=-/usr/bin/umount /usr/bin/mv\n" |
+      sudo tee /etc/systemd/system/smoothie-undo-initrd.service.d/smoothie-test.conf >/dev/null &&
+    echo "FILES+=(/etc/smoothie-test/mv /etc/smoothie-test/mv.real /usr/bin/sleep /etc/systemd/system/smoothie-undo-initrd.service.d/smoothie-test.conf)" |
+      sudo tee /etc/mkinitcpio.conf.d/smoothie-test.conf >/dev/null && sudo mkinitcpio -P >/dev/null 2>&1' <<'EOF' ||
+#!/bin/bash
+# test only: the undo's swap stops at the step in @home/smoothie/smoothie-test-swap-step (e1: before @
+# goes, e2: before @new-N becomes @, e3: before undone.new becomes undone) on a start of the undo
+top=/run/smoothie-undo/top
+step=$(cat $top/@home/smoothie/smoothie-test-swap-step 2>/dev/null)
+selected=$(tail -c +5 /sys/firmware/efi/efivars/LoaderEntrySelected-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f 2>/dev/null | tr -d '\0')
+if [[ $selected == smoothie-undo-* ]]; then
+  case $step:$1:$2 in
+    "e1:$top/@:$top/@undone-"* | "e2:$top/@new-"*":$top/@" | "e3:$top/@boot-state/undone.new:"*)
+      echo "smoothie-test at: the initrd's swap, before mv $* [$(ls $top | tr '\n' ' ')] -- smoothie-test: cut here" >/dev/ttyS0
+      exec /usr/bin/sleep 7777 ;;
+  esac
+fi
+exec /etc/smoothie-test/mv.real "$@"
+EOF
+    fail "couldn't put the stop into the boot image's initrd"
+  [[ $(initrd_files) == *etc/smoothie-test/mv* ]] || fail "the boot image's initrd has no stop"
+  # after's copy of the image back: a sync that stops once, before smoothie.efi.new is flushed, while
+  # ~/smoothie-test/after-pause is there; and after's start, which stops once while
+  # ~/smoothie-test/after-start is there (e4) (a drop-in the snapshot holds too)
+  vm 'mkdir -p ~/smoothie-test && cp /usr/bin/sync ~/smoothie-test/sync.real && cat >~/smoothie-test/sync && chmod 755 ~/smoothie-test/sync &&
+    sudo mkdir -p /etc/systemd/system/smoothie-undo-after.service.d &&
+    printf "[Service]\nExecStartPre=+/usr/bin/sh -c \"test ! -e /home/smoothie/smoothie-test/after-pause || mount --bind /home/smoothie/smoothie-test/sync /usr/bin/sync\"\n" |
+      sudo tee /etc/systemd/system/smoothie-undo-after.service.d/smoothie-test.conf >/dev/null &&
+    printf "ExecStartPre=+/usr/bin/sh -c \"test ! -e /home/smoothie/smoothie-test/after-start || { rm /home/smoothie/smoothie-test/after-start && sync -f /home/smoothie/smoothie-test && /usr/local/bin/smoothie-test-cut-here after-start && exec sleep 7777; }\"\n" |
+      sudo tee -a /etc/systemd/system/smoothie-undo-after.service.d/smoothie-test.conf >/dev/null && sudo systemctl daemon-reload' <<'EOF' ||
+#!/bin/bash
+if [ -e /home/smoothie/smoothie-test/after-pause ] && [ "$#" = 1 ] && [ "$1" = /efi/EFI/smoothie/smoothie.efi.new ]; then
+  rm /home/smoothie/smoothie-test/after-pause && /home/smoothie/smoothie-test/sync.real /home/smoothie/smoothie-test
+  /usr/local/bin/smoothie-test-cut-here "after: sync $* [$(ls /efi/EFI/smoothie | tr '\n' ' ')]" $$
+  exec /usr/bin/sleep 7777
+fi
+exec /home/smoothie/smoothie-test/sync.real "$@"
+EOF
+    fail "couldn't put the stop over after's sync"
+  local step point
+  for step in e1 e2 e3 d4; do
+    cut_reset
+    vm "rm -f ~/smoothie-test-swap-step ~/smoothie-test/after-pause; case $step in e*) echo $step >~/smoothie-test-swap-step ;; d4) touch ~/smoothie-test/after-pause ;; esac"
+    vm "sudo pacman -U --noconfirm ~/standin/5/*.pkg.tar.zst $linux_package" >/dev/null 2>&1 || fail "the update before the undo failed"
+    counted || fail "entries after the update: $(entries)"
+    point=$(undo_point)
+    case $step in
+      e1) cut_point "e1 swap: before @ is renamed" "an mv wrapper in the initrd (drop-in, test only) waits" "bootctl set-oneshot smoothie-undo-$point.conf && systemctl reboot" ;;
+      e2) cut_point "e2 swap: @ renamed, before @new-N becomes @" "an mv wrapper in the initrd waits" "bootctl set-oneshot smoothie-undo-$point.conf && systemctl reboot" ;;
+      e3) cut_point "e3 swap: @ in place, before undone.new becomes undone" "an mv wrapper in the initrd waits" "bootctl set-oneshot smoothie-undo-$point.conf && systemctl reboot" ;;
+      d4) cut_point "d4 after: smoothie.efi removed, smoothie.efi.new written" "a sync wrapper bound into after (drop-in, test only) waits" "bootctl set-oneshot smoothie-undo-$point.conf && systemctl reboot" ;;
+    esac
+  done
+  # e4: from the linux before the installed one, proven on it, a bump with standin 5, undone at once
+  local new old uname_old where boot final
+  new=$(vm 'pacman -Q linux | cut -d" " -f2')
+  old=$(older_linux "$new") || fail "couldn't list the Arch archive's linux packages"
+  [ -n "$old" ] || fail "no linux before $new in the archive"
+  fetch_linux "$old" || fail "couldn't download linux $old"
+  uname_old=$(vm "bsdtar -tf /var/cache/pacman/pkg/linux-$old-x86_64.pkg.tar.zst 'usr/lib/modules/*/pkgbase'" | cut -d/ -f4)
+  cut_reset
+  vm "sudo pacman -U --noconfirm /var/cache/pacman/pkg/linux-$old-x86_64.pkg.tar.zst" >/dev/null 2>&1 && settle ||
+    fail "couldn't go down to linux $old"
+  [ "$(vm 'uname -r')" = "$uname_old" ] || fail "not running $uname_old after going down to it: $(vm 'uname -r')"
+  vm "rm -f ~/smoothie-test-swap-step ~/smoothie-test/after-pause && touch ~/smoothie-test/after-start"
+  vm "sudo pacman -U --noconfirm ~/standin/5/*.pkg.tar.zst $linux_package" >/dev/null 2>&1 || fail "the bump before the undo failed"
+  counted || fail "entries after the bump: $(entries)"
+  point=$(undo_point)
+  [ "$(image_uname /efi/EFI/smoothie/undo-$point.efi)" = "$uname_old" ] && [ "$(image_uname /efi/EFI/smoothie/smoothie.efi)" != "$uname_old" ] ||
+    fail "undo-$point.efi starts $(image_uname /efi/EFI/smoothie/undo-$point.efi), smoothie.efi $(image_uname /efi/EFI/smoothie/smoothie.efi)"
+  echo "== a power cut: e4 swap done across a kernel bump, before after"
+  where=$(cut_during "bootctl set-oneshot smoothie-undo-$point.conf && systemctl reboot")
+  [[ $where == after-start* ]] || fail "e4: the cut was at $where, not at after's start"
+  boot_after_cut
+  boot=$(cut_boot_state)
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$point.conf" ] && [ "$(vm 'uname -r')" = "$uname_old" ] ||
+    fail "e4: the start after the cut is $(efi_var LoaderEntrySelected) on $(vm 'uname -r'), not the undo entry on $uname_old: $boot"
+  [[ $(vm 'sudo journalctl -b -u smoothie-undo-initrd -o cat --no-pager') == *"is the system already"* ]] ||
+    fail "e4: the initrd didn't find the snapshot was @ already: $(vm 'sudo journalctl -b -u smoothie-undo-initrd -o cat --no-pager')"
+  final=$(end_cut)
+  [ "$(image_uname /efi/EFI/smoothie/smoothie.efi)" = "$uname_old" ] && [ "$(vm 'uname -r')" = "$uname_old" ] ||
+    fail "e4: after it all smoothie.efi starts $(image_uname /efi/EFI/smoothie/smoothie.efi), running $(vm 'uname -r')"
+  printf 'ROW | %s | %s | %s | %s | %s | PASS\n' "e4 swap done across a kernel bump, before after" \
+    "after's start waits (drop-in, test only); the initrd put the main entry out of tries" "$where" "$boot" "$final"
+  vm "sudo pacman -U --noconfirm $linux_package" >/dev/null 2>&1 && settle || fail "couldn't go back to linux $new"
+  vm 'rm -rf ~/smoothie-test-swap-step ~/smoothie-test && sudo rm -rf /etc/smoothie-test /etc/mkinitcpio.conf.d/smoothie-test.conf \
+    /etc/systemd/system/smoothie-undo-initrd.service.d /etc/systemd/system/smoothie-undo-after.service.d &&
+    sudo systemctl daemon-reload && sudo mkinitcpio -P >/dev/null 2>&1' || fail "couldn't take the stops away"
+  cut_done
+}
+
+# a real version bump: the linux package before the installed one, from the Arch archive, and the
+# installed one, from pacman's cache; with kernel-modules-hook, which keeps the running kernel's
+# modules (as no package's files) through an upgrade
+section_kernel() {
+  echo "== a real kernel version bump"
+  local new old old_package new_package out uname_old uname_new point before
+  cut_tools
+  new=$(vm 'pacman -Q linux | cut -d" " -f2')
+  old=$(older_linux "$new") || fail "couldn't list the Arch archive's linux packages"
+  [ -n "$old" ] || fail "no linux before $new in the archive"
+  old_package=/var/cache/pacman/pkg/linux-$old-x86_64.pkg.tar.zst
+  new_package=$linux_package
+  # Finish Update upgrades first: a repository holding only the installed linux, so nothing else is
+  vm "rm -rf ~/standin/kernelrepo && mkdir -p ~/standin/kernelrepo && cp $new_package ~/standin/kernelrepo/ &&
+    repo-add -q ~/standin/kernelrepo/kernel.db.tar.gz ~/standin/kernelrepo/*.pkg.tar.zst &&
+    printf '[options]\\nArchitecture = auto\\nSigLevel = Never\\n\\n[kernel]\\nServer = file:///home/smoothie/standin/kernelrepo\\n' >~/standin/kernel.conf" ||
+    fail "couldn't make a repository of $new_package"
+  fetch_linux "$old" || fail "couldn't download linux $old"
+  uname_old=$(vm "bsdtar -tf $old_package 'usr/lib/modules/*/pkgbase'" | cut -d/ -f4)
+  uname_new=$(vm "bsdtar -tf $new_package 'usr/lib/modules/*/pkgbase'" | cut -d/ -f4)
+  echo "kernels: old $old ($uname_old), new $new ($uname_new)"
+  vm 'sudo pacman -S --needed --noconfirm kernel-modules-hook && sudo systemctl enable linux-modules-cleanup.service' >/dev/null 2>&1 ||
+    fail "couldn't install kernel-modules-hook"
+  settle
+  # down to the old kernel, proven on it
+  vm "sudo pacman -U --noconfirm $old_package" >/dev/null 2>&1 || fail "couldn't install linux $old"
+  settle
+  [ "$(vm 'uname -r')" = "$uname_old" ] || fail "not running $uname_old after going down to it: $(vm 'uname -r')"
+  pass "running linux $old ($uname_old), blessed"
+  # old -> new, for real: a new modules folder, a new vmlinuz, mkinitcpio and sbctl
+  out=$(vm "sudo pacman -U --noconfirm $new_package 2>&1") || fail "the bump to $new failed: $(tail -n 5 <<<"$out")"
+  [[ $out == *"Creating unified kernel image: '/efi/EFI/smoothie/smoothie.efi'"* && $out == *"Signing /efi/EFI/smoothie/smoothie.efi"* ]] ||
+    fail "the bump didn't make and sign the image: $(grep -iE 'unified|sign' <<<"$out")"
+  counted || fail "entries after the bump: $(entries)"
+  point=$(undo_point)
+  [ "$(image_uname /efi/EFI/smoothie/smoothie.efi)" = "$uname_new" ] && [ "$(image_uname /efi/EFI/smoothie/undo-$point.efi)" = "$uname_old" ] ||
+    fail "smoothie.efi starts $(image_uname /efi/EFI/smoothie/smoothie.efi), undo-$point.efi $(image_uname /efi/EFI/smoothie/undo-$point.efi)"
+  vm "pacman -Qqo /usr/lib/modules/$uname_new/vmlinuz && test -d /usr/lib/modules/$uname_old && ! pacman -Qqo /usr/lib/modules/$uname_old/vmlinuz" \
+    >/dev/null 2>&1 || fail "modules after the bump: $(vm 'ls /usr/lib/modules' | tr '\n' ' ')"
+  vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' || fail "the bump was taken for a cut-off one: $(vm 'sudo cat /var/lib/smoothie-boot/cut-off')"
+  pass "the bump made and signed an image of $uname_new, the undo image starts $uname_old, whose modules kernel-modules-hook kept"
+  settle
+  [ "$(vm 'uname -r')" = "$uname_new" ] || fail "not running $uname_new after the bump: $(vm 'uname -r')"
+  pass "the bumped kernel started and was blessed: $(entries), modules $(vm 'ls /usr/lib/modules' | tr '\n' ' ')"
+  # stopped before mkinitcpio wrote (Ctrl-C in its hook): mkinitcpio's own removal took the old
+  # image first, so the update is cut off, and Finish Update writes the image
+  vm "sudo pacman -U --noconfirm $old_package" >/dev/null 2>&1 && settle || fail "couldn't go back down to $old"
+  vm 'sudo mkdir -p /run/smoothie-test-pause && sudo cp /usr/bin/objcopy /run/smoothie-test-pause/objcopy.real &&
+    printf "%s\n" "#!/bin/bash" "[[ \" \$* \" != *\" --add-section \"* ]] || exit 130" "exec /run/smoothie-test-pause/objcopy.real \"\$@\"" |
+      sudo tee /run/smoothie-test-pause/objcopy >/dev/null && sudo chmod 755 /run/smoothie-test-pause/objcopy &&
+    sudo mount --bind /run/smoothie-test-pause/objcopy /usr/bin/objcopy' || fail "couldn't stop objcopy"
+  out=$(vm "sudo pacman -U --noconfirm $new_package 2>&1") || true
+  vm 'sudo umount /usr/bin/objcopy' || fail "couldn't take the stop off objcopy"
+  [[ $(vm 'sudo cat /var/lib/smoothie-boot/cut-off 2>&1') == *linux* ]] ||
+    fail "a bump whose image was never written wasn't noted as cut off: $(grep 'smoothie-undo' <<<"$out")"
+  pass "a bump stopped before its image was written is noted as cut off: $(grep -o 'smoothie-undo: .*counts as cut off' <<<"$out")"
+  out=$(vm 'sudo /usr/lib/smoothie-undo/smoothie-undo finish --noconfirm --config /home/smoothie/standin/kernel.conf 2>&1') ||
+    fail "Finish Update after the stopped bump: $(tail -n 5 <<<"$out")"
+  [ "$(image_uname /efi/EFI/smoothie/smoothie.efi)" = "$uname_new" ] && vm 'sudo test ! -e /var/lib/smoothie-boot/cut-off' ||
+    fail "after Finish Update the image starts $(image_uname /efi/EFI/smoothie/smoothie.efi)"
+  settle
+  [ "$(vm 'uname -r')" = "$uname_new" ] || fail "not running $uname_new after Finish Update: $(vm 'uname -r')"
+  pass "Finish Update wrote the bumped kernel's image, which started and was blessed"
+  # the power cut while mkinitcpio writes the bumped kernel's image (mkinitcpio removed the old
+  # one before the transaction)
+  vm "sudo pacman -U --noconfirm $old_package" >/dev/null 2>&1 && settle || fail "couldn't go back down to $old"
+  cut_tools
+  vm 'sudo mkdir -p /run/smoothie-test-pause && sudo cp /usr/bin/objcopy /run/smoothie-test-pause/objcopy.real &&
+    sudo tee /run/smoothie-test-pause/objcopy >/dev/null && sudo chmod 755 /run/smoothie-test-pause/objcopy &&
+    sudo mount --bind /run/smoothie-test-pause/objcopy /usr/bin/objcopy' <<'EOF' || fail "couldn't put the stop over objcopy"
+#!/bin/bash
+out=${@: -1}
+if [[ " $* " == *" --add-section "* && $out == /efi/EFI/smoothie/smoothie.efi ]]; then
+  /run/smoothie-test-pause/objcopy.real "${@:1:$#-1}" /run/smoothie-test-pause/uki || exit
+  size=$(stat -c %s /run/smoothie-test-pause/uki)
+  head -c $((size / 2)) /run/smoothie-test-pause/uki >"$out"
+  /usr/local/bin/smoothie-test-cut-here "objcopy wrote $((size / 2)) of $size bytes of $out" $$
+  exec /usr/bin/sleep 7777
+fi
+exec /run/smoothie-test-pause/objcopy.real "$@"
+EOF
+  cut_config=/home/smoothie/standin/kernel.conf
+  cut_point "b2 mkinitcpio writing a bumped kernel's image" "an objcopy wrapper writes half the image, then waits" \
+    "pacman -U --noconfirm $new_package"
+  cut_config=/home/smoothie/standin/cut.conf
+  # a broken update with the bump: undone to the old kernel, booting its own modules
+  vm "sudo pacman -U --noconfirm $old_package" >/dev/null 2>&1 && settle || fail "couldn't go back down to $old"
+  before=$(standin_version)
+  vm "sudo pacman -U --noconfirm ~/standin/3/*.pkg.tar.zst $new_package" >/dev/null 2>&1 || fail "the broken bump failed"
+  counted || fail "entries after the broken bump: $(entries)"
+  point=$(undo_point)
+  reboot_vm 'sudo systemctl reboot' 4 1500
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$point.conf" ] ||
+    fail "the fourth boot started $(efi_var LoaderEntrySelected), not smoothie-undo-$point.conf"
+  await_after
+  [ "$(vm 'uname -r')" = "$uname_old" ] && [ "$(vm 'pacman -Q linux | cut -d" " -f2')" = "$old" ] &&
+    vm "pacman -Qqo /usr/lib/modules/$uname_old/vmlinuz && sudo modprobe dummy && lsmod | grep -q '^dummy '" >/dev/null 2>&1 ||
+    fail "after the undo: uname $(vm 'uname -r'), linux $(vm 'pacman -Q linux'), modules $(vm 'ls /usr/lib/modules' | tr '\n' ' ')"
+  [ "$(image_uname /efi/EFI/smoothie/smoothie.efi)" = "$uname_old" ] && [ "$(standin_version)" = "$before" ] ||
+    fail "after the undo smoothie.efi starts $(image_uname /efi/EFI/smoothie/smoothie.efi), standin $(standin_version)"
+  out=$(vm 'sudo sbctl verify 2>&1') && [[ $out != *"not signed"* ]] || fail "sbctl verify: $out"
+  pass "the broken bump was undone: running $uname_old with its own modules (modprobe works), linux $old, standin $before; modules $(vm 'ls /usr/lib/modules' | tr '\n' ' ')"
+  vm "sudo rmmod dummy; sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst $new_package" >/dev/null 2>&1 && settle ||
+    fail "couldn't go back to $new"
+  vm 'sudo systemctl disable linux-modules-cleanup.service && sudo pacman -R --noconfirm kernel-modules-hook' >/dev/null 2>&1 ||
+    fail "couldn't take kernel-modules-hook away"
+  cut_done
+}
+
+# --- undo to an older point (Update History) -------------------------------------------------------
+undo_smoothie=/usr/lib/smoothie-undo/smoothie-undo
+# the entry the boot loader starts once at the next start, or none
+oneshot() {
+  vm 'f=/sys/firmware/efi/efivars/LoaderEntryOneShot-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+    if test -e $f; then tail -c +5 $f | tr -d "\0"; else echo none; fi'
+}
+# Update History's points, newest first, one "N KIND TO" per line (TO only for an undid point)
+history_rows() {
+  vm 'cat /var/lib/smoothie-boot/history.json' |
+    python3 -c 'import json, sys; [print(p["n"], p["kind"], p.get("to", "")) for p in json.load(sys.stdin)["points"]]'
+}
+# the undo history.json says is armed, "N B", or none
+history_undoing() {
+  vm 'cat /var/lib/smoothie-boot/history.json' |
+    python3 -c 'import json, sys; u = json.load(sys.stdin)["undoing"]; print(f"{u["n"]} {u["before"]}" if u else "none")'
+}
+# the Nth listed point (1 the newest) that isn't an undid one
+history_point() { history_rows | awk '$2 != "undid"' | sed -n "$1p" | cut -d' ' -f1; }
+# snapper's cleanup algorithm of snapshot N ("-" for none, "gone" when snapper hasn't it)
+cleanup_of() {
+  vm 'sudo snapper --no-dbus -c root --csvout --no-headers list --columns number,cleanup' |
+    awk -F, -v n="$1" '$1 == n { print ($2 == "" ? "-" : $2); found = 1 } END { if (!found) print "gone" }'
+}
+notice_field() { vm 'sudo cat /var/lib/smoothie-boot/undone-notice' | python3 -c "import json, sys; print(json.load(sys.stdin).get('$1', ''))"; }
+# arms the undo to N as root (the sheet's pkexec asks an admin at the seat); prints B
+arm_undo() {
+  local out
+  out=$(vm "sudo $undo_smoothie undo-to $1 2>&1") || fail "undo-to $1: $out"
+  [ "$(oneshot)" = "smoothie-undo-$1.conf" ] || fail "undo-to $1 left the one-shot at $(oneshot)"
+  history_undoing | cut -d' ' -f2
+}
+# an armed undo taken back: no one-shot, no undoing, B gone, N's cleanup as it was, and the boot
+# entries as they were before it was armed (ENTRIES, when given: the newest point's undo entry back)
+taken_back() {
+  local number=$1 before=$2 cleanup=$3 was=${4:-}
+  [ "$(oneshot)" = none ] && [ "$(history_undoing)" = none ] && vm 'sudo test ! -e /var/lib/smoothie-boot/undoing' &&
+    { [ -n "$was" ] || [[ $(entries) != *"smoothie-undo-$number.conf"* ]]; } && { [ -z "$was" ] || [ "$(entries)" = "$was" ]; } &&
+    [ "$(cleanup_of "$before")" = gone ] &&
+    vm "sudo test ! -e /var/lib/smoothie-boot/points/$before" && [ "$(cleanup_of "$number")" = "$cleanup" ] ||
+    fail "the undo to $number wasn't taken back: one-shot $(oneshot), undoing $(history_undoing), entries $(entries) (was ${was:-?}), B $before $(cleanup_of "$before"), $number's cleanup $(cleanup_of "$number") (was $cleanup)"
+}
+
+section_undoto() {
+  echo "== undo two updates from Update History, then redo them"
+  local new old uname_old uname_new p2 before sum rows out
+  new=$(vm 'pacman -Q linux | cut -d" " -f2')
+  old=$(older_linux "$new") || fail "couldn't list the Arch archive's linux packages"
+  [ -n "$old" ] || fail "no linux before $new in the archive"
+  fetch_linux "$old" || fail "couldn't download linux $old"
+  uname_old=$(vm "bsdtar -tf /var/cache/pacman/pkg/linux-$old-x86_64.pkg.tar.zst 'usr/lib/modules/*/pkgbase'" | cut -d/ -f4)
+  uname_new=$(vm 'uname -r')
+  # update 1: down to the older kernel; 2: the stand-in to 4; 3: up to the newer kernel again
+  vm "sudo pacman -U --noconfirm /var/cache/pacman/pkg/linux-$old-x86_64.pkg.tar.zst" >/dev/null 2>&1 && settle ||
+    fail "couldn't go down to linux $old"
+  vm 'sudo pacman -U --noconfirm ~/standin/4/*.pkg.tar.zst' >/dev/null 2>&1 || fail "the stand-in's update to 4 failed"
+  p2=$(undo_point)
+  settle
+  vm "sudo pacman -U --noconfirm $linux_package" >/dev/null 2>&1 && settle || fail "couldn't go up to linux $new"
+  [ "$(vm 'uname -r')" = "$uname_new" ] && [ "$(standin_version)" = 4 ] || fail "not on $uname_new with standin 4"
+  # what only the newer system has in /etc, for the redo to bring back
+  vm 'echo newer | sudo tee /etc/smoothie-test-undoto >/dev/null'
+  rows=$(history_rows | cut -d' ' -f1 | tr '\n' ' ')
+  [[ " $rows" == *" $p2 "* ]] || fail "point $p2 isn't offered: $rows"
+  pass "three updates, a kernel bump among them; point $p2 (before the stand-in's update) is offered"
+  before=$(arm_undo "$p2")
+  [[ $(vm 'sudo cat /efi/loader/entries/smoothie-undo-'"$p2"'.conf') == "title Undo updates since "* ]] ||
+    fail "the undo entry: $(vm "sudo cat /efi/loader/entries/smoothie-undo-$p2.conf")"
+  [[ " $(history_rows | cut -d' ' -f1 | tr '\n' ' ')" != *" $before "* ]] || fail "point $before is offered while armed"
+  pass "undo-to $p2 armed the one-shot, with point $before kept before it and not offered yet"
+  sum=$(image_sum "/var/lib/smoothie-boot/images/$p2.efi")
+  reboot_vm
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$p2.conf" ] || fail "the restart started $(efi_var LoaderEntrySelected)"
+  await_after
+  [ "$(vm 'uname -r')" = "$uname_old" ] && [ "$(standin_version)" = 2 ] && [ "$(image_sum /efi/EFI/smoothie/smoothie.efi)" = "$sum" ] &&
+    vm 'test ! -e /etc/smoothie-test-undoto' ||
+    fail "after the undo: uname $(vm 'uname -r'), standin $(standin_version), smoothie.efi $(image_sum /efi/EFI/smoothie/smoothie.efi) (not $sum?)"
+  pass "two updates were undone: $uname_old, standin 2, smoothie.efi is point $p2's image"
+  out=$(vm 'sudo sbctl verify 2>&1') && [[ $out != *"not signed"* ]] || fail "sbctl verify: $out"
+  [ "$(vm 'sudo cat /var/lib/smoothie-boot/held')" = "$(printf 'smoothie-standin\t4-1')" ] ||
+    fail "only the stand-in (point $p2's update) should be held: $(vm 'sudo cat /var/lib/smoothie-boot/held')"
+  pass "every boot file is signed, and only the stand-in is held, not the kernel the later update brought"
+  [[ $(entries) == *"smoothie+3.conf"* && $(entries) == *"smoothie-undo-$before.conf"* ]] &&
+    [[ $(vm "sudo cat /efi/loader/entries/smoothie-undo-$before.conf") == "title Redo updates of "* ]] ||
+    fail "the older system's tries and redo entry: $(entries)"
+  [ "$(notice_field kind) $(notice_field before) $(notice_field count)" = "undid $before 2" ] ||
+    fail "the notice: $(vm 'sudo cat /var/lib/smoothie-boot/undone-notice')"
+  [[ $(history_rows) == *"$before undid $p2"* ]] && [ "$(history_undoing)" = none ] ||
+    fail "Update History after the undo: $(history_rows | tr '\n' ';') undoing $(history_undoing)"
+  pass "the older system has three tries with point $before as its redo entry; the notice and Update History say so"
+  settle
+  # the redo: undo-to B
+  arm_undo "$before" >/dev/null
+  reboot_vm
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$before.conf" ] || fail "the redo started $(efi_var LoaderEntrySelected)"
+  await_after
+  [ "$(vm 'uname -r')" = "$uname_new" ] && [ "$(standin_version)" = 4 ] && [ "$(vm 'cat /etc/smoothie-test-undoto')" = newer ] ||
+    fail "after the redo: uname $(vm 'uname -r'), standin $(standin_version), /etc $(vm 'cat /etc/smoothie-test-undoto 2>&1')"
+  [ "$(notice_field redo)" = True ] && vm 'sudo test ! -e /var/lib/smoothie-boot/held' ||
+    fail "the redo's notice or hold: $(vm 'sudo cat /var/lib/smoothie-boot/undone-notice /var/lib/smoothie-boot/held 2>&1')"
+  pass "the redo brought back $uname_new, standin 4 and /etc as point $before held it; nothing is held"
+  settle
+  vm "sudo rm /etc/smoothie-test-undoto && sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst" >/dev/null 2>&1 && settle ||
+    fail "couldn't go back to standin 2"
+}
+
+section_undocancel() {
+  echo "== an undo armed and taken back: Don't Undo, a package change, the main entry picked"
+  local number before cleanup was said
+  number=$(history_point 2)
+  [ -n "$number" ] || fail "no second point offered: $(history_rows | tr '\n' ';')"
+  cleanup=$(cleanup_of "$number")
+  was=$(entries)
+  before=$(arm_undo "$number")
+  vm 'sudo systemctl start smoothie-undo-cancel.service' || fail "Don't Undo failed: $(vm 'sudo journalctl -b -u smoothie-undo-cancel -o cat --no-pager')"
+  taken_back "$number" "$before" "$cleanup" "$was"
+  # a second Don't Undo finds nothing: it says only that, and the unit doesn't fail
+  said=$(vm 'sudo journalctl -b -u smoothie-undo-cancel -o cat --no-pager' | grep -c '^smoothie-undo:' || true)
+  vm 'sudo systemctl start smoothie-undo-cancel.service' &&
+    [ "$(vm 'sudo journalctl -b -u smoothie-undo-cancel -o cat --no-pager' | grep -c '^smoothie-undo:' || true)" = $((said + 1)) ] &&
+    [ "$(vm 'sudo journalctl -b -u smoothie-undo-cancel -o cat --no-pager' | grep '^smoothie-undo:' | tail -n 1)" = "smoothie-undo: nothing is waiting to be undone" ] ||
+    fail "the second Don't Undo: $(vm 'sudo journalctl -b -u smoothie-undo-cancel -o cat --no-pager')"
+  reboot_vm
+  [ "$(efi_var LoaderEntrySelected)" = smoothie.conf ] && [ "$(standin_version)" = 2 ] || fail "the start after Don't Undo: $(efi_var LoaderEntrySelected)"
+  pass "Don't Undo took it back: no one-shot, point $before deleted, $number's cleanup as it was ($cleanup); the restart undid nothing"
+  before=$(arm_undo "$number")
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null 2>&1 || fail "the update while armed failed"
+  taken_back "$number" "$before" "$cleanup"
+  [ "$(notice_field kind)" = not-undone ] || fail "no notice that it wasn't undone: $(vm 'sudo cat /var/lib/smoothie-boot/undone-notice')"
+  counted || fail "the update while armed took no undo point: $(entries)"
+  pass "a package change while armed took it back, said so, and took its own undo point"
+  settle
+  cleanup=$(cleanup_of "$number")
+  was=$(entries)
+  before=$(arm_undo "$number")
+  # the main entry picked in the menu instead
+  reboot_vm 'sudo bootctl set-oneshot smoothie.conf && sudo systemctl reboot'
+  [ "$(efi_var LoaderEntrySelected)" = smoothie.conf ] || fail "the main entry wasn't started: $(efi_var LoaderEntrySelected)"
+  after_settled
+  taken_back "$number" "$before" "$cleanup" "$was"
+  [ "$(notice_field kind) $(notice_field before)" = "not-undone $before" ] ||
+    fail "no notice that it wasn't undone: $(vm 'sudo cat /var/lib/smoothie-boot/undone-notice')"
+  pass "the main entry started instead: after took it back and said so"
+}
+
+section_undotocut() {
+  echo "== power cuts around an undo to an older point"
+  local number before where boot new old uname_old point out
+  cut_tools
+  # before the one-shot: the undo doesn't happen, and pacman's lock undo-to held is no cut-off
+  number=$(history_point 2)
+  pause_at bootctl '[ "$1" = set-oneshot ] && [[ $2 == smoothie-undo-* ]]'
+  where=$(cut_during "$undo_smoothie undo-to $number")
+  [[ $where == "bootctl set-oneshot smoothie-undo-$number.conf"* ]] || fail "the cut was at $where"
+  boot_after_cut
+  after_settled
+  [ "$(efi_var LoaderEntrySelected)" = smoothie.conf ] && [ "$(notice_field kind)" = not-undone ] &&
+    vm 'sudo test ! -e /var/lib/smoothie-boot/undoing && sudo test ! -e /var/lib/smoothie-boot/cut-off && test ! -e /var/lib/pacman/db.lck' ||
+    fail "the start after a cut before the one-shot: $(cut_boot_state), notice $(notice_field kind)"
+  pass "cut before the one-shot: the next start undid nothing, took it back and said so; pacman's lock went as no cut-off"
+  # between the swap and after, across a kernel bump: the next start is the undo entry's old kernel
+  new=$(vm 'pacman -Q linux | cut -d" " -f2')
+  old=$(older_linux "$new") && [ -n "$old" ] || fail "no linux before $new in the archive"
+  fetch_linux "$old" || fail "couldn't download linux $old"
+  uname_old=$(vm "bsdtar -tf /var/cache/pacman/pkg/linux-$old-x86_64.pkg.tar.zst 'usr/lib/modules/*/pkgbase'" | cut -d/ -f4)
+  # after's start waits once while ~/smoothie-test/after-start is there; after's sync of smoothie.efi.new
+  # once while ~/smoothie-test/after-pause is (drop-ins every snapshot from here on holds)
+  vm 'mkdir -p ~/smoothie-test && cp /usr/bin/sync ~/smoothie-test/sync.real && cat >~/smoothie-test/sync && chmod 755 ~/smoothie-test/sync &&
+    sudo mkdir -p /etc/systemd/system/smoothie-undo-after.service.d &&
+    printf "[Service]\nExecStartPre=+/usr/bin/sh -c \"test ! -e /home/smoothie/smoothie-test/after-pause || mount --bind /home/smoothie/smoothie-test/sync /usr/bin/sync\"\n" |
+      sudo tee /etc/systemd/system/smoothie-undo-after.service.d/smoothie-test.conf >/dev/null &&
+    printf "ExecStartPre=+/usr/bin/sh -c \"test ! -e /home/smoothie/smoothie-test/after-start || { rm /home/smoothie/smoothie-test/after-start && sync -f /home/smoothie/smoothie-test && /usr/local/bin/smoothie-test-cut-here after-start && exec sleep 7777; }\"\n" |
+      sudo tee -a /etc/systemd/system/smoothie-undo-after.service.d/smoothie-test.conf >/dev/null && sudo systemctl daemon-reload' <<'EOF' ||
+#!/bin/bash
+if [ -e /home/smoothie/smoothie-test/after-pause ] && [ "$#" = 1 ] && [ "$1" = /efi/EFI/smoothie/smoothie.efi.new ]; then
+  rm /home/smoothie/smoothie-test/after-pause && /home/smoothie/smoothie-test/sync.real /home/smoothie/smoothie-test
+  /usr/local/bin/smoothie-test-cut-here "after: sync $* [$(ls /efi/EFI/smoothie | tr '\n' ' ')]" $$
+  exec /usr/bin/sleep 7777
+fi
+exec /home/smoothie/smoothie-test/sync.real "$@"
+EOF
+    fail "couldn't put the stops into after"
+  vm "sudo pacman -U --noconfirm /var/cache/pacman/pkg/linux-$old-x86_64.pkg.tar.zst" >/dev/null 2>&1 && settle ||
+    fail "couldn't go down to linux $old"
+  vm "sudo pacman -U --noconfirm $linux_package" >/dev/null 2>&1 || fail "the bump failed"
+  point=$(undo_point)
+  settle
+  [ "$(image_uname "/var/lib/smoothie-boot/images/$point.efi")" = "$uname_old" ] || fail "point $point's image isn't $uname_old's"
+  vm 'touch ~/smoothie-test/after-start'
+  arm_undo "$point" >/dev/null
+  where=$(cut_during "systemctl reboot")
+  [[ $where == after-start* ]] || fail "the cut was at $where, not at after's start"
+  boot_after_cut
+  boot=$(cut_boot_state)
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$point.conf" ] && [ "$(vm 'uname -r')" = "$uname_old" ] ||
+    fail "the start after the cut is $(efi_var LoaderEntrySelected) on $(vm 'uname -r'): $boot"
+  await_after
+  [[ $(entries) == *"smoothie+3.conf"* ]] && [ "$(notice_field kind)" = undid ] || fail "after finished: $(entries), $(notice_field kind)"
+  pass "cut between the swap and after, across a kernel bump: the next start was the undo entry on $uname_old, and after finished"
+  # inside after, while it copies the image back: undoing the update just made
+  vm "sudo pacman -U --noconfirm $linux_package" >/dev/null 2>&1 || fail "couldn't go up to linux $new"
+  number=$(undo_point)
+  settle
+  vm 'touch ~/smoothie-test/after-pause'
+  arm_undo "$number" >/dev/null
+  where=$(cut_during "systemctl reboot")
+  [[ $where == "after: sync"* ]] || fail "the cut was at $where, not in after's copy of the image"
+  boot_after_cut
+  boot=$(cut_boot_state)
+  [[ $(efi_var LoaderEntrySelected) == smoothie-undo-* ]] || fail "the start after a cut inside after: $boot"
+  await_after
+  [[ $(entries) == *"smoothie+3.conf"* && $(entries) == *smoothie-undo-* ]] && [ "$(notice_field kind)" = undid ] &&
+    [ "$(image_sum /efi/EFI/smoothie/smoothie.efi)" = "$(image_sum "/var/lib/smoothie-boot/images/$number.efi")" ] ||
+    fail "after a cut inside after: $(entries), $(notice_field kind)"
+  pass "cut inside after: the undo entry started again and after finished, with the redo entry and three tries"
+  vm 'rm -rf ~/smoothie-test && sudo rm -rf /etc/systemd/system/smoothie-undo-after.service.d && sudo systemctl daemon-reload'
+  settle
+  vm "sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst $linux_package" >/dev/null 2>&1 && settle ||
+    fail "couldn't go back to standin 2 and linux $new"
+}
+
+section_undotofail() {
+  echo "== the older system fails its tries: the redo entry brings the newer one back"
+  local point before
+  # the user stand-in crashes in a system that lacks /etc/smoothie-test-newer, once ~/smoothie-test-crash is
+  # there: so only the older system, after the undo
+  vm 'sudo mkdir -p /etc/systemd/user/smoothie-standin-user.service.d &&
+    printf "[Service]\nExecStart=\nExecStart=/usr/bin/sh -c \"if test -e /home/smoothie/smoothie-test-crash && test ! -e /etc/smoothie-test-newer; then sleep 8; exit 1; fi; exec sleep infinity\"\nRestart=always\nRestartSec=1\n" |
+      sudo tee /etc/systemd/user/smoothie-standin-user.service.d/crash.conf >/dev/null &&
+    systemctl --user daemon-reload && systemctl --user restart smoothie-standin-user' || fail "couldn't put the crash in place"
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null 2>&1 || fail "the update failed"
+  point=$(undo_point)
+  settle
+  vm 'sudo touch /etc/smoothie-test-newer && touch ~/smoothie-test-crash'
+  before=$(arm_undo "$point")
+  reboot_vm
+  await_after
+  [[ $(entries) == *"smoothie+3.conf"* && $(entries) == *"smoothie-undo-$before.conf"* ]] || fail "the older system's tries: $(entries)"
+  # its three tries each restart by themselves, and the fourth start is the redo entry
+  reboot_vm 'sudo systemctl reboot' 4 1500
+  [ "$(efi_var LoaderEntrySelected)" = "smoothie-undo-$before.conf" ] || fail "the fourth start was $(efi_var LoaderEntrySelected)"
+  await_after
+  vm 'test -e /etc/smoothie-test-newer' && [ "$(entries)" = "smoothie.conf " ] ||
+    fail "after the redo entry: $(entries), /etc/smoothie-test-newer $(vm 'ls /etc/smoothie-test-newer 2>&1')"
+  pass "the older system crashed through its three tries, and point $before's entry brought the newer system back"
+  vm 'rm -f ~/smoothie-test-crash && sudo rm -rf /etc/smoothie-test-newer /etc/systemd/user/smoothie-standin-user.service.d &&
+    systemctl --user daemon-reload && systemctl --user restart smoothie-standin-user' || fail "couldn't take the crash away"
+  settle
+}
+
+section_undotorefuse() {
+  echo "== undo-to refuses"
+  local number status stored out
+  number=$(history_point 2)
+  refuse_undo() {
+    status=0
+    out=$(vm_once "sudo $undo_smoothie undo-to $1 2>&1") || status=$?
+    [ "$status" = 3 ] && [ "$(grep -c . <<<"$out")" = 1 ] && [ "$(oneshot)" = none ] && vm 'sudo test ! -e /var/lib/smoothie-boot/undoing' ||
+      fail "undo-to $1 $2: exit $status, $out"
+    pass "refused $2: $out"
+  }
+  vm 'sudo pacman -U --noconfirm ~/standin/2/*.pkg.tar.zst' >/dev/null 2>&1 && counted || fail "the update failed"
+  refuse_undo "$number" "while the update is being tried"
+  settle
+  vm 'sudo mkdir -p /run/smoothie-undo && sudo touch /run/smoothie-undo/trouble'
+  refuse_undo "$number" "with trouble noted"
+  vm 'sudo rm /run/smoothie-undo/trouble && sudo touch /var/lib/smoothie-boot/undone'
+  refuse_undo "$number" "with an undo not finished"
+  vm 'sudo rm /var/lib/smoothie-boot/undone'
+  refused "pkexec $undo_smoothie undo-to $number" && refused 'systemctl start --no-ask-password smoothie-undo-cancel.service' ||
+    fail "the user armed or took back an undo from ssh, off the seat"
+  [ "$(oneshot)" = none ] || fail "ssh left a one-shot: $(oneshot)"
+  pass "off the seat, the user can neither arm an undo nor take one back"
+  vm "sudo cp -a /var/lib/smoothie-boot/points/$number /run/smoothie-test-point && sudo sed -i 's/\tundo-to [0-9]*\$//' /var/lib/smoothie-boot/points/$number"
+  refuse_undo "$number" "for a point without the contract stamp"
+  vm "sudo mv /run/smoothie-test-point /var/lib/smoothie-boot/points/$number"
+  # an image the keys don't sign (as after they were made again): a copy with its certificate
+  # table's entry (PE32+ data directory 4) zeroed
+  stored=$(vm "sudo find /var/lib/smoothie-boot/images/by-sum -samefile /var/lib/smoothie-boot/images/$number.efi | head -n 1")
+  [ -n "$stored" ] || fail "point $number's image isn't stored by sum"
+  vm "sudo cp /var/lib/smoothie-boot/images/$number.efi /run/smoothie-test.efi &&
+    pe=\$(sudo od -An -tu4 -j60 -N4 /run/smoothie-test.efi | tr -d ' ') &&
+    sudo dd if=/dev/zero of=/run/smoothie-test.efi bs=1 seek=\$((pe + 24 + 144)) count=8 conv=notrunc status=none &&
+    sudo mv /run/smoothie-test.efi /var/lib/smoothie-boot/images/$number.efi"
+  # (sbctl's landlock reads only the boot partition: the certificate table's size, from objdump)
+  out=$(vm "sudo objdump -p /var/lib/smoothie-boot/images/$number.efi | awk '/Security Directory/ { print \$4 }'" || true)
+  [ "$out" = 00000000 ] || fail "the image kept its signature: certificate table of ${out:-no} bytes"
+  refuse_undo "$number" "for an image this computer's Secure Boot keys didn't sign"
+  # the history written again (arm does on a blessed system) leaves it out
+  vm "sudo $undo_smoothie arm - </dev/null" >/dev/null 2>&1
+  [[ " $(history_rows | cut -d' ' -f1 | tr '\n' ' ')" != *" $number "* ]] || fail "point $number with an unsigned image is still offered"
+  vm "sudo ln -fT $stored /var/lib/smoothie-boot/images/$number.efi && sudo $undo_smoothie arm - </dev/null" >/dev/null 2>&1
+  pass "a point whose image the keys didn't sign is neither offered nor armed"
+}
+
+section_undotosleep() {
+  echo "== hibernating while an undo is armed"
+  local number before
+  number=$(history_point 2)
+  before=$(arm_undo "$number")
+  # sleep-before takes the one-shot off, sleep-after puts it back
+  vm "sudo $undo_smoothie sleep-before" >/dev/null 2>&1
+  [ "$(oneshot)" = none ] || fail "sleep-before left the one-shot: $(oneshot)"
+  vm "sudo $undo_smoothie sleep-after" >/dev/null 2>&1
+  [ "$(oneshot)" = "smoothie-undo-$number.conf" ] || fail "sleep-after didn't set the one-shot again: $(oneshot)"
+  pass "sleep-before clears the undo's one-shot and sleep-after sets it again"
+  [[ $(vm 'busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate') == *'"yes"'* ]] ||
+    fail "the VM can't hibernate: $(vm 'busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate')"
+  # not tried again: the link drops as the VM goes down
+  vm_once 'sudo touch /run/smoothie-test-resumed && sudo systemctl hibernate' 2>/dev/null || true
+  for _ in $(seq 90); do pve "qm status $vmid" | grep -q stopped && break; sleep 2; done
+  pve "qm status $vmid" | grep -q stopped || fail "the VM didn't power off to hibernate"
+  start_vm
+  vm 'test -e /run/smoothie-test-resumed' || fail "the start after hibernating was no resume: $(efi_var LoaderEntrySelected)"
+  [ "$(efi_var LoaderEntrySelected)" = smoothie.conf ] && [ "$(standin_version)" = 2 ] ||
+    fail "the resume started $(efi_var LoaderEntrySelected)"
+  for _ in $(seq 30); do [ "$(oneshot)" = "smoothie-undo-$number.conf" ] && break; sleep 2; done
+  [ "$(oneshot)" = "smoothie-undo-$number.conf" ] && [ "$(history_undoing)" = "$number $before" ] ||
+    fail "after the resume: one-shot $(oneshot), undoing $(history_undoing)"
+  pass "the resume was the newer system's, and the undo is armed again for the next start"
+  vm 'sudo systemctl start smoothie-undo-cancel.service' || fail "Don't Undo failed"
+}
+
+for section in "${sections[@]}"; do
+  settle
+  "section_$section"
+done
+echo "PASSED: good ${sections[*]}"

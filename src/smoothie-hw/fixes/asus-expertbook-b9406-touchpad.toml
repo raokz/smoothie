@@ -1,0 +1,11 @@
+name = "ASUS ExpertBook B9406: touchpad"
+why = """
+Its Pixart touchpad (093A:4F05) reports a pressure of 0 or 1, so libinput takes every movement
+for a jump and drops it: clicks work, the pointer doesn't move. The quirk makes libinput ignore
+pressure on that touchpad.
+"""
+links = ["https://wayland.freedesktop.org/libinput/doc/latest/device-quirks.html"]
+
+[[when]]
+dmi = { sys_vendor = ["ASUSTeK COMPUTER INC."], product_name = ["*B9406*"] }
+cpu = { vendor = "intel", family = 6, models = [204] }

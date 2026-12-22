@@ -1,0 +1,24 @@
+[package]
+name = "smoothie-core-depth"
+description = "smoothie-core's depth module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+smoothie-core-activity.workspace = true
+futures-util.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+smoothie-fetch.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

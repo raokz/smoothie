@@ -1,0 +1,27 @@
+[package]
+name = "smoothie-core-pointer"
+description = "smoothie-core's pointer module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+smoothie-core-hypr-socket.workspace = true
+smoothie-core-theme-settings.workspace = true
+anyhow.workspace = true
+fastrand.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+smoothie-fetch.workspace = true
+png.workspace = true
+resvg.workspace = true
+rustix.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml_edit.workspace = true
+
+[lints]
+workspace = true

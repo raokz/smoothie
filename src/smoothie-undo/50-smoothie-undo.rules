@@ -1,0 +1,15 @@
+// smoothie-undo: the user at the seat (the active local session) may start, without a password,
+// the undo the session's notice offers and the cancel of an armed one. smoothie-undo-now.service
+// takes no input and refuses unless the boot check found this boot broken, on an update still
+// being tried, so it can't take back an update that proved itself. smoothie-undo-cancel.service
+// takes no input and only keeps the system as it is (Don't Undo). Anyone else gets systemd's
+// admin prompt; arming an undo is com.smoothielinux.undo.undo-to, which always asks.
+polkit.addRule(function (action, subject) {
+    if (action.id !== "org.freedesktop.systemd1.manage-units") return polkit.Result.NOT_HANDLED;
+    var unit = action.lookup("unit");
+    if ((unit === "smoothie-undo-now.service" || unit === "smoothie-undo-cancel.service") &&
+        action.lookup("verb") === "start" && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

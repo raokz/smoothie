@@ -1,0 +1,22 @@
+# Sourced by /usr/bin/pinentry (root/apply.sh installs this). On a screen GnuPG asks through
+# smoothie-pinentry, which comes back here with SMOOTHIE_PINENTRY_FELL_BACK when the shell can't ask. Root
+# never runs it, nor one in home that another user owns: under sudo -E, HOME is still the
+# caller's. Without it, qt or gtk, since /usr/bin/pinentry would pick pinentry-gnome3, which needs
+# gcr's system prompter; on Smoothie that name is smoothie-core's, which answers only gnome-keyring, so
+# gnome3 would fall back to curses and fail with no terminal.
+# A user's own ~/.config/pinentry/preexec runs first, and a pinentry-program in
+# gpg-agent.conf never comes here.
+if [[ -n "$DISPLAY" || "$XDG_SESSION_TYPE" == "wayland" ]]; then
+	if [[ -z $SMOOTHIE_PINENTRY_FELL_BACK ]] && ((EUID != 0)); then
+		for smoothie_pinentry in "$HOME/.local/share/smoothie/dev/bin/smoothie-pinentry" "$HOME/.local/bin/smoothie-pinentry" /usr/bin/smoothie-pinentry; do
+			[[ -f $smoothie_pinentry && -x $smoothie_pinentry ]] || continue
+			[[ -O $smoothie_pinentry || $smoothie_pinentry == /usr/* ]] || continue
+			exec "$smoothie_pinentry" "$@"
+		done
+	fi
+	for backend in qt gtk; do
+		lddout=$(ldd "/usr/bin/pinentry-$backend" 2>/dev/null) || continue
+		[[ "$lddout" == *'not found'* ]] && continue
+		exec "/usr/bin/pinentry-$backend" "$@"
+	done
+fi

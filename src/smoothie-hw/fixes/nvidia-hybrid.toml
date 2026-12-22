@@ -1,0 +1,20 @@
+name = "NVIDIA chip beside integrated graphics"
+why = """
+On a laptop with an NVIDIA chip beside the integrated one, the NVIDIA chip stays powered while
+nothing uses it, costing several watts on battery. NVIDIA's driver lets it power off only when
+runtime power management is switched on for it, which nothing on Arch does: the udev rule turns
+it on whenever NVIDIA's driver binds the chip (nouveau turns it on itself). Hyprland also opens
+whichever card the kernel numbered first, which may be the NVIDIA one and then keeps it awake
+for good, and the numbers change between boots. The rule names the integrated card
+/dev/dri/smoothie-igpu and the NVIDIA one /dev/dri/smoothie-dgpu, and the session's environment puts
+the integrated card first in AQ_DRM_DEVICES when the laptop's own panel is wired to it.
+"""
+links = [
+  "https://download.nvidia.com/XFree86/Linux-x86_64/620.85.02/README/dynamicpowermanagement.html",
+  "https://wiki.hypr.land/Configuring/Advanced-and-Cool/Multi-GPU/",
+]
+
+[[when]]
+pci = ["10de:*"]
+display_chips = 2
+laptop = true

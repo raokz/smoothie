@@ -1,0 +1,22 @@
+name = "Broadcom Wi-Fi only Broadcom's own driver runs"
+why = """
+These Broadcom Wi-Fi chips (BCM4311 to BCM4360, in many older Dell, HP and Apple laptops) have
+no working driver in the kernel as Arch ships it: none binds them, or the kernel's Broadcom bridges
+(bcma-pci-bridge, b43-pci-bridge) bind them and b43 then needs firmware Arch doesn't carry, so the
+radio never comes up. Without Broadcom's wl driver the machine has no Wi-Fi at all.
+broadcom-wl-dkms builds wl for each installed kernel and keeps the kernel's own Broadcom drivers
+from claiming the chip first. Left out: the BCM4313, BCM43224 and BCM43225 (4727, 4353, 4357,
+0576), which the kernel's brcmsmac drives with linux-firmware.
+"""
+links = [
+  "https://wiki.archlinux.org/title/Broadcom_wireless",
+  "https://www.broadcom.com/support/802.11",
+]
+packages = ["broadcom-wl-dkms"]
+
+[[when]]
+[when.pci_driver]
+ids = ["14e4:4311", "14e4:4312", "14e4:4315", "14e4:4328", "14e4:4329", "14e4:432a", "14e4:432b",
+       "14e4:432c", "14e4:432d", "14e4:4331", "14e4:4358", "14e4:4359", "14e4:4360", "14e4:4365",
+       "14e4:43a0", "14e4:43b1"]
+drivers = ["", "bcma-pci-bridge", "b43-pci-bridge", "wl"]

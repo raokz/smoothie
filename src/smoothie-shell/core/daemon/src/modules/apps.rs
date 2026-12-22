@@ -1,0 +1,349 @@
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::pin;
+use std::sync::Arc;
+
+use serde_json::{Value, json};
+use smoothie_core_proto::Kind;
+use tokio::sync::watch;
+use tokio::task::JoinError;
+
+use crate::mailbox::{Cmd, CmdError};
+use crate::module::{BoxFuture, Ctx, Module};
+use crate::modules::theme::schemes;
+use crate::modules::theme::settings_file::{
+    APPS, BROWSER, BROWSER_SITES, Entry, FOLLOW_THEME, ICON_COLOR, IconColor, SITES, Settings,
+    SettingsError, TRANSLUCENT,
+};
+use crate::modules::theme::trial::{Mode, SettingsFiles};
+use crate::util;
+use crate::util::inotify::{Inotify, dir_changes};
+
+mod tinted_icons;
+
+const TOPIC: &str = "apps";
+const BROWSER_PROGRAMS: [&str; 6] = [
+    "zen-browser",
+    "firefox",
+    "firefox-developer-edition",
+    "librewolf",
+    "floorp",
+    "waterfox",
+];
+const BROWSER_SWITCHES: [&str; 3] = [FOLLOW_THEME, TRANSLUCENT, SITES];
+const SITE: &str = "site";
+const SITES_FOLDER: &str = "browser-sites";
+const SITE_EXTENSION: &str = "css";
+
+pub struct Apps;
+
+impl Module for Apps {
+    fn id(&self) -> &'static str {
+        "apps"
+    }
+
+    fn topics(&self) -> Vec<(String, Kind)> {
+        vec![(TOPIC.into(), Kind::State)]
+    }
+
+    fn latest_key(&self, _verb: &str, _args: &Value) -> Option<String> {
+        None
+    }
+
+    fn run(&self, ctx: Ctx) -> BoxFuture {
+        Box::pin(async move {
+            let (tinted, icons_wanted) = watch::channel(false);
+            let (icons_shown, mut icons_file) = watch::channel(None);
+            let look = AppsLook {
+                files: SettingsFiles::of(&ctx.opts.dir),
+                sites_folder: schemes::source_dir()
+                    .map(|theme| Arc::from(theme.join(SITES_FOLDER))),
+                tinted,
+                icons_file: icons_file.clone(),
+            };
+            let inotify = Inotify::new()?;
+            if let Some(folder) = &look.sites_folder
+                && let Err(error) = inotify.add(folder, dir_changes())
+            {
+                log::warn!("{}: {error}", folder.display());
+            }
+            look.publish(&ctx).await?;
+            let mut icons = pin::pin!(tinted_icons::kept_fresh(icons_wanted, icons_shown));
+            loop {
+                tokio::select! {
+                    never = &mut icons => match never {},
+                    Ok(()) = icons_file.changed() => look.publish(&ctx).await?,
+                    events = inotify.events() => {
+                        events?;
+                        look.publish(&ctx).await?;
+                    }
+                    cmd = ctx.cmd() => match cmd.verb.as_str() {
+                        "apps.browser" => look.set(&ctx, cmd, browser_change).await,
+                        "apps.theme_apps" => look.set(&ctx, cmd, theme_apps_change).await,
+                        "apps.icon_color" => look.set_icon_color(&ctx, cmd).await,
+                        verb => cmd
+                            .reply
+                            .err(CmdError::unknown(format!("no command {verb}"))),
+                    }
+                }
+            }
+        })
+    }
+}
+
+struct AppsLook {
+    files: SettingsFiles,
+    sites_folder: Option<Arc<Path>>,
+    tinted: watch::Sender<bool>,
+    icons_file: watch::Receiver<Option<PathBuf>>,
+}
+
+struct LookInEffect {
+    state: Value,
+    icon_color: IconColor,
+}
+
+impl AppsLook {
+    async fn publish(&self, ctx: &Ctx) -> Result<(), JoinError> {
+        let files = self.files.clone();
+        let sites_folder = self.sites_folder.clone();
+        let look = tokio::task::spawn_blocking(move || {
+            LookInEffect::of(
+                &files.in_effect_or_default(),
+                &site_names(sites_folder.as_deref()),
+            )
+        })
+        .await?;
+        self.show(ctx, look);
+        Ok(())
+    }
+
+    async fn set(
+        &self,
+        ctx: &Ctx,
+        cmd: Cmd,
+        change_in: fn(&Value) -> Result<LookChange, CmdError>,
+    ) {
+        let written = self.written(ctx, change_in(&cmd.args)).await;
+        if written.is_ok() {
+            ctx.hub.tell("theme", "theme.apply", json!({}));
+        }
+        cmd.reply.send(written.map(|()| json!({})));
+    }
+
+    async fn set_icon_color(&self, ctx: &Ctx, cmd: Cmd) {
+        let written = self.written(ctx, icon_color_change(&cmd.args)).await;
+        cmd.reply.send(written.map(|()| json!({})));
+    }
+
+    async fn written(
+        &self,
+        ctx: &Ctx,
+        change: Result<LookChange, CmdError>,
+    ) -> Result<(), CmdError> {
+        ctx.acting()?;
+        let change = change?;
+        let files = self.files.clone();
+        let sites_folder = self.sites_folder.clone();
+        let look = tokio::task::spawn_blocking(move || {
+            let names = site_names(sites_folder.as_deref());
+            let settings = change.written_to(&files, &names)?;
+            Ok::<_, CmdError>(LookInEffect::of(&settings, &names))
+        })
+        .await
+        .map_err(|error| CmdError::new("internal", error.to_string()))??;
+        self.show(ctx, look);
+        Ok(())
+    }
+
+    fn show(&self, ctx: &Ctx, look: LookInEffect) {
+        self.tinted.send_if_modified(|tinted| {
+            let before = *tinted;
+            *tinted = look.icon_color == IconColor::Tinted;
+            *tinted != before
+        });
+        let mut state = look.state;
+        state["tinted_icons"] = json!(self.icons_file.borrow().as_deref().unwrap_or(Path::new("")));
+        ctx.state(TOPIC, state);
+    }
+}
+
+impl LookInEffect {
+    fn of(settings: &Settings, site_names: &[String]) -> LookInEffect {
+        LookInEffect {
+            state: apps_state(settings, site_names),
+            icon_color: settings.apps.icon_color,
+        }
+    }
+}
+
+#[must_use]
+fn site_id(name: &str) -> String {
+    name.to_lowercase()
+}
+
+fn site_names(folder: Option<&Path>) -> Vec<String> {
+    let Some(folder) = folder else {
+        return Vec::new();
+    };
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Vec::new(),
+        Err(error) => {
+            log::warn!("{}: {error}", folder.display());
+            return Vec::new();
+        }
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(|entry| site_name(&entry.ok()?.path()))
+        .collect();
+    names.sort();
+    names
+}
+
+fn site_name(file: &Path) -> Option<String> {
+    let name = file.file_stem()?.to_str()?;
+    let is_site = file.extension()? == SITE_EXTENSION && !name.starts_with('.');
+    is_site.then(|| name.to_string())
+}
+
+fn apps_state(settings: &Settings, site_names: &[String]) -> Value {
+    let browser = &settings.browser;
+    let follows = browser.follow_theme;
+    let sites: Vec<Value> = site_names
+        .iter()
+        .map(|name| {
+            let id = site_id(name);
+            json!({"id": id, "name": name, "on": browser.site_on(&id)})
+        })
+        .collect();
+    json!({
+        "theme_apps": settings.apps.follow_theme,
+        "icon_color": settings.apps.icon_color.name(),
+        "browser": {
+            "installed": BROWSER_PROGRAMS.iter().any(|program| util::which(program).is_some()),
+            "follow_theme": follows,
+            "translucent": follows && browser.translucent,
+            "sites": {"on": follows && browser.sites, "list": sites},
+        }
+    })
+}
+
+struct LookChange {
+    table_name: &'static str,
+    switches: Vec<(&'static str, Entry)>,
+    site: Option<(String, bool)>,
+}
+
+impl LookChange {
+    fn written_to(
+        &self,
+        files: &SettingsFiles,
+        site_names: &[String],
+    ) -> Result<Settings, CmdError> {
+        let failed = |error: SettingsError| CmdError::new("failed", error.to_string());
+        if let Some((id, _)) = &self.site
+            && !site_names.iter().any(|name| site_id(name) == *id)
+        {
+            return Err(CmdError::not_found(format!("no site {id}")));
+        }
+        if !self.switches.is_empty() {
+            files
+                .written(Mode::Save, self.table_name, &self.switches)
+                .map_err(failed)?;
+        }
+        if let Some((id, on)) = &self.site {
+            files
+                .written(
+                    Mode::Save,
+                    BROWSER_SITES,
+                    &[(id.as_str(), Entry::Flag(*on))],
+                )
+                .map_err(failed)?;
+        }
+        files.read_in_effect().map_err(failed)
+    }
+}
+
+fn browser_change(args: &Value) -> Result<LookChange, CmdError> {
+    let mut switches = Vec::new();
+    for key in BROWSER_SWITCHES {
+        match args.get(key) {
+            None => {}
+            Some(Value::Bool(on)) => switches.push((key, Entry::Flag(*on))),
+            Some(_) => return Err(CmdError::bad_request(format!("{key}: true or false"))),
+        }
+    }
+    let site = args.get(SITE).map(site_change).transpose()?;
+    if switches.is_empty() && site.is_none() {
+        return Err(CmdError::bad_request(
+            "follow_theme, translucent or sites: true or false, or site: {id, on}".into(),
+        ));
+    }
+    Ok(LookChange {
+        table_name: BROWSER,
+        switches,
+        site,
+    })
+}
+
+fn theme_apps_change(args: &Value) -> Result<LookChange, CmdError> {
+    match args.get("on") {
+        Some(Value::Bool(on)) => Ok(LookChange {
+            table_name: APPS,
+            switches: vec![(FOLLOW_THEME, Entry::Flag(*on))],
+            site: None,
+        }),
+        _ => Err(CmdError::bad_request("on: true or false".into())),
+    }
+}
+
+fn icon_color_change(args: &Value) -> Result<LookChange, CmdError> {
+    let color = args
+        .get("color")
+        .and_then(Value::as_str)
+        .and_then(IconColor::from_name)
+        .ok_or_else(|| CmdError::bad_request("color: original or tinted".into()))?;
+    let entry = match color {
+        IconColor::Original => Entry::Absent,
+        IconColor::Tinted => Entry::Text(color.name().into()),
+    };
+    Ok(LookChange {
+        table_name: APPS,
+        switches: vec![(ICON_COLOR, entry)],
+        site: None,
+    })
+}
+
+fn site_change(arg: &Value) -> Result<(String, bool), CmdError> {
+    let id = arg.get("id").and_then(Value::as_str);
+    let on = arg.get("on").and_then(Value::as_bool);
+    match (id, on) {
+        (Some(id), Some(on)) => Ok((id.to_string(), on)),
+        _ => Err(CmdError::bad_request(
+            "site: {id, on: true or false}".into(),
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_site_is_a_css_file_named_as_shown() {
+        assert_eq!(
+            site_name(Path::new("/t/browser-sites/YouTube.css")).as_deref(),
+            Some("YouTube")
+        );
+        for not_a_site in [
+            "/t/browser-sites/youtube-slots",
+            "/t/browser-sites/.Hidden.css",
+            "/t/LICENSE.catppuccin",
+        ] {
+            assert_eq!(site_name(Path::new(not_a_site)), None, "{not_a_site}");
+        }
+        assert_eq!(site_id("YouTube"), "youtube");
+    }
+}

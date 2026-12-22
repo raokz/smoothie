@@ -1,0 +1,16 @@
+[Unit]
+Description=smoothie galaxybook: bring the firmware interface back after a sleep
+Documentation=file:///usr/lib/smoothie/root/galaxybook
+# The sleep targets are reached once the machine is back, so "after" them is the way out of
+# every sleep. (A hook in /etc/systemd/system-sleep was the first try: systemd-sleep only
+# runs the ones in /usr/lib, so it never ran.)
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+# Only where the kernel loaded the Galaxy Book's driver: any other machine skips this unit
+ConditionPathExists=/sys/bus/platform/drivers/samsung-galaxybook
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/smoothie/root/galaxybook fix
+
+[Install]
+WantedBy=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

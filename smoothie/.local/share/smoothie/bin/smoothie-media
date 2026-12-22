@@ -1,0 +1,14 @@
+#!/bin/sh
+# What's playing: smoothie-shell's media panel, and its player (smoothie-core's media module).
+#   smoothie-media                            toggle the panel
+#   smoothie-media play-pause|next|previous   act on the player the bar shows
+here="$(dirname "$(readlink -f "$0")")"
+case ${1:-} in
+  "") exec "$here/smoothie-shell" toggle media ;;
+  play-pause | next | previous) ;;
+  *)
+    sed -n '3,4s/^# //p' "$0" >&2
+    exit 2
+    ;;
+esac
+exec "${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-core-ctl" call media.control cmd="$1" >/dev/null

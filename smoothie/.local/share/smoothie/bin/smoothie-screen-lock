@@ -1,0 +1,27 @@
+#!/bin/sh
+# smoothie-screen-lock [now]: lock the screen. smoothie-ui draws the lock: the bar's clock grows into
+# it, or with "now" it is there at once (hypridle's idle and sleep locks: nobody watches, and
+# sleep waits for the lock). A ui that isn't running is started first. If no lock comes, a
+# critical notification says so and the exit status is 1.
+XDG_CONFIG_HOME="$HOME/.config"
+ctl=${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-core-ctl
+send=${SMOOTHIE_PREFIX:-/usr}/bin/smoothie-shell-send
+
+locked() { "$ctl" snap session 2>/dev/null | grep -q '"compositor_locked":true'; }
+
+locked && exit 0
+if ! systemctl --user -q is-active smoothie-ui.service; then
+    systemctl --user reset-failed smoothie-ui.service 2>/dev/null
+    systemctl --user start --no-block smoothie-ui.service
+fi
+# a ui still starting doesn't answer yet; the drawn-in lock then takes about a second, the one
+# at once a few frames
+asked=0
+for _ in $(seq 80); do
+    locked && exit 0
+    [ $asked = 0 ] && "$send" open lock ${1:+"$1"} 2>/dev/null && asked=1
+    sleep 0.1
+done
+notify-send -a Desktop -u critical "The screen didn't lock" \
+    "The shell (smoothie-ui) didn't answer: journalctl --user -u smoothie-ui" 2>/dev/null
+exit 1

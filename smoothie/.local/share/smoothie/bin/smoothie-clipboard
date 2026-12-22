@@ -1,0 +1,3 @@
+#!/bin/sh
+# Clipboard history (SUPER+V): a panel in smoothie-shell
+exec "$(dirname "$(readlink -f "$0")")/smoothie-shell" toggle clipboard "$@"

@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+# Bring this machine fully up to date: pull the dotfiles, upgrade the system, run setup.sh.
+# Installed from packages (no checkout), Smoothie comes with the system upgrade: there is nothing
+# to pull, and smoothie-refresh puts what pacman installed into effect instead of setup.sh.
+# learn: Everyday: Bring everything up to date
+#   update   pull the dotfiles (from a checkout), upgrade the system, then set it up again
+# Run it in a terminal, as yourself. It asks for your password once, up front, then runs
+# without questions (pacman/yay --noconfirm). Each step's output goes to the log below;
+# the terminal shows a spinner with the step's latest line, then a summary (a failed step
+# shows its last lines). A failed pull (offline, no GitHub key) is reported and the rest
+# still runs. Piped or redirected, it prints the plain output instead.
+if [ "$EUID" -eq 0 ]; then
+  echo "smoothie-update: run it as your user, without sudo" >&2
+  exit 1
+fi
+# From a checkout this script is a link into the repo, wherever the repo was cloned; installed
+# from packages it is a plain file and there is no repo
+repo=$(git -C "$(dirname "$(readlink -f "$0")")" rev-parse --show-toplevel 2>/dev/null)
+prefix=${SMOOTHIE_PREFIX:-/usr}
+log=${XDG_CACHE_HOME:-$HOME/.cache}/smoothie/update.log
+mkdir -p "${log%/*}"
+: >"$log"
+tmp=$(mktemp -d)
+
+if [ -t 1 ] && [ -t 0 ]; then
+  fancy=1
+  b=$'\e[1m' d=$'\e[2m' r=$'\e[31m' g=$'\e[32m' y=$'\e[33m' c=$'\e[36m' n=$'\e[0m'
+else
+  fancy=0 b='' d='' r='' g='' y='' c='' n=''
+fi
+spin=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
+child='' keepalive=''
+
+cleanup() {
+  [ -n "$child" ] && kill "$child" 2>/dev/null
+  [ -n "$keepalive" ] && kill "$keepalive" 2>/dev/null
+  rm -rf "$tmp"
+  [ "$fancy" = 1 ] && printf '\e[?25h'
+}
+trap cleanup EXIT
+trap 'printf "\r\e[K  %s✗%s interrupted (log: %s)\n" "$r" "$n" "$log"; exit 130' INT TERM
+
+took() { local s=$((SECONDS - $1)); ((s >= 60)) && echo "$((s / 60))m$((s % 60))s" || echo "${s}s"; }
+ok() { printf '  %s✓%s %s  %s%s%s\n' "$g" "$n" "$1" "$d" "$2" "$n"; }
+warn() { printf '  %s!%s %s  %s%s%s\n' "$y" "$n" "$1" "$d" "$2" "$n"; }
+detail() { printf '      %s%s%s\n' "$d" "$1" "$n"; }
+# the last lines this step wrote, after it failed
+tail_of_step() {
+  tail -n +"$from" "$log" | tr '\r' '\n' | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' |
+    grep -v '^[[:space:]]*$' | tail -n 12 | while IFS= read -r l; do detail "$l"; done
+}
+
+# run TITLE CMD...: CMD's output goes to the log; a spinner and its latest line meanwhile
+run() {
+  local title=$1 pid status i=0 line width
+  shift
+  printf '\n== %s\n' "$title" >>"$log"
+  from=$(($(wc -l <"$log") + 1))
+  if [ "$fancy" = 0 ]; then
+    printf '==> %s\n' "$title"
+    "$@" 2>&1 | tee -a "$log"
+    return "${PIPESTATUS[0]}"
+  fi
+  # stdin from the terminal, not /dev/null (what & would give it): setup.sh checks it
+  # to pick sudo over a polkit dialog
+  "$@" </dev/tty >>"$log" 2>&1 &
+  pid=$! child=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    line=$(tail -c 4000 "$log" | tr '\r' '\n' | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' |
+      grep -v -e '^[[:space:]]*$' -e '^== ' | tail -n 1)
+    width=$(($(tput cols 2>/dev/null || echo 80) - ${#title} - 8))
+    ((width < 0)) && width=0
+    printf '\r\e[K  %s%s%s %s  %s%s%s' "$c" "${spin[i++ % 10]}" "$n" "$title" "$d" "${line:0:width}" "$n"
+    sleep 0.1
+  done
+  wait "$pid"
+  status=$?
+  child=''
+  printf '\r\e[K'
+  return $status
+}
+
+[ "$fancy" = 1 ] && printf '\e[?25l'
+printf '%ssmoothie-update%s  %s%s%s\n\n' "$b" "$n" "$d" "$HOSTNAME" "$n"
+
+# The password, asked where it can be seen: up front, and again before a step that needs it
+# when it has run out since (a sleep outlasts sudo's cache). Kept fresh meanwhile. The steps'
+# output is hidden, so a prompt there would go unseen: the upgrade runs sudo -n (it fails and
+# is asked for again here), and setup.sh, told so by SMOOTHIE_PROMPTS_UNSEEN, shows its polkit
+# dialog instead.
+password() {
+  sudo -n true 2>/dev/null && return
+  [ "$fancy" = 1 ] && printf '\e[?25h'
+  if ! sudo -v -p "  ${b}Password for %u:${n} "; then
+    printf '  %s✗%s %s  %s%s%s\n' "$r" "$n" "Stopped: no password" "$d" "run update again to finish" "$n"
+    exit 1
+  fi
+  [ "$fancy" != 1 ] || printf '\e[?25l\e[1A\e[K'
+}
+password
+(while sleep 50; do kill -0 $$ 2>/dev/null || exit; sudo -n -v 2>/dev/null; done) &
+keepalive=$!
+start=$SECONDS
+
+# 1. the dotfiles, from a checkout. BatchMode: an ssh question would wait unseen behind the
+# spinner.
+if [ -n "$repo" ]; then
+  t=$SECONDS
+  head_before=$(git -C "$repo" rev-parse HEAD)
+  if GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND=${GIT_SSH_COMMAND:-ssh -o BatchMode=yes} \
+    run "Pulling the dotfiles" git -C "$repo" pull --ff-only; then
+    count=$(git -C "$repo" rev-list --count "$head_before..HEAD")
+    if [ "$count" = 0 ]; then
+      ok "Dotfiles" "already up to date · $(took $t)"
+    else
+      ok "Dotfiles" "$count new commit$([ "$count" = 1 ] || echo s) · $(took $t)"
+      git -C "$repo" log --format='%s' "$head_before..HEAD" | head -n 8 |
+        while IFS= read -r l; do detail "· ${l:0:90}"; done
+      ((count > 8)) && detail "… and $((count - 8)) more"
+    fi
+  else
+    warn "Dotfiles" "pull failed, continuing with what's here · $(took $t)"
+    tail_of_step | tail -n 3
+  fi
+fi
+
+# 2. the system. Smoothie's own repo packages come first, in a transaction of their own: its keyring,
+# its mirror list and smoothie-snapshot, the Arch Archive day Smoothie's packages pin their versions to.
+# The upgrade then syncs again (-yy) to read Arch from the day a new smoothie-snapshot names. A machine
+# run from a checkout has none of them.
+t=$SECONDS
+pacman -Q >"$tmp/before"
+mapfile -t repo_packages < <(pacman -Qq smoothie-keyring smoothie-mirrorlist smoothie-snapshot 2>/dev/null)
+sync=-Syu
+[ ${#repo_packages[@]} -gt 0 ] && sync=-Syyu
+if command -v yay >/dev/null; then
+  upgrade=(yay "$sync" --noconfirm --answerclean None --answerdiff None --answeredit None
+    --removemake --sudoflags=-n)
+else
+  upgrade=(sudo -n pacman "$sync" --noconfirm)
+fi
+password
+# pacman's lock left by an update the power or a crash cut off keeps pacman out; smoothie-undo
+# takes it away unless a process holds it, keeping the cut-off noted for the next boot's check,
+# and puts back into pacman's database what the cut-off update was writing
+if [ -x /usr/lib/smoothie-undo/smoothie-undo ] && sudo -n true 2>/dev/null; then
+  locked=$([ -e /var/lib/pacman/db.lck ] && echo 1)
+  unlocked=0
+  sudo -n /usr/lib/smoothie-undo/smoothie-undo unlock --noconfirm >>"$log" 2>&1 || unlocked=$?
+  if [ "$unlocked" = 3 ]; then
+    warn "System" "another package manager is running"
+  elif [ "$unlocked" != 0 ]; then
+    warn "System" "couldn't make ready the update that was cut off (log: $log)"
+  elif [ -n "$locked" ] && [ ! -e /var/lib/pacman/db.lck ]; then
+    warn "System" "removed pacman's lock a crash left"
+  fi
+fi
+# the system step's failure: its last lines and the summary
+system_failed() {
+  printf '  %s✗%s %s  %s%s%s\n' "$r" "$n" "$1" "$d" "$(took $t)" "$n"
+  tail_of_step
+  printf '\n  %sUpdate took %s%s  %sfull log: %s%s\n' "$b" "$(took $start)" "$n" "$d" "$log" "$n"
+  exit 1
+}
+# packages an undone update brought stay held until the repositories offer a newer version
+# (pacman skips them through /etc/pacman.d/smoothie-undo-held.conf): with the databases refreshed
+# ($1: -Sy, or -Syy for a new day), the holds that have ended are dropped
+held=/var/lib/smoothie-boot/held
+release_holds() {
+  [ -x /usr/lib/smoothie-undo/smoothie-undo ] && [ -s "$held" ] && sudo -n true 2>/dev/null || return 0
+  if ! { sudo -n pacman "$1" --noconfirm && sudo -n /usr/lib/smoothie-undo/smoothie-undo held-release; } >>"$log" 2>&1; then
+    warn "System" "couldn't tell whether the held packages have newer versions (log: $log)"
+  fi
+}
+release_holds -Sy
+if [ ${#repo_packages[@]} -gt 0 ]; then
+  # a package still held stays out: named with -S, pacman would install it anyway. The undo point
+  # smoothie-undo makes before this transaction (when it changes anything) covers the upgrade too: the
+  # updated system is unproven then, and smoothie-undo makes no point for the next
+  mapfile -t repo_packages < <(printf '%s\n' "${repo_packages[@]}" | grep -vxF -f <(pacman-conf IgnorePkg))
+  repos=(sudo -n pacman -Sy --needed --noconfirm -- "${repo_packages[@]}")
+  title="Updating Smoothie's repositories"
+  if [ ${#repo_packages[@]} -gt 0 ] && ! run "$title" "${repos[@]}" &&
+    { sudo -n true 2>/dev/null || { password; ! run "$title" "${repos[@]}"; }; }; then
+    system_failed "Updating Smoothie's repositories failed"
+  fi
+  release_holds -Syy
+fi
+# a password that ran out partway asks again, and the upgrade picks up where it stopped
+if ! run "Upgrading the system" "${upgrade[@]}" &&
+  { sudo -n true 2>/dev/null || { password; ! run "Upgrading the system" "${upgrade[@]}"; }; }; then
+  system_failed "System upgrade failed"
+fi
+# what the cut-off update left unfinished and the upgrade didn't redo: smoothie-undo reinstalls it,
+# which can take as long as an upgrade
+redone=
+if [ -x /usr/lib/smoothie-undo/smoothie-undo ] && sudo -n test -e /var/lib/smoothie-boot/cut-off 2>/dev/null; then
+  if run "Finishing the update that was cut off" sudo -n /usr/lib/smoothie-undo/smoothie-undo redo --noconfirm; then
+    redone=1
+  else
+    warn "System" "the update that was cut off isn't finished (log: $log)"
+  fi
+fi
+pacman -Q >"$tmp/after"
+held_names=$([ -s "$held" ] && cut -f1 "$held" | paste -sd' ')
+# name old new ("new" as old for a newly installed package)
+awk 'NR == FNR { old[$1] = $2; next } old[$1] != $2 { print $1, ($1 in old ? old[$1] : "new"), $2 }' \
+  "$tmp/before" "$tmp/after" >"$tmp/changed"
+count=$(wc -l <"$tmp/changed")
+if [ "$count" = 0 ] && [ -n "$redone" ]; then
+  ok "System" "finished the update that was cut off · $(took $t)"
+elif [ "$count" = 0 ]; then
+  ok "System" "already up to date · $(took $t)"
+else
+  ok "System" "$count package$([ "$count" = 1 ] || echo s) upgraded · $(took $t)"
+  head -n 12 "$tmp/changed" | while read -r name old new; do
+    detail "$(printf '%-26s %s → %s' "$name" "$old" "$new")"
+  done
+  ((count > 12)) && detail "… and $((count - 12)) more (all in $log)"
+  { echo; echo "== Upgraded"; cat "$tmp/changed"; } >>"$log"
+fi
+
+if [ -n "$held_names" ]; then
+  detail "held until newer versions are out: $held_names (the undone update brought them)"
+fi
+
+# 3. setup.sh (its own failures also come as notifications), or without a checkout smoothie-refresh
+t=$SECONDS
+password
+if [ -n "$repo" ]; then
+  if SMOOTHIE_PROMPTS_UNSEEN=1 run "Running setup.sh" "$repo/setup.sh"; then
+    ok "setup.sh" "$(took $t)"
+  else
+    warn "setup.sh" "finished with errors · $(took $t)"
+    tail_of_step
+  fi
+elif run "Putting the update into effect" "$prefix/lib/smoothie/libexec/smoothie-refresh"; then
+  ok "Smoothie" "the update is in effect · $(took $t)"
+else
+  warn "Smoothie" "couldn't put everything into effect · $(took $t)"
+  tail_of_step
+fi
+
+printf '\n  %sUpdate took %s%s  %slog: %s%s\n' "$b" "$(took $start)" "$n" "$d" "$log" "$n"
+grep -q '^hyprland ' "$tmp/changed" 2>/dev/null &&
+  printf '  %s→ Hyprland was updated: log out and back in.%s\n' "$y" "$n"
+grep -qE '^linux(-zen|-lts|-hardened|-rt)? ' "$tmp/changed" 2>/dev/null &&
+  printf '  %s→ New kernel: reboot to use it.%s\n' "$y" "$n"
+exit 0

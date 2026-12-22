@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+# The hardware fixes on a machine run from this checkout, for root/apply.sh (as root):
+#   src/smoothie-hw/apply check   what apply would change, one line each
+#   src/smoothie-hw/apply apply   the fixes whose match fits, as their smoothie-hw-ID packages would be:
+#                             prints "initcpio" and "grub" (and nothing else on stdout) when the
+#                             boot image or the boot menu has to be made again, which root/apply.sh
+#                             does once for everything
+# Each fix's files (files/ID, laid out under /usr) are copied in, with its marker; the files of
+# a fix that no longer fits, or that left the repo, go, their units disabled first. A fix's
+# packages are installed with it (explicitly: no package here depends on them) and removed with
+# it when no other package needs them; one that was here before the fix stays. A fix counts as here only once its setup ran, and a
+# package as gone only once pacman removed it, so a run that stops halfway does the rest next time.
+# A fix new here gets `hw installed` (its preset, its after_install), the others `hw upgraded`,
+# as smoothie-system's pacman hooks do for the packages.
+set -u
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+mode=${1:-check}
+[[ $mode == check || $mode == apply ]] || { echo "usage: src/smoothie-hw/apply check|apply" >&2; exit 2; }
+PATH=/usr/bin
+hw=(python3 -I ../../root/etc/smoothie/hw --fixes fixes)
+state=/var/lib/smoothie
+files_ledger=$state/hw-files
+fixes_ledger=$state/hw-fixes
+packages_ledger=$state/hw-packages
+prefix=/usr
+
+ids=$("${hw[@]}" matches) || exit 1
+pluggable=$("${hw[@]}" pluggable) || exit 1
+packages=$("${hw[@]}" packages | grep -v '^smoothie-hw-') || true
+missing=$(for p in $packages; do pacman -Q "$p" >/dev/null 2>&1 || echo "$p"; done)
+
+mapfile -t had_fixes < <([ -f "$fixes_ledger" ] && cat "$fixes_ledger")
+for id in $pluggable; do
+  if [[ " ${had_fixes[*]} " == *" $id "* ]] && ! grep -qx "$id" <<<"$ids"; then
+    ids+=$'\n'"$id"
+    packages+=$'\n'$("${hw[@]}" deps "$id") || exit 1
+  fi
+done
+declare -A wanted=()
+for id in $ids; do
+  wanted["$prefix/lib/smoothie/hw/fixes/$id"]=/dev/null
+  while IFS= read -r -d '' f; do
+    wanted["$prefix/${f#files/"$id"/}"]="$f"
+  done < <(find "files/$id" -type f -print0 2>/dev/null)
+done
+declare -A links=()
+for id in $ids; do
+  [ -f "files/$id/lib/smoothie/hw/cmdline.d/$id.conf" ] &&
+    links["/etc/cmdline.d/smoothie-hw-$id.conf"]="$prefix/lib/smoothie/hw/cmdline.d/$id.conf"
+done
+read_ledger() { [ -f "$1" ] && cat "$1"; }
+mapfile -t had < <(read_ledger "$files_ledger")
+mapfile -t had_packages < <(read_ledger "$packages_ledger")
+
+# What the Galaxy Book fix was before it was one: root/apply.sh's copies in /etc
+old=(/etc/systemd/system/smoothie-galaxybook.service /etc/udev/hwdb.d/90-smoothie-keyboard.hwdb
+  /etc/systemd/system-sleep/smoothie-galaxybook /etc/smoothie/galaxybook)
+grep -qx galaxybook <<<"$ids" || old+=(/usr/lib/smoothie/root/galaxybook)
+
+old_here() { [ -e "$1" ] && ! pacman -Qqo "$1" >/dev/null 2>&1; }
+differs() { if [ "$1" = /dev/null ]; then [ ! -f "$2" ]; else ! cmp -s "$1" "$2"; fi; }
+leaving_packages() {
+  local p
+  for p in "${had_packages[@]}"; do
+    [[ " $(tr '\n' ' ' <<<"$packages") " == *" $p "* ]] || echo "$p"
+  done
+}
+
+if [ "$mode" = check ]; then
+  [ -n "${missing//[[:space:]]/}" ] && echo "install (hardware fixes): $(tr '\n' ' ' <<<"$missing")"
+  for dest in "${!wanted[@]}"; do
+    differs "${wanted[$dest]}" "$dest" && echo "$dest (hardware fix)"
+  done
+  for dest in "${!links[@]}"; do
+    [ "$(readlink "$dest")" = "${links[$dest]}" ] || echo "$dest (hardware fix)"
+  done
+  for dest in "${had[@]}"; do
+    [ -n "${wanted[$dest]:-}${links[$dest]:-}" ] || { [ ! -e "$dest" ] && [ ! -L "$dest" ]; } ||
+      echo "remove $dest (a hardware fix this machine no longer needs)"
+  done
+  for id in $ids; do
+    [[ " ${had_fixes[*]} " == *" $id "* ]] || echo "set up the hardware fix $id (its services)"
+  done
+  for p in $(leaving_packages); do
+    pacman -Q "$p" >/dev/null 2>&1 && echo "remove $p, if nothing else needs it (a hardware fix's)"
+  done
+  for f in "${old[@]}"; do
+    old_here "$f" && echo "remove $f (src/smoothie-hw's fix replaces it)"
+  done
+  exit 0
+fi
+
+failed=0
+if [ -n "${missing//[[:space:]]/}" ]; then
+  # shellcheck disable=SC2086
+  pacman -S --needed --noconfirm $missing >&2 || failed=1
+fi
+reload_units=0 hwdb=0 udev=0
+note_change() {
+  case $1 in
+    */lib/systemd/*) reload_units=1 ;;
+    */udev/hwdb.d/*) hwdb=1 ;;
+    */udev/rules.d/*) udev=1 ;;
+    */modprobe.d/smoothie-hw-*|/etc/cmdline.d/*) echo initcpio ;;
+    */smoothie/hw/cmdline.d/*) echo grub; echo initcpio ;;
+  esac
+}
+unit_of() { [[ $1 == */lib/systemd/system/*.* && $1 != */*.d/* ]] && echo "${1##*/}"; }
+for f in "${old[@]}"; do
+  if old_here "$f"; then
+    unit=$(unit_of "${f/#\/etc/\/usr\/lib}") && systemctl disable -q "$unit" 2>/dev/null
+    rm -f "$f" && reload_units=1 hwdb=1
+  fi
+done
+for dest in "${had[@]}"; do
+  if [ -z "${wanted[$dest]:-}${links[$dest]:-}" ] && { [ -e "$dest" ] || [ -L "$dest" ]; }; then
+    unit=$(unit_of "$dest") && systemctl disable -q "$unit" 2>/dev/null
+    rm -f "$dest" && note_change "$dest"
+  fi
+done
+for dest in "${!wanted[@]}"; do
+  src=${wanted[$dest]}
+  differs "$src" "$dest" || continue
+  if [ "$src" = /dev/null ]; then
+    install -Dm644 -o root -g root /dev/null "$dest" || failed=1
+    continue
+  fi
+  bits=644
+  [ -x "$src" ] && bits=755
+  if install -Dm"$bits" -o root -g root "$src" "$dest"; then note_change "$dest"; else failed=1; fi
+done
+for dest in "${!links[@]}"; do
+  [ "$(readlink "$dest")" = "${links[$dest]}" ] && continue
+  if install -d -m755 "${dest%/*}" && ln -sfn "${links[$dest]}" "$dest"; then echo initcpio; else failed=1; fi
+done
+install -d -m755 "$state"
+write_ledger() { printf '%s\n' "${@:2}" | grep . | LC_ALL=C sort >"$1.new" && mv "$1.new" "$1"; }
+write_ledger "$files_ledger" "${!wanted[@]}" "${!links[@]}"
+mapfile -t leaving < <(leaving_packages)
+
+[ $reload_units = 1 ] && systemctl daemon-reload
+if [ $hwdb = 1 ]; then
+  systemd-hwdb update
+  systemd-detect-virt -q --container || udevadm trigger --action=change --subsystem-match=input --property-match=ID_INPUT_KEYBOARD=1
+fi
+[ $udev = 1 ] && udevadm control --reload
+
+new=() kept=()
+for id in $ids; do
+  if [[ " ${had_fixes[*]} " == *" $id "* ]]; then kept+=("$id"); else new+=("$id"); fi
+done
+settled=("${kept[@]}")
+if [ ${#new[@]} -gt 0 ]; then
+  if "${hw[@]}" installed "${new[@]}" >&2; then settled+=("${new[@]}"); else failed=1; fi
+fi
+[ ${#kept[@]} -gt 0 ] && { "${hw[@]}" upgraded "${kept[@]}" >&2 || failed=1; }
+write_ledger "$fixes_ledger" "${settled[@]}"
+
+needed_by_nothing() { LC_ALL=C pacman -Qi "$1" 2>/dev/null | grep -qE '^Required By +: None$'; }
+gone=() staying=()
+for p in "${leaving[@]}"; do
+  if ! pacman -Q "$p" >/dev/null 2>&1; then continue; fi
+  if needed_by_nothing "$p"; then gone+=("$p"); else staying+=("$p"); fi
+done
+if [ ${#gone[@]} -gt 0 ] && ! pacman -Rns --noconfirm "${gone[@]}" >&2; then
+  failed=1 staying+=("${gone[@]}")
+fi
+ours=()
+for p in $packages; do
+  if [[ " ${had_packages[*]} " == *" $p "* ]] ||
+    { [[ " $(tr '\n' ' ' <<<"$missing") " == *" $p "* ]] && pacman -Q "$p" >/dev/null 2>&1; }; then
+    ours+=("$p")
+  fi
+done
+write_ledger "$packages_ledger" "${ours[@]}" "${staying[@]}"
+exit $failed

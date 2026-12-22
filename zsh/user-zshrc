@@ -1,0 +1,10 @@
+# Loads Smoothie's zsh settings: its prompt, history, Oh My Zsh and aliases. Your own lines go
+# below, and win over them. Smoothie's updates never change this file.
+for _smoothie_zshrc in ${SMOOTHIE_PREFIX:+$SMOOTHIE_PREFIX/share/smoothie/zsh/zshrc} \
+  ~/.local/share/smoothie/dev/share/smoothie/zsh/zshrc /usr/share/smoothie/zsh/zshrc; do
+  if [[ -r $_smoothie_zshrc ]]; then
+    source $_smoothie_zshrc
+    break
+  fi
+done
+unset _smoothie_zshrc

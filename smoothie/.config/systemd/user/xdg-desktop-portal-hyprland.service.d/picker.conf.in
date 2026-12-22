@@ -1,0 +1,3 @@
+# xdph reads only $XDG_CONFIG_HOME/hypr/xdph.conf: Smoothie's names smoothie-share-picker as the share picker
+[Service]
+Environment=XDG_CONFIG_HOME=@SMOOTHIE_PREFIX@/share/smoothie/xdph

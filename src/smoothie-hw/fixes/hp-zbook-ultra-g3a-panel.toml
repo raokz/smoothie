@@ -1,0 +1,10 @@
+name = "HP ZBook Ultra G3a 16: panel"
+why = """
+Under memory load the 2880x1800 panel at 120 Hz flickers in horizontal lines because the display
+engine runs out of data; amdgpu's dcdebugmask 0x2 turns off memory stutter, which ends it.
+"""
+links = ["https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/gpu/drm/amd/include/amd_shared.h"]
+
+[[when]]
+dmi = { sys_vendor = ["HP"], product_name = ["*ZBook Ultra G3a 16*"] }
+cpu = { vendor = "amd" }

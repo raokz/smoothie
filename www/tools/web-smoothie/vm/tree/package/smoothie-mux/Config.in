@@ -1,0 +1,4 @@
+config BR2_PACKAGE_SMOOTHIE_MUX
+	bool "smoothie-mux"
+	help
+	  Carries the web terminal's sessions over the virtio console.

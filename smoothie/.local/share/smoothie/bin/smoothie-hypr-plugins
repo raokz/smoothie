@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Dev mode only: builds the Hyprland plugins (every src/hypr/plugins/*/Makefile that installs into
+# lib/smoothie/plugins) into $SMOOTHIE_PREFIX/lib/smoothie/plugins (the dev prefix) for the Hyprland that's
+# installed. A package ships them built for one Hyprland and is rebuilt with it, so it ships none
+# of this (this script, smoothie-hypr-plugins.{path,service}, the pacman hook, smoothie-plugins-repair).
+# A plugin built for another Hyprland refuses to load, so after a Hyprland update they're rebuilt even when nobody runs
+# setup.sh, while the old session still runs, so the next login has them:
+#   setup.sh                    smoothie-hypr-plugins build
+#   smoothie-hypr-plugins.path      smoothie-hypr-plugins after-update, when pacman's smoothie-hyprland.hook
+#                               writes /run/smoothie/hyprland-updated
+# (A login whose plugins still don't load gets them from libexec/smoothie-plugins-repair.)
+#
+#   build          build what's out of date (make: nothing when the plugins match the headers);
+#                  setup.sh holds its lock around it
+#   after-update   only when the plugins were built for another Hyprland: wait for a setup.sh
+#                  run, build them, and say to log out and back in
+set -u
+mode=${1:-build}
+repo=$(git -C "$(dirname "$(readlink -f "$0")")" rev-parse --show-toplevel) || exit 1
+prefix=${SMOOTHIE_PREFIX:-/usr}
+plugins=$prefix/lib/smoothie/plugins
+headers=/usr/include/hyprland/src/version.h
+built_for=$plugins/.hyprland-version.h
+tmp=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/smoothie-hypr-plugins.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+
+# smoothie-shell owns the notification name; with it down, notify-send would start dunst
+notify() {
+  gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+    --method org.freedesktop.DBus.NameHasOwner org.freedesktop.Notifications 2>/dev/null |
+    grep -q true && notify-send -a Desktop -h string:x-canonical-private-synchronous:smoothie-plugins "$@"
+}
+
+if [ "$mode" = after-update ]; then
+  # A setup.sh run (the one that updated Hyprland, say) builds them itself and says to log out
+  exec 9>"${XDG_RUNTIME_DIR:-/tmp}/smoothie-setup.lock"
+  flock 9
+  # Only for a new Hyprland, never for edited sources: deploying those is setup.sh's
+  cmp -s "$headers" "$built_for" && exit 0
+fi
+
+# At once, up to one per GB of RAM: a plugin's compiler takes about half a GB, and all of them
+# together on 4 GB got the build killed for stalling on memory
+at_once=$(awk '/^MemTotal/ { print int($2 / 1048576) + 1 }' /proc/meminfo)
+pids=() names=() running=0
+declare -A result
+reap() {
+  local pid
+  wait -n -p pid
+  result[$pid]=$?
+  running=$((running - 1))
+}
+for mk in "$repo"/src/hypr/plugins/*/Makefile; do
+  grep -q 'lib/smoothie/plugins' "$mk" || continue
+  dir=${mk%/Makefile}
+  names+=("${dir##*/}")
+  [ "$running" -ge "$at_once" ] && reap
+  make -s -C "$dir" install PREFIX="$prefix" >"$tmp/${dir##*/}.log" 2>&1 &
+  pids+=($!)
+  running=$((running + 1))
+done
+while [ "$running" -gt 0 ]; do reap; done
+failed=()
+for i in "${!pids[@]}"; do
+  [ "${result[${pids[i]}]}" = 0 ] && continue
+  failed+=("${names[i]}")
+  echo "${names[i]}:" >&2
+  cat "$tmp/${names[i]}.log" >&2
+done
+
+if [ ${#failed[@]} -gt 0 ]; then
+  echo "failed to build: ${failed[*]}" >&2
+  [ "$mode" = after-update ] && notify -u critical "Desktop plugins didn't build for the new Hyprland" \
+    "${failed[*]}: journalctl --user -u smoothie-hypr-plugins"
+  exit 1
+fi
+install -Dm644 "$headers" "$built_for"
+[ "$mode" = after-update ] && pidof -q Hyprland &&
+  notify "Hyprland was updated" "Log out and back in to finish: its plugins are ready."
+exit 0

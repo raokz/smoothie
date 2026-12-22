@@ -1,0 +1,8 @@
+[Unit]
+Description=Smoothie extension %I: its socket to smoothie-core (src/smoothie-shell/core/daemon/src/modules/ext)
+PartOf=graphical-session.target
+
+[Socket]
+ListenStream=%t/smoothie-ext/%I.sock
+SocketMode=0600
+DirectoryMode=0700

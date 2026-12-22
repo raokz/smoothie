@@ -1,0 +1,44 @@
+name = "Rosé Pine Moon"
+tags = ["pastel", "muted"]
+wallpapers = ["archimedes64/rose-pine-wallpapers", "rose-pine/wallpapers"]
+default_wallpaper = "raokz/smoothie-wallpapers/defaults/rose-pine-moon.jpg"
+default_wallpaper_commit = "289cb3526d7c0c6b98d18c0f6c8f84e5e33c3b10"
+default_wallpaper_sha256 = "9350c69c6b98044643aa0291d08b24e69ad44fa90331ff8a3604c647bf61a004"
+default_wallpaper_depth_sha256 = "d3538da4930f13b48e83b7f7be30fb0a19aacf3e78d11ac115fd54ab68c498f6"
+
+[colors]
+bg         = "#232136"
+bg_alt     = "#2A273F"
+surface    = "#393552"
+overlay    = "#4E4A67"
+fg         = "#E0DEF4"
+fg_alt     = "#E6E4F6"
+fg_bright  = "#EBEAF8"
+teal       = "#9CCFD8"
+accent     = "#C4A7E7"
+accent_alt = "#EA9A97"
+accent_dim = "#9CCFD8"
+comment    = "#6E6A86"
+red        = "#EB6F92"
+orange     = "#EA9A97"
+yellow     = "#F6C177"
+green      = "#3E8FB0"
+purple     = "#C4A7E7"
+
+[terminal]
+color8  = "#6E6A86"
+color9  = "#EF89A6"
+color10 = "#61A3BE"
+color11 = "#F8CC8F"
+color12 = "#EEACAA"
+color13 = "#CFB7EB"
+color14 = "#AED8DF"
+
+[syntax]
+keyword   = "#3E8FB0"
+function  = "#EA9A97"
+string    = "#F6C177"
+number    = "#F6C177"
+type      = "#9CCFD8"
+operator  = "#908CAA"
+parameter = "#C4A7E7"

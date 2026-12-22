@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+GenericName=Calculator
+Comment=Work out sums, units, currencies and matrices
+Exec=smoothie-ui --app calculator
+Icon=com.smoothielinux.calculator
+Terminal=false
+Categories=Utility;Calculator;
+Keywords=calc;math;maths;sum;units;convert;currency;matrix;scientific;
+StartupNotify=false
+DBusActivatable=true
+Actions=open-expression;
+
+[Desktop Action open-expression]
+Name=Open an Expression
+Exec=smoothie-ui --app calculator

@@ -1,0 +1,20 @@
+[Unit]
+Description=Dictation: hold the Copilot key and talk (src/smoothie-dictate)
+# graphical-session.target, not -pre: typing (wtype) and the indicator need WAYLAND_DISPLAY
+After=graphical-session.target
+PartOf=graphical-session.target
+# installed by src/smoothie-dictate/install.sh (setup.sh), which starts this once done
+ConditionPathExists=%h/.local/share/smoothie-dictate/ready
+
+[Service]
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+Slice=app-smoothie\x2ddictation.slice
+Type=simple
+Restart=always
+RestartSec=2
+ExecStart=@SMOOTHIE_PREFIX@/lib/smoothie/bin/smoothie-dictate daemon
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=graphical-session.target

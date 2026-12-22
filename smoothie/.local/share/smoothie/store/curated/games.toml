@@ -1,0 +1,420 @@
+[[app]]
+app = "mangohud"
+package = "mangohud"
+name = "MangoHud"
+summary = "Frame rate, temperature and load overlay for games"
+description = [
+    "MangoHud draws an overlay on top of Vulkan and OpenGL games that shows the frame rate, frame time graph, CPU and GPU load, temperatures, memory use and more. It can also log a session to a file.",
+    "It is a command-line tool and has no window of its own. In Steam, open a game's properties and put mangohud %command% in the launch options. Outside Steam, start a program with mangohud PROGRAM. Lutris and Heroic have a switch for it in their game settings. Settings live in ~/.config/MangoHud/MangoHud.conf, and GOverlay edits them with a window.",
+    "• Choose which numbers show and where the overlay sits\n• Limit the frame rate\n• Hold a key to start and stop a log, then read the log afterwards\n• The 32-bit layer for older games is installed with it",
+]
+developer = "FlightlessMango"
+licence = "MIT"
+homepage = "https://github.com/flightlessmango/MangoHud"
+categories = ["Game", "Utility", "Monitor"]
+keywords = ["overlay", "fps", "performance", "vulkan", "opengl", "benchmark", "hud"]
+icon = "https://avatars.githubusercontent.com/flightlessmango?s=512"
+
+[[app]]
+app = "gamescope"
+package = "gamescope"
+name = "Gamescope"
+summary = "A small window system that runs one game at its own size"
+description = [
+    "Gamescope runs a game inside its own small window system. You choose the resolution the game renders at, and Gamescope scales it up to your screen, so a game can run at 1280 by 720 and fill a 4K display. It also fixes games that mishandle the mouse, alt-tab or fullscreen.",
+    "It is a command-line tool and has no window of its own. In Steam, put gamescope -W 2560 -H 1440 -f -- %command% in a game's launch options. Outside Steam, start a program with gamescope followed by its options, two dashes, and the program. Lutris and Heroic can wrap a game in it from their game settings.",
+    "• Render at one size and scale to another, with FSR or integer scaling\n• Cap the frame rate, and lower it while the game is in the background\n• Keep the mouse inside the game window\n• Support for HDR and variable refresh rate where the display allows it",
+]
+developer = "Valve"
+licence = "BSD-2-Clause"
+homepage = "https://github.com/ValveSoftware/gamescope"
+categories = ["Game", "Utility"]
+keywords = ["upscaling", "fsr", "fullscreen", "steam deck", "compositor", "resolution", "hdr"]
+icon = "https://avatars.githubusercontent.com/ValveSoftware?s=512"
+
+[[app]]
+app = "gamemode"
+package = "gamemode"
+name = "GameMode"
+summary = "Switches your computer to its performance settings while a game runs"
+description = [
+    "GameMode is a small background service. While a game that asks for it is running, it sets the CPU to its performance mode, raises the game's priority and can tune the graphics card. When the game closes, the settings return to normal.",
+    "It is a command-line tool and has no window of its own. In Steam, put gamemoderun %command% in a game's launch options. Outside Steam, start a program with gamemoderun PROGRAM. Lutris and Heroic switch it on from their game settings. Some games call it by themselves. Run gamemoded -t to test that it works.",
+    "• Set the CPU governor while a game runs, and put it back afterwards\n• Raise the game's CPU and disk priority\n• Block the screensaver\n• The 32-bit library for older games is installed with it",
+]
+developer = "Feral Interactive"
+licence = "BSD-3-Clause"
+homepage = "https://github.com/FeralInteractive/gamemode"
+categories = ["Game", "Utility"]
+keywords = ["performance", "cpu governor", "steam", "lutris", "proton", "tuning"]
+icon = "https://avatars.githubusercontent.com/FeralInteractive?s=512"
+
+[[app]]
+app = "coolercontrol"
+package = "coolercontrol"
+name = "CoolerControl"
+summary = "Control fans, pumps and cooling devices"
+description = [
+    "CoolerControl shows the temperatures and fan speeds of your computer and lets you set fan curves for case fans, CPU coolers, liquid coolers and some graphics cards. Profiles can follow any temperature sensor, and several fans can follow one profile.",
+    "A background service, coolercontrold, does the work and starts with the computer, so your fan settings apply without the window open. The window is only for changing them.",
+    "• Fan curves, fixed speeds and mixes of several sensors\n• Pump and fan control for supported liquid coolers\n• Lighting and screen control for supported coolers\n• Alerts when a temperature goes too high\n• Modes you can switch between, such as quiet and full speed",
+    "After installing, turn the service on with: sudo systemctl enable --now coolercontrold",
+]
+developer = "codifryed"
+licence = "GPL-3.0-or-later"
+homepage = "https://docs.coolercontrol.org"
+categories = ["Settings", "HardwareSettings", "Monitor"]
+keywords = ["fan", "cooling", "aio", "liquid", "temperature", "rgb", "hardware"]
+icon = "https://gitlab.com/coolercontrol/coolercontrol/-/raw/main/packaging/metadata/org.coolercontrol.CoolerControl.png"
+screenshots = [
+    "https://gitlab.com/coolercontrol/coolercontrol/raw/main/screenshots/coolercontrol-overview.png",
+    "https://gitlab.com/coolercontrol/coolercontrol/raw/main/screenshots/coolercontrol-speed.png",
+    "https://gitlab.com/coolercontrol/coolercontrol/raw/main/screenshots/coolercontrol-lighting.png",
+]
+
+[[app]]
+app = "input-remapper"
+package = "input-remapper"
+name = "Input Remapper"
+summary = "Change what the keys and buttons of your keyboard, mouse and gamepad do"
+description = [
+    "Input Remapper changes what the buttons of your input devices do. You pick a device, press a key or button, and choose what it should type or do instead. Settings are kept per device in presets, and a preset can be applied when you log in.",
+    "It works for keyboards, mice, gamepads, graphics tablets and other devices, on Wayland and on X11. A background service does the remapping, and the window only edits the presets.",
+    "• Turn any key, button or mouse wheel into another key, a key combination or a macro\n• Map gamepad sticks to the mouse, or the mouse to a gamepad\n• One preset per device, started automatically\n• Macros with waits, repeats and held keys",
+    "After installing, turn the service on with: sudo systemctl enable --now input-remapper",
+]
+developer = "sezanzeb"
+licence = "GPL-3.0-or-later"
+homepage = "https://github.com/sezanzeb/input-remapper"
+categories = ["Settings", "HardwareSettings", "Utility"]
+keywords = ["keyboard", "mouse", "gamepad", "remap", "macro", "buttons", "evdev"]
+icon = "https://raw.githubusercontent.com/sezanzeb/input-remapper/main/data/input-remapper-large.png"
+screenshots = [
+    "https://raw.githubusercontent.com/sezanzeb/input-remapper/main/readme/screenshot.png",
+    "https://raw.githubusercontent.com/sezanzeb/input-remapper/main/readme/screenshot_2.png",
+]
+
+[[app]]
+app = "r2modman"
+package = "r2modman-bin"
+name = "r2modman"
+summary = "Install and manage mods for Thunderstore games"
+description = [
+    "r2modman finds, installs and updates mods for games on the Thunderstore mod site, such as Risk of Rain 2, Lethal Company, Valheim, Content Warning and many others. It keeps each set of mods in its own profile, so you can switch between setups without touching the game's own files.",
+    "• Browse and search Thunderstore from the app\n• Dependencies of a mod are installed with it\n• Profiles to keep modpacks apart, and import or export a profile with a code\n• Start the game modded or vanilla\n• Edit mod config files without leaving the app",
+]
+developer = "ebkr"
+licence = "MIT"
+homepage = "https://github.com/ebkr/r2modmanPlus"
+categories = ["Game", "Utility"]
+keywords = ["mods", "thunderstore", "risk of rain 2", "lethal company", "valheim", "profiles"]
+icon = "https://raw.githubusercontent.com/ebkr/r2modmanPlus/develop/src-electron/icons/linux-512x512.png"
+screenshots = [
+    "https://raw.githubusercontent.com/ebkr/r2modmanPlus/develop/docs/images/gameselection.png",
+    "https://raw.githubusercontent.com/ebkr/r2modmanPlus/develop/docs/images/downloadablemods.png",
+    "https://raw.githubusercontent.com/ebkr/r2modmanPlus/develop/docs/images/installedmodview.png",
+    "https://raw.githubusercontent.com/ebkr/r2modmanPlus/develop/docs/images/profiles.png",
+]
+
+[[app]]
+app = "emulationstation-de"
+package = "emulationstation-de"
+name = "ES-DE"
+summary = "A full-screen front end for your emulated game collection"
+description = [
+    "ES-DE (EmulationStation Desktop Edition) shows all your retro games in one full-screen library, sorted by system, with box art, screenshots, videos and descriptions. You pick a game with a gamepad, keyboard or mouse, and ES-DE starts it in the right emulator.",
+    "ES-DE does not include emulators or games. Install the emulators you want, such as RetroArch, Dolphin or PCSX2, and put your game files in the ROMs folder ES-DE creates on first start. It finds the emulators on its own.",
+    "• Over 150 systems, from arcade and Atari to Nintendo, Sega and Sony\n• Game art, videos and descriptions downloaded from online scrapers\n• Favourites, collections, a screensaver and many themes\n• Works with a gamepad alone",
+    "Building it takes a few minutes. It needs freeimage from the AUR.",
+]
+developer = "ES-DE"
+licence = "MIT"
+homepage = "https://es-de.org"
+categories = ["Game", "Emulator"]
+keywords = ["frontend", "emulation", "retro", "roms", "launcher", "emulationstation"]
+icon = "https://impro.usercontent.one/appid/oneComWsb/domain/es-de.org/media/es-de.org/onewebmedia/ES-DE_logo_small.png"
+screenshots = [
+    "https://impro.usercontent.one/appid/oneComWsb/domain/es-de.org/media/es-de.org/onewebmedia/ES-DE_01.png",
+    "https://impro.usercontent.one/appid/oneComWsb/domain/es-de.org/media/es-de.org/onewebmedia/ES-DE_03.png",
+    "https://impro.usercontent.one/appid/oneComWsb/domain/es-de.org/media/es-de.org/onewebmedia/ES-DE_themes_01.jpg",
+]
+
+[[link]]
+app = "com.heroicgameslauncher.hgl"
+package = "heroic-games-launcher-bin"
+
+[[link]]
+app = "com.usebottles.bottles"
+package = "bottles"
+
+[[link]]
+app = "net.davidotek.pupgui2"
+package = "protonup-qt"
+
+[[link]]
+app = "io.itch.itch"
+package = "itch-setup-bin"
+
+[[link]]
+app = "com.mojang.Minecraft"
+package = "minecraft-launcher"
+
+[[with]]
+app = "com.valvesoftware.Steam"
+packages = ["proton-ge-custom-bin"]
+
+[[list]]
+title = "Play games"
+apps = ["com.valvesoftware.Steam", "com.heroicgameslauncher.hgl", "net.lutris.Lutris", "com.usebottles.bottles", "com.vysp3r.ProtonPlus", "org.prismlauncher.PrismLauncher", "org.libretro.RetroArch", "org.DolphinEmu.dolphin-emu", "com.moonlight_stream.Moonlight", "mangohud"]
+
+[[link]]
+app = "org.firestormviewer.FirestormViewer"
+package = "firestorm-bin"
+
+[[link]]
+app = "com.jagex.RuneScape"
+package = "runescape-launcher"
+
+[[link]]
+app = "org.yamagi.YamagiQ2"
+package = "yamagi-quake2"
+
+[[link]]
+app = "uk.co.powdertoy.tpt"
+package = "powder-toy-bin"
+
+[[link]]
+app = "dev.ftb.ftb-app"
+package = "ftb-app-bin"
+
+[[link]]
+app = "org.nongnu.enigma"
+package = "enigma_sdl"
+
+[[link]]
+app = "com.sevenkfans.sevenkaa"
+package = "7kaa"
+
+[[link]]
+app = "uk.co.parallelrealities.games.edgar"
+package = "legendofedgar"
+
+[[link]]
+app = "info.colobot.Colobot"
+package = "colobot-gold"
+
+[[link]]
+app = "net.veloren.airshipper"
+package = "airshipper"
+
+[[link]]
+app = "org.flarerpg.Flare"
+package = "flare-game"
+
+[[link]]
+app = "org.twinery.Twine"
+package = "twinejs-standalone"
+
+[[link]]
+app = "gg.tesseract.Tesseract"
+package = "tesseract-game"
+
+[[link]]
+app = "com.github.Anuken.Mindustry"
+package = "mindustry-bin"
+
+[[link]]
+app = "dev.eden_emu.eden"
+package = "eden-bin"
+
+[[link]]
+app = "dev.goats.xivlauncher"
+package = "xivlauncher-bin"
+
+[[link]]
+app = "io.github.fabiangreffrath.Doom"
+package = "crispy-doom"
+
+[[link]]
+app = "io.github.ihhub.Fheroes2"
+package = "fheroes2"
+
+[[link]]
+app = "io.github.pr_starfighter.starfighter"
+package = "starfighter"
+
+[[link]]
+app = "io.github.wivrn.wivrn"
+package = "wivrn-server"
+
+[[link]]
+app = "io.gitlab.LibreGames.jumpnbump"
+package = "jumpnbump"
+
+[[link]]
+app = "moe.launcher.an-anime-game-launcher"
+package = "an-anime-game-launcher-bin"
+
+[[link]]
+app = "moe.launcher.the-honkers-railway-launcher"
+package = "the-honkers-railway-launcher-bin"
+
+[[link]]
+app = "net.pcsx2.PCSX2"
+package = "pcsx2"
+
+[[link]]
+app = "net.sourceforge.Chessx"
+package = "chessx"
+
+[[link]]
+app = "net.worldofpadman.WoP"
+package = "worldofpadman"
+
+[[link]]
+app = "org.gna.Warmux"
+package = "warmux"
+
+[[link]]
+app = "org.robocode.Robocode"
+package = "robocode"
+
+# Fixes found by the games sweep. games.toml's existing links are not repeated.
+
+# Wrong package today: `osu` is the Wine installer for osu! stable; the Flathub page is lazer.
+[[link]]
+app = "sh.ppy.osu"
+package = "osu-lazer-bin"
+
+# -git or source build today, a pinned release package of the same version exists.
+[[link]]
+app = "io.github.sharkwouter.Minigalaxy"
+package = "minigalaxy"
+
+[[link]]
+app = "info.cemu.Cemu"
+package = "cemu-bin"
+
+[[link]]
+app = "app.xemu.xemu"
+package = "xemu-bin"
+
+[[link]]
+app = "dev.lizardbyte.app.Sunshine"
+package = "sunshine-bin"
+
+[[link]]
+app = "com.github.mtkennerly.ludusavi"
+package = "ludusavi-bin"
+
+# Behind upstream (2126.0 AppImage repack); the source package is current.
+[[link]]
+app = "org.azahar_emu.Azahar"
+package = "azahar"
+
+# Flathub page with no package yet.
+[[link]]
+app = "org.duckstation.DuckStation"
+package = "duckstation-qt-bin"
+
+[[link]]
+app = "com.steamgriddb.steam-rom-manager"
+package = "steam-rom-manager-bin"
+
+[[link]]
+app = "io.github.streetpea.Chiaki4deck"
+package = "chiaki-ng"
+
+[[link]]
+app = "io.github.sameboy.SameBoy"
+package = "sameboy"
+
+[[link]]
+app = "ca._0ldsk00l.Nestopia"
+package = "nestopia"
+
+# Repo packages whose Flathub page id differs from the Arch page.
+[[link]]
+app = "net.sf.VICE"
+package = "vice"
+
+[[link]]
+app = "dev.ares.ares"
+package = "ares-emu"
+
+[[link]]
+app = "io.github.stella_emu.Stella"
+package = "stella"
+
+# 32-bit games need the multilib layer too.
+[[with]]
+app = "mangohud"
+packages = ["lib32-mangohud"]
+
+[[with]]
+app = "gamemode"
+packages = ["lib32-gamemode"]
+
+[[list]]
+title = "Free games"
+apps = ["net.supertuxkart.SuperTuxKart", "com.play0ad.zeroad", "org.luanti.luanti", "net.veloren.veloren", "org.xonotic.Xonotic", "info.beyondallreason.bar", "org.wesnoth.Wesnoth", "org.openttd.OpenTTD", "com.github.Anuken.Mindustry", "io.github.endless_sky.endless_sky"]
+
+[[link]]
+app = "org.libretro.RetroArch"
+package = "retroarch"
+
+[[link]]
+app = "com.dosbox.DOSBox"
+package = "dosbox"
+
+[[link]]
+app = "io.sourceforge.pysolfc.PySolFC"
+package = "pysolfc"
+
+[[link]]
+app = "net.sourceforge.ExtremeTuxRacer"
+package = "extremetuxracer"
+
+[[link]]
+app = "org.frozen_bubble.frozen-bubble"
+package = "frozen-bubble"
+
+[[link]]
+app = "com.vba_m.visualboyadvance-m"
+package = "vbam-wx"
+
+[[link]]
+app = "io.mrarm.mcpelauncher"
+package = "mcpelauncher-ui"
+
+[[link]]
+app = "org.quadrahq.Quadra"
+package = "quadrahq-bin"
+
+[[link]]
+app = "org.zdoom.UZDoom"
+package = "uzdoom-bin"
+
+[[link]]
+app = "com.fightcade.Fightcade"
+package = "fightcade2-bin"
+
+[[link]]
+app = "org.vinegarhq.Sober"
+package = "sober-bin"
+
+[[link]]
+app = "com.modrinth.ModrinthApp"
+package = "modrinth-app-bin"
+
+[[link]]
+app = "app.xmcl.voxelum"
+package = "xmclauncher-bin"
+
+[[link]]
+app = "net.labymod.LabyMod"
+package = "labymodlauncher-bin"
+
+[[link]]
+app = "com.supermodel3.Supermodel"
+package = "supermodel"

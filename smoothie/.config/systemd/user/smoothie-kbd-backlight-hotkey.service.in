@@ -1,0 +1,18 @@
+[Unit]
+Description=Keyboard backlight hotkey fix (one step per press)
+After=graphical-session-pre.target
+PartOf=graphical-session.target
+ConditionPathExists=/sys/class/leds/samsung-galaxybook::kbd_backlight
+
+[Service]
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+Slice=app-smoothie\x2dlaptop.slice
+Type=simple
+Restart=always
+RestartSec=2
+ExecStart=@SMOOTHIE_PREFIX@/lib/smoothie/bin/smoothie-kbd-backlight-hotkey
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# learn: Everyday: Turn every camera off, or back on, as the camera key does
+#   smoothie-toggle-camera         off when on, on when off
+#   smoothie-toggle-camera off     every camera off: apps reading one get black, mid-call included
+#   smoothie-toggle-camera on      the cameras back on
+#
+# The camera key runs it (XF86WebCam and the camera-access keys in bindings/media.lua; Fn+F11
+# on the Galaxy Book through smoothie-fn-keys). The switch is the system camera service's
+# (src/smoothie-camera, /run/smoothie-camera/control), kept across reboots until turned back on.
+# The service answers `ok<TAB>0|1` (1: off after the change) or `err<TAB>why`; without an
+# answer there is nothing here to switch, so it says so instead of claiming "off".
+
+asked=${1:-toggle}
+case $asked in
+  on | off | toggle) ;;
+  *)
+    echo "usage: smoothie-toggle-camera [on|off|toggle]" >&2
+    exit 2
+    ;;
+esac
+
+answer=$(python3 -I - "$asked" <<'PYTHON'
+import socket
+import sys
+
+CONTROL = "/run/smoothie-camera/control"
+ANSWER_WITHIN = 2
+LONGEST_LINE = 4096
+
+try:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as control:
+        control.settimeout(ANSWER_WITHIN)
+        control.connect(CONTROL)
+        control.sendall(sys.argv[1].encode() + b"\n")
+        with control.makefile("rb") as lines:
+            reply = lines.readline(LONGEST_LINE)
+except OSError:
+    sys.exit(1)
+fields = reply.decode("utf-8", "replace").rstrip("\n").split("\t")
+if fields[0] == "ok" and fields[1:] in (["0"], ["1"]):
+    print("off" if fields[1] == "1" else "on")
+elif fields[0] == "err":
+    words = " ".join(fields[1:])
+    words = "".join(letter if letter.isprintable() else " " for letter in words).strip()
+    if not words:
+        sys.exit(1)
+    print("err:" + words[:1].upper() + words[1:])
+else:
+    sys.exit(1)
+PYTHON
+)
+
+case $answer in
+  on | off)
+    smoothie-osd switch camera-photo-symbolic "$answer" "Camera $answer"
+    ;;
+  err:*)
+    smoothie-osd show camera-photo-symbolic "${answer#err:}"
+    exit 1
+    ;;
+  *)
+    case $asked in
+      toggle) failed="The camera can't be switched on or off here" ;;
+      *) failed="The camera can't be switched $asked here" ;;
+    esac
+    smoothie-osd show camera-photo-symbolic "$failed"
+    exit 1
+    ;;
+esac

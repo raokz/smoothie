@@ -1,0 +1,25 @@
+[package]
+name = "smoothie-core-explorer"
+description = "smoothie-core's explorer module"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+smoothie-core-kit.workspace = true
+smoothie-core-files.workspace = true
+smoothie-core-settings.workspace = true
+smoothie-core-theme-settings.workspace = true
+futures-util.workspace = true
+log.workspace = true
+smoothie-core-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+zbus.workspace = true
+
+[dev-dependencies]
+smoothie-core-testkit.workspace = true
+
+[lints]
+workspace = true

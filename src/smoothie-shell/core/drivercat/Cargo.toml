@@ -1,0 +1,16 @@
+[package]
+name = "smoothie-driver-catalog"
+description = "The driver catalog: which packages make which hardware work, its file format and its checks"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+log.workspace = true
+smoothie-hardware-ids.workspace = true
+smoothie-prefix.workspace = true
+thiserror.workspace = true
+toml_edit.workspace = true
+
+[lints]
+workspace = true

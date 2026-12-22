@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+# Keyboard backlight hotkey fix for the Samsung Galaxy Book.
+#
+# The samsung_galaxybook driver swallows the backlight hotkey and steps the
+# brightness itself, but every press steps it twice (2->3->0, 0->1->2), so it
+# only ever flips between two levels. Nothing reaches userspace as a key event,
+# so instead watch the driver's brightness_hw_changed notifications and, once a
+# press settles, set the level to exactly one step past where it was.
+
+import errno
+import select
+import subprocess
+import time
+
+DEVICE = "samsung-galaxybook::kbd_backlight"
+LED = f"/sys/class/leds/{DEVICE}"
+HW_CHANGED = f"{LED}/brightness_hw_changed"
+SETTLE = 150    # ms of quiet that ends a single press
+REFRESH = 2000  # ms between idle re-reads, to follow brightnessctl/hypridle changes
+
+
+def read_level():
+    with open(f"{LED}/brightness") as f:
+        return int(f.read())
+
+
+def reopen():
+    # The driver can be reloaded (hibernate fixes, testing), which leaves the
+    # old file pointing at a removed node that polls ready forever.
+    global hw
+    poller.unregister(hw)
+    hw.close()
+    while True:
+        try:
+            hw = open(HW_CHANGED)
+            break
+        except OSError:
+            time.sleep(1)
+    poller.register(hw, select.POLLPRI | select.POLLERR)
+    drain()
+
+
+def drain():
+    # sysfs only re-arms POLLPRI after the attribute is read (a fresh open
+    # always polls ready once). The read raises ENODATA until the hotkey has
+    # been used once since boot; any other error means the device went away.
+    try:
+        hw.seek(0)
+        hw.read()
+        return True
+    except OSError as e:
+        if e.errno == errno.ENODATA:
+            return True
+        reopen()
+        return False
+
+
+def show_osd(level, max_level):
+    subprocess.run(["smoothie-osd", "level", "keyboard-brightness-symbolic", str(level), str(max_level)],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+with open(f"{LED}/max_brightness") as f:
+    max_level = int(f.read())
+
+poller = select.poll()
+hw = open(HW_CHANGED)
+poller.register(hw, select.POLLPRI | select.POLLERR)
+drain()
+
+level = read_level()
+while True:
+    if not poller.poll(REFRESH):
+        level = read_level()
+        continue
+    if not drain():
+        level = read_level()
+        continue
+    while poller.poll(SETTLE):
+        drain()
+
+    level = (level + 1) % (max_level + 1)
+    subprocess.run(["brightnessctl", "-q", "-d", DEVICE, "set", str(level)])
+    show_osd(level, max_level)

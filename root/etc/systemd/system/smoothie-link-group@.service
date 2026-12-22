@@ -1,0 +1,21 @@
+[Unit]
+Description=smoothie-link: the direct Wi-Fi group %i's paired phones and tablets join
+Documentation=file:///usr/lib/smoothie/root/hotspot
+After=network.target iwd.service nftables.service
+# one access point slot on the card: the hotspot and the group never run together, and a
+# hotspot starting waits until the group has cleaned up ap0
+Conflicts=smoothie-hotspot@%i.service
+Before=smoothie-hotspot@%i.service
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/smoothie/root/hotspot link %i
+ExecStopPost=/usr/lib/smoothie/root/hotspot clean link %i
+# 3: turned away (no Wi-Fi adapter, ap0 in use), the reason left in its state.json
+SuccessExitStatus=3
+KillMode=mixed
+TimeoutStopSec=10
+ProtectSystem=strict
+ReadWritePaths=/run
+ProtectHome=read-only
+PrivateTmp=yes

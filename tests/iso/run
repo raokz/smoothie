@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# The checks that tie an ISO to one release (src/smoothie-iso/lib.sh), on a throwaway git repository
+# and a made-up package list. No root, no build.
+set -euo pipefail
+repo=$(dirname "$(dirname "$(dirname "$(realpath "$0")")")")
+tmp=$(mktemp -d)
+export SMOOTHIE_ISO_WORK=$tmp/work GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@localhost GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@localhost
+git init -q -b main "$tmp/source"
+git -C "$tmp/source" commit -q --allow-empty -m one
+from_bundle() {
+  rm -rf "$SMOOTHIE_ISO_WORK"
+  mkdir -p "$SMOOTHIE_ISO_WORK"
+  git -C "$tmp/source" bundle create -q "$tmp/x.bundle" main "$@"
+  git clone -q -b main "$tmp/x.bundle" "$SMOOTHIE_ISO_WORK/src"
+}
+from_bundle
+. "$repo/src/smoothie-iso/lib.sh"
+on_exit 'rm -rf "$tmp"'
+failed=0
+check() {
+  if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got '$2', not '$3'"; failed=1; fi
+}
+
+check "a commit with no tag is no release" "$(tagged_release "$src" || echo none)" none
+git -C "$tmp/source" tag v1.0-beta
+from_bundle v1.0-beta
+check "a name's tag is no release" "$(tagged_release "$src" || echo none)" none
+git -C "$tmp/source" tag -a -m release v2026.12.16.1
+from_bundle v1.0-beta v2026.12.16.1
+check "the release comes through the bundle" "$(tagged_release "$src" || echo none)" 2026.12.16.1
+git -C "$tmp/source" tag v2026.12.17
+from_bundle v2026.12.16.1 v2026.12.17
+check "two releases on one commit are refused" "$(tagged_release "$src" || echo none)" none
+git -C "$tmp/source" commit -q --allow-empty -m two
+from_bundle v2026.12.16.1
+check "an earlier commit's tag doesn't count" "$(tagged_release "$src" || echo none)" none
+
+listed='linux-zen 7.3.6-1
+smoothie 2026.12.16-1
+smoothie-keyring 20261207-1
+smoothie-mirrorlist 20261207-1
+smoothie-shell 2026.12.16-2
+smoothie-snapshot 20261207-1
+marsyas 0.5-1'
+check "the release's packages pass, rebuilds too" "$(other_releases 2026.12.16 <<<"$listed")" ""
+check "another release's packages are named" \
+  "$(other_releases 2026.12.16 <<<"$listed"$'\nsmoothie-link 2026.12.16.1-1')" "smoothie-link 2026.12.16.1-1"
+
+mkdir -p "$root/etc/pacman.d"
+echo 'Server = https://archive.archlinux.org/repos/2026/12/07/$repo/os/$arch' >"$root/etc/pacman.d/smoothie-snapshot"
+echo 2026.12.16 >"$work/release"
+commit=$(git -C "$src" rev-parse HEAD)
+pacman() { echo "$listed"; }
+check "the record names the build" "$(build_record | sed -E 's/^build [0-9a-f]{64}$/build HASH/' | head -6)" \
+  "smoothie-build 1
+release 2026.12.16
+commit $commit
+build HASH
+arch 2026/12/07
+package linux-zen 7.3.6-1"
+exit "$failed"

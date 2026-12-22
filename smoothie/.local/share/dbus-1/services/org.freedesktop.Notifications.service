@@ -1,0 +1,8 @@
+# Notifications are smoothie-shell's: smoothie-core holds the name (src/smoothie-shell/core, module
+# notify).
+# This user-level file wins over swaync's system one, so a notification sent while nobody
+# holds it (at login, mid-restart) starts smoothie-core.service instead of another daemon.
+[D-BUS Service]
+Name=org.freedesktop.Notifications
+Exec=/usr/bin/systemctl --user start smoothie-core.service
+SystemdService=smoothie-core.service

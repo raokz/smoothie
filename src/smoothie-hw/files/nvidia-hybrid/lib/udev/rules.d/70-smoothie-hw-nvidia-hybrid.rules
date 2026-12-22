@@ -1,0 +1,26 @@
+# Runtime power management for the NVIDIA chip while NVIDIA's driver drives it, so the chip
+# powers off when no program uses it (NVIDIA's README, "PCI-Express Runtime D3 (RTD3) Power
+# Management"). nouveau switches it on by itself on these laptops. Off again once a driver lets go.
+ACTION=="bind", SUBSYSTEM=="pci", DRIVER=="nvidia", ATTR{vendor}=="0x10de", ATTR{class}=="0x03*", \
+  TEST=="power/control", ATTR{power/control}="auto"
+ACTION=="unbind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x03*", \
+  TEST=="power/control", ATTR{power/control}="on"
+# The chip's other functions (its HDMI audio, USB controller and USB-C controller) would keep it
+# awake while they stay on: their drivers all let them sleep.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x040300", \
+  TEST=="power/control", ATTR{power/control}="auto"
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x0c0330", \
+  TEST=="power/control", ATTR{power/control}="auto"
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x0c8000", \
+  TEST=="power/control", ATTR{power/control}="auto"
+
+# Names for the two cards that stay the same from boot to boot, read by the session's
+# environment (share/uwsm/env-hyprland.d/60-smoothie-hw-nvidia-hybrid). Every parent key of a rule
+# fits one parent, so a USB display behind an Intel or AMD USB controller is no match.
+# No by-path name: its colon would split AQ_DRM_DEVICES, a list joined by colons.
+SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", SUBSYSTEMS=="pci", \
+  ATTRS{vendor}=="0x8086", ATTRS{class}=="0x03*", SYMLINK+="dri/smoothie-igpu"
+SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", SUBSYSTEMS=="pci", \
+  ATTRS{vendor}=="0x1002", ATTRS{class}=="0x03*", SYMLINK+="dri/smoothie-igpu"
+SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", SUBSYSTEMS=="pci", \
+  ATTRS{vendor}=="0x10de", ATTRS{class}=="0x03*", SYMLINK+="dri/smoothie-dgpu"

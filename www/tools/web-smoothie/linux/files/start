@@ -1,0 +1,20 @@
+#!/bin/sh
+hostname smoothie; mkdir -p /run/dbus /run/smoothie /var/run/bluetooth && chown user:user /run/smoothie && chmod 700 /run/smoothie
+R=/run/smoothie-sys; mkdir -p $R/sys/class/power_supply
+for x in /*; do [ "$x" = /sys ] || ln -s "$x" "$R$x"; done
+for x in /sys/*; do [ "$x" = /sys/class ] || ln -s "$x" "$R$x"; done
+for x in /sys/class/*; do [ "$x" = /sys/class/power_supply ] || ln -s "$x" "$R$x"; done
+chmod 755 $R $R/sys $R/sys/class $R/sys/class/power_supply
+dbus-daemon --system --fork
+/usr/lib/smoothie-web/wifi
+/usr/lib/bluetooth/bluetoothd -n >/var/log/bluetoothd.log 2>&1 &
+su user -s /bin/sh -c '
+. /etc/profile.d/smoothie.sh
+eval $(dbus-daemon --session --fork --address=unix:path=/run/smoothie/bus --print-address=1 | sed "s/^/export DBUS_SESSION_BUS_ADDRESS=/")
+H=$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE; mkdir -p $H
+setsid socat UNIX-LISTEN:$H/.socket.sock,fork,mode=600 VSOCK-CONNECT:2:5101 >/dev/null 2>&1 </dev/null &
+setsid socat UNIX-LISTEN:$H/.socket2.sock,fork,mode=600 VSOCK-CONNECT:2:5102 >/dev/null 2>&1 </dev/null &
+setsid pipewire >/run/smoothie/pipewire.log 2>&1 </dev/null &
+setsid wireplumber >/run/smoothie/wireplumber.log 2>&1 </dev/null &
+[ -e $HOME/.config/smoothie/theme/colors.css ] || smoothie-theme render >/run/smoothie/theme.log 2>&1
+SMOOTHIE_SYSROOT=/run/smoothie-sys RUST_LOG=info setsid /opt/smoothie/bin/smoothie-core --profile dev --allow about,activity,apps,arrangement,audio,bar,bluetooth,calendar,camera,capture,claude,clicks,clipboard,core,corners,dictate,display,dock,drivers,drives,emoji,explorer,fileops,files,fingerprint,firewall,focus,fonts,gamemode,github,handlers,history,hypr,idle,inbox,keyring,launcher,lens,link,lock,media,notify,osd,pinentry,pointer,polkit,portal,power,props,record,region,secureboot,session,settings,setup,sounds,spawn,startup,store,terminal,theme,trash,tripwire,undone,users,viewer,vpn,wallpaper,welcome,wifi,windows >/run/smoothie/core.log 2>&1 </dev/null &'
