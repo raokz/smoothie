@@ -219,6 +219,9 @@ jobs:
             "$repo/packaging/build" "$COMMIT" "$VERSION"
 
           # First time: the builder's [smoothie] is that local repo (packaging/README.md).
+          # Its keyring package is signed with the key it brings, so pacman is given that key first.
+          pacman-key --add "$repo/packaging/smoothie-keyring/smoothie.gpg"
+          pacman-key --lsign-key "$SMOOTHIE_KEY"
           pacman -U --noconfirm "$build"/repo/smoothie-keyring-*.pkg.tar.zst \
             "$build"/repo/smoothie-mirrorlist-*.pkg.tar.zst
           printf 'Server = file://%s/repo\n' "$build" > /etc/pacman.d/smoothie-mirrorlist
