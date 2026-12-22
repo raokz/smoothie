@@ -1,0 +1,33 @@
+# Maintainer: raokz
+# The Store's catalog and its pictures as they were on the build's day: what the Store shows until it can
+# fetch a newer one, and all of it while nothing publishes one. `packaging/build` runs it after `smoothie`;
+# built again alone, it brings every machine a newer catalog with its next update.
+# shellcheck disable=SC2034,SC2154,SC2164
+
+: "${SMOOTHIE_SRC:?run packaging/build}"
+pkgname=smoothie-store-data
+pkgver=${SMOOTHIE_VERSION:?run packaging/build}
+pkgrel=1
+pkgdesc="The Smoothie Store's catalog and pictures"
+arch=(any)
+url="https://github.com/raokz/smoothie"
+license=(GPL-3.0-only)
+options=(!strip !debug)
+
+build() {
+  local core=$SMOOTHIE_SRC/src/smoothie-shell/core cache=$XDG_CACHE_HOME/smoothie/store-data
+  # [smoothie]'s own list, which its extensions are linked with: from the packages just built
+  repo-add --quiet --prevent-downgrade "$srcdir/smoothie.db.tar.zst" "$PKGDEST"/smoothie*.pkg.tar.zst
+  CARGO_TARGET_DIR=$cache/target cargo build --release --locked --manifest-path "$core/Cargo.toml" -p smoothie-store-build
+  rm -rf "$srcdir/out"
+  SMOOTHIE_STORE_REPO_DB=$srcdir/smoothie.db.tar.zst "$cache/target/release/smoothie-store-build" \
+    "$SMOOTHIE_SRC/smoothie/.local/share/smoothie/store/curated" "$srcdir/out" "$cache"
+  cat "$srcdir/out/broken.txt"
+}
+
+package() {
+  local to=$pkgdir/usr/share/smoothie/store-data
+  install -d "$to"
+  gunzip -c "$srcdir/out/catalog-v1.mcat.gz" >"$to/catalog-v1.mcat"
+  cp -r "$srcdir/out/icons" "$srcdir/out/shots" "$to/"
+}

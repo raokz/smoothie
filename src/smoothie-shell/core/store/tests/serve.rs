@@ -247,19 +247,21 @@ impl Store {
 
     fn started_with(test: &str, packages: impl FnOnce(&Path)) -> Store {
         let cache = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(test);
-        fs::create_dir_all(cache.join("smoothie/store")).unwrap();
-        fs::write(
-            cache.join("smoothie/store/catalog-v1.mcat"),
-            catalog_bytes(),
-        )
-        .unwrap();
+        let folder = cache.join("smoothie/store");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("catalog-v1.mcat"), catalog_bytes()).unwrap();
+        Store::in_folder(&cache, packages)
+    }
+
+    fn in_folder(cache: &Path, packages: impl FnOnce(&Path)) -> Store {
         let pacman = cache.join("pacman");
         fs::create_dir_all(pacman.join("local")).unwrap();
         packages(&pacman);
         let mut child = Command::new(env!("CARGO_BIN_EXE_smoothie-store"))
             .arg("serve")
-            .env("XDG_CACHE_HOME", &cache)
-            .env("XDG_STATE_HOME", &cache)
+            .env("SMOOTHIE_PREFIX", cache.join("prefix"))
+            .env("XDG_CACHE_HOME", cache)
+            .env("XDG_STATE_HOME", cache)
             .env("SMOOTHIE_STORE_PACMAN_DB", &pacman)
             .env("SMOOTHIE_STORE_HELD", cache.join("held"))
             .stdin(Stdio::piped())
@@ -316,6 +318,19 @@ fn ids(rows: &Value, key: &str) -> Vec<String> {
         .iter()
         .map(|row| row[key].as_str().unwrap().to_string())
         .collect()
+}
+
+#[test]
+fn the_shipped_catalog_fills_the_store_until_one_is_fetched() {
+    let cache = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("shipped-catalog");
+    let shipped = cache.join("prefix/share/smoothie/store-data");
+    fs::create_dir_all(&shipped).unwrap();
+    fs::write(shipped.join("catalog-v1.mcat"), catalog_bytes()).unwrap();
+    let mut store = Store::in_folder(&cache, |_| {});
+    store.call(1, "follow", &json!({}));
+    let state = store.pushed("store", |_| true);
+    assert_eq!(state["catalog"]["ready"], true);
+    store.finished();
 }
 
 #[test]

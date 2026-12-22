@@ -43,7 +43,8 @@ fn a_package_from_smoothie_repo_says_smoothie_and_is_listed_as_an_extension() {
         packages: PackageDbs::of_descs(&[], &[("smoothie-ext-weather-1.0-1", WEATHER_DESC)]),
         ..Live::default()
     };
-    let icons = CachedIcons::scanned(&env::temp_dir().join("smoothie-store-pages-no-icons"));
+    let no_icons = env::temp_dir().join("smoothie-store-pages-no-icons");
+    let icons = CachedIcons::scanned(&no_icons, &no_icons);
     let pages = Pages {
         catalog: &catalog,
         live: &live,
@@ -75,7 +76,8 @@ fn a_repo_package_says_when_it_was_built_and_one_without_a_date_says_nothing() {
         ),
         ..Live::default()
     };
-    let icons = CachedIcons::scanned(&env::temp_dir().join("smoothie-store-pages-no-icons"));
+    let no_icons = env::temp_dir().join("smoothie-store-pages-no-icons");
+    let icons = CachedIcons::scanned(&no_icons, &no_icons);
     let pages = Pages {
         catalog: &catalog,
         live: &live,
@@ -101,7 +103,8 @@ fn a_repo_package_says_when_it_was_built_and_one_without_a_date_says_nothing() {
 fn waiting_firmware_is_in_the_installed_summary_but_not_in_update_all() {
     let catalog = empty_catalog();
     let live = Live::default();
-    let icons = CachedIcons::scanned(&env::temp_dir().join("smoothie-store-pages-no-icons"));
+    let no_icons = env::temp_dir().join("smoothie-store-pages-no-icons");
+    let icons = CachedIcons::scanned(&no_icons, &no_icons);
     let pages = Pages {
         catalog: &catalog,
         live: &live,

@@ -1,7 +1,8 @@
 # smoothie-store-build
 
-Builds the Store's catalog (`smoothie-store-catalog`) once a day, run only by the GitHub job: never
-installed, not in the Makefile's `-p` list. Words: `../../GLOSSARY.md` (Store).
+Builds the Store's catalog (`smoothie-store-catalog`), run by the daily GitHub job and by the
+`smoothie-store-data` package (`packaging/smoothie-store-data`): never installed, not in the
+Makefile's `-p` list. Words: `../../GLOSSARY.md` (Store).
 
 ## Inputs (all public, fetched fresh each run)
 
@@ -20,6 +21,8 @@ installed, not in the Makefile's `-p` list. Words: `../../GLOSSARY.md` (Store).
   package only Smoothie ships (an extension, `smoothie-ext-ID`) links as a repo package. It is zstd, not
   gzip, so every repo list is read with `smoothie-pacman`'s reader. It comes first: where a name is
   in both, the machine's pacman takes `[smoothie]`'s, as it sits above core.
+  `SMOOTHIE_STORE_REPO_DB` names a list on disk instead: the package's build has one before any is
+  published.
 - AUR: `aur.archlinux.org/packages-meta-ext-v1.json.gz` (~15 MB), the one AUR dump that
   carries Provides. `OutOfDate` is a timestamp or null; missing Provides means none.
 - The curated files: every `.toml` in the folder given as the first argument

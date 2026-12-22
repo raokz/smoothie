@@ -56,6 +56,7 @@ package_smoothie() {
   for p in system desktop shell hypr-plugins tools inbox link dictate camera qt-theme undo plymouth wallpapers sounds; do
     depends+=("smoothie-$p=$pkgver-$pkgrel")
   done
+  depends+=(smoothie-store-data)
   optdepends+=("smoothie-ext-claude: the Claude extension")
 }
 

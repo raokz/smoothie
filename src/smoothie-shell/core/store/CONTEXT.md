@@ -72,6 +72,10 @@ core.
   the Arch package lists and the AUR. It says what an app *is*: names, text, pictures,
   categories, popularity. It is never the source for what is installed or which version is
   current: it lags the mirrors by up to a day.
+- `smoothie-store-data` ships one in `$SMOOTHIE_PREFIX/share/smoothie/store-data`, with its icons
+  and the screenshots Smoothie hosts, so the Store is full before any download and while none is
+  published. The newer of the two by build time is shown; a picture comes from the cache, then
+  from the shipped ones, and only one in neither is fetched.
 - Live data (`Live`) is read from this machine: pacman's local and sync databases, the
   part-of-smoothie list and the running kernel's package. Every row's `state`, `version` and `to`,
   the app page's `installed`, `removable` and `part_of_smoothie`, the Installed page and the repo

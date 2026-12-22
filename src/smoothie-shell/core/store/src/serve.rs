@@ -211,10 +211,14 @@ impl Server {
         Server {
             out: io::stdout(),
             events,
-            icons: CachedIcons::scanned(&image_folder),
-            images: Images::new(image_folder, move |fetched| {
-                landed.send(Event::Fetched(fetched)).ok();
-            }),
+            icons: CachedIcons::scanned(&image_folder, file.shipped_folder()),
+            images: Images::new(
+                image_folder,
+                file.shipped_folder().to_path_buf(),
+                move |fetched| {
+                    landed.send(Event::Fetched(fetched)).ok();
+                },
+            ),
             file: Arc::new(file),
             catalog,
             refresh: Refresh::Idle,

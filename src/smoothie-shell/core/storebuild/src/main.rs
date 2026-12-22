@@ -46,6 +46,7 @@ const AUR_PACKAGES: &str = "https://aur.archlinux.org/packages-meta-ext-v1.json.
 const REPO_MIRROR: &str = "https://geo.mirror.pkgbuild.com";
 const SMOOTHIE_REPO_DB: &str =
     "https://github.com/raokz/smoothie/releases/download/paquetes/smoothie.db";
+const LOCAL_REPO_DB: &str = "SMOOTHIE_STORE_REPO_DB";
 const ARCH_APPSTREAM_SOURCES: &str =
     "https://sources.archlinux.org/other/packages/archlinux-appstream-data";
 const ARCH_APPSTREAM_PACKAGE: &str = "archlinux-appstream-data";
@@ -70,8 +71,7 @@ pub(crate) struct Inputs {
 impl Inputs {
     fn fetched(curated_path: &Path) -> anyhow::Result<Inputs> {
         let curated = curated_folder::read(curated_path)?;
-        let mut repo = packages::repo_packages(&fetched(SMOOTHIE_REPO_DB)?)
-            .with_context(|| format!("reading {SMOOTHIE_REPO_DB}"))?;
+        let mut repo = smoothie_packages()?;
         for repository in Repo::ALL {
             let url = format!("{REPO_MIRROR}/{0}/os/x86_64/{0}.db", repository.name());
             let packages = packages::repo_packages(&fetched(&url)?)
@@ -103,6 +103,15 @@ impl Inputs {
             written,
         })
     }
+}
+
+fn smoothie_packages() -> anyhow::Result<Vec<RepoPackage>> {
+    let Some(path) = env::var_os(LOCAL_REPO_DB).map(PathBuf::from) else {
+        return packages::repo_packages(&fetched(SMOOTHIE_REPO_DB)?)
+            .with_context(|| format!("reading {SMOOTHIE_REPO_DB}"));
+    };
+    let list = fs::read(&path).with_context(|| format!("opening {}", path.display()))?;
+    packages::repo_packages(&list).with_context(|| format!("reading {}", path.display()))
 }
 
 fn fetched(url: &str) -> anyhow::Result<Vec<u8>> {

@@ -17,6 +17,7 @@ use smoothie_store_catalog::verify;
 use thiserror::Error;
 
 const CACHE_FOLDER: &str = "smoothie/store";
+const SHIPPED_FOLDER: &str = "store-data";
 const CATALOG_NAME: &str = "catalog-v1.mcat";
 const IMAGE_FOLDER: &str = "images";
 const STALE_AFTER: Duration = Duration::from_hours(24);
@@ -47,6 +48,7 @@ impl RefreshError {
 
 pub(crate) struct CatalogFile {
     folder: PathBuf,
+    shipped: PathBuf,
 }
 
 impl CatalogFile {
@@ -60,6 +62,7 @@ impl CatalogFile {
             });
         CatalogFile {
             folder: cache.join(CACHE_FOLDER),
+            shipped: smoothie_prefix::share().join(SHIPPED_FOLDER),
         }
     }
 
@@ -68,7 +71,14 @@ impl CatalogFile {
     }
 
     pub(crate) fn opened(&self) -> Result<Catalog, CatalogError> {
-        Catalog::open(&self.path())
+        let fetched = Catalog::open(&self.path());
+        let Ok(shipped) = Catalog::open(&self.shipped.join(CATALOG_NAME)) else {
+            return fetched;
+        };
+        Ok(fetched
+            .ok()
+            .filter(|fetched| fetched.built() >= shipped.built())
+            .unwrap_or(shipped))
     }
 
     #[must_use]
@@ -104,6 +114,11 @@ impl CatalogFile {
     #[must_use]
     pub(crate) fn image_folder(&self) -> PathBuf {
         self.folder.join(IMAGE_FOLDER)
+    }
+
+    #[must_use]
+    pub(crate) fn shipped_folder(&self) -> &Path {
+        &self.shipped
     }
 }
 

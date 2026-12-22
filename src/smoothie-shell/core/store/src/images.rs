@@ -42,6 +42,7 @@ pub(crate) struct ShotAnswer {
 
 pub(crate) struct Images {
     root: PathBuf,
+    shipped: PathBuf,
     queue: ImageQueue,
     landed: Arc<dyn Fn(Fetched) + Send + Sync>,
     stale_topics: BTreeSet<String>,
@@ -49,9 +50,14 @@ pub(crate) struct Images {
 }
 
 impl Images {
-    pub(crate) fn new(root: PathBuf, landed: impl Fn(Fetched) + Send + Sync + 'static) -> Images {
+    pub(crate) fn new(
+        root: PathBuf,
+        shipped: PathBuf,
+        landed: impl Fn(Fetched) + Send + Sync + 'static,
+    ) -> Images {
         Images {
             root,
+            shipped,
             queue: ImageQueue::default(),
             landed: Arc::new(landed),
             stale_topics: BTreeSet::new(),
@@ -72,8 +78,15 @@ impl Images {
 
     #[must_use]
     pub(crate) fn cached_shot(&self, url: &str) -> Option<PathBuf> {
-        let path = self.path(&Image::Shot(url.to_string()));
-        path.exists().then_some(path)
+        let fetched = self.path(&Image::Shot(url.to_string()));
+        let shipped = url
+            .rsplit('/')
+            .next()
+            .map(|name| self.shipped.join(SHOT_FOLDER).join(name));
+        [Some(fetched), shipped]
+            .into_iter()
+            .flatten()
+            .find(|path| path.is_file())
     }
 
     pub(crate) fn want_shot(&mut self, url: &str, waiter: Waiter) {
@@ -244,7 +257,11 @@ mod tests {
 
     #[test]
     fn shots_land_under_shots_beside_icons() {
-        let images = Images::new(PathBuf::from("/cache/smoothie/store/images"), drop);
+        let images = Images::new(
+            PathBuf::from("/cache/smoothie/store/images"),
+            PathBuf::from("/usr/share/smoothie/store-data"),
+            drop,
+        );
         let url = "https://example.org/shot.jpg";
         assert_eq!(
             images.path(&Image::Shot(url.to_string())),
@@ -253,5 +270,18 @@ mod tests {
                 shot_file_name(url)
             ))
         );
+    }
+
+    #[test]
+    fn a_shipped_shot_needs_no_fetch() {
+        let folder = std::env::temp_dir().join("smoothie-store-shipped-shots");
+        fs::create_dir_all(folder.join(SHOT_FOLDER)).expect("a temporary folder can be made");
+        fs::write(folder.join(SHOT_FOLDER).join("a1.jpg"), "jpg").expect("and written to");
+        let images = Images::new(PathBuf::from("/nonexistent"), folder.clone(), drop);
+        assert_eq!(
+            images.cached_shot("https://example.org/shots/a1.jpg"),
+            Some(folder.join(SHOT_FOLDER).join("a1.jpg"))
+        );
+        assert_eq!(images.cached_shot("https://example.org/shots/b2.jpg"), None);
     }
 }

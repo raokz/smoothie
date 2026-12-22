@@ -8,6 +8,7 @@ how a release is named: `docs/RELEASES.md`.
 | `arch-day` | The day of the Arch Archive everything is built against, and machines take Arch from |
 | `smoothie/` | The recipe of every package made from this repository, hardware fixes included |
 | `smoothie-keyring/`, `smoothie-mirrorlist/`, `smoothie-snapshot/` | The signing key, `[smoothie]`'s address and Arch's day, as packages |
+| `smoothie-store-data/` | The Store's catalog and pictures of the build's day |
 | `otf-geist/`, `aur/` | What Smoothie needs that Arch doesn't have |
 | `build` | Builds and signs them, into a pacman repository |
 | `iso` | Builds the ISO from that repository |
