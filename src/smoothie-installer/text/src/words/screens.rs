@@ -446,6 +446,11 @@ pub(crate) mod review {
     }
 
     #[must_use]
+    pub(crate) fn chosen(size: &str) -> String {
+        format!("The place you chose, {size}")
+    }
+
+    #[must_use]
     pub(crate) fn free(size: &str) -> String {
         format!("Free space, {size}")
     }

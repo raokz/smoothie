@@ -64,7 +64,7 @@ package_smoothie-system() {
   depends=(smoothie-keyring smoothie-mirrorlist smoothie-snapshot python ufw nftables iwd fwupd polkit sudo systemd
     systemd-resolvconf util-linux shadow gnome-keyring mkinitcpio iproute2)
   provides=("smoothie-urgent=0")
-  install=$SMOOTHIE_SRC/pkg/smoothie-system.install
+  install=smoothie-system.install
   make -C "$SMOOTHIE_SRC" install-system DESTDIR="$pkgdir"
   mapfile -t backup <"$pkgdir/usr/share/smoothie/system/backup"
 }
@@ -72,7 +72,7 @@ package_smoothie-system() {
 package_smoothie-desktop() {
   pkgdesc="Smoothie's desktop: settings, scripts, units, themes"
   depends=(smoothie-system hyprland uwsm python jq xdg-utils xdg-user-dirs stow zsh)
-  install=$SMOOTHIE_SRC/pkg/smoothie-desktop.install
+  install=smoothie-desktop.install
   make -C "$SMOOTHIE_SRC" install-desktop DESTDIR="$pkgdir"
   cd "$pkgdir"
   mapfile -t backup < <(find etc -type f)
@@ -143,7 +143,7 @@ package_smoothie-plymouth() {
   pkgdesc="Smoothie's start-up screen"
   arch=(any)
   depends=(plymouth smoothie-system)
-  install=$SMOOTHIE_SRC/pkg/smoothie-plymouth.install
+  install=smoothie-plymouth.install
   make -C "$_src/smoothie-plymouth" install DESTDIR="$pkgdir"
 }
 

@@ -217,7 +217,7 @@ InstallStep {
             SliderRow {
                 visible: page.option?.kind === "shrink" && !page.needsCheck && page.smoothieMost > page.smoothieLeast
                 title: InstallerWords.disk.size
-                value: page.option?.kind === "shrink" ? InstallerWords.disk.sizeOf(Format.bytes(page.flow.smoothieBytes), page.option.name,
+                value: page.option?.kind === "shrink" ? InstallerWords.disk.sizeOf(Format.bytes(page.flow.smoothieBytes),
                                                                                Format.bytes(page.option.part.size_bytes - page.flow.smoothieBytes)) : ""
                 focusable: true
                 position: page.flow.smoothieBytes

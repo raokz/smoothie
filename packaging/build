@@ -47,6 +47,8 @@ for recipe in "${recipes[@]}"; do
   work=$build/recipes/$recipe
   rm -rf "$work"
   as_user cp -r "$from" "$work"
+  # the packages' install scripts, which makepkg only takes from beside the recipe
+  [ "$recipe" != smoothie ] || as_user cp "$src"/pkg/*.install "$work/"
   echo "build: $recipe"
   (cd "$work" && as_user makepkg --force --nodeps --noconfirm --sign --key "$key")
 done

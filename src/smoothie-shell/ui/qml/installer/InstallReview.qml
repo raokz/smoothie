@@ -32,6 +32,7 @@ InstallStep {
             return ""
         const smoothieBytes = Format.bytes(flow.plannedSmoothieBytes)
         const words = flow.plannedShrink ? InstallerWords.review.beside(flow.shrunkName, smoothieBytes)
+            : flow.replacing ? InstallerWords.review.chosen(smoothieBytes)
             : plan.beside ? InstallerWords.review.free(smoothieBytes)
             : InstallerWords.review.whole
         return plan.encrypt ? words : `${words}, ${InstallerWords.review.unencrypted}`
