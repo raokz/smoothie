@@ -11,6 +11,7 @@ QtObject {
     readonly property bool sized: kind.kind !== "shrink"
     readonly property real room: manual ? (here ? regionAt(hereAt) : 0) : flow.smoothieBytes
     readonly property bool roomy: room > Tokens.installerRootLeastBytes
+    readonly property bool resizable: sized && room - Tokens.installerRootLeastBytes >= Tokens.installerDiskStepBytes
     readonly property real smoothieBytes: rootBytes > 0 ? Math.min(rootBytes, room) : room
     readonly property var slots: disk ? slotsOf(disk) : []
     readonly property var here: slots.find(slot => slot.start === hereAt) ?? null

@@ -47,14 +47,14 @@ InstallStep {
         Group {
             width: page.bodyWidth
             SliderRow {
-                visible: page.choices.sized && page.choices.roomy
+                visible: page.choices.resizable
                 title: InstallerWords.disk.size
                 value: InstallerWords.choices.sizeOf(Format.bytes(page.choices.smoothieBytes), Format.bytes(page.choices.room - page.choices.smoothieBytes),
                                                      page.choices.rootBytes > 0)
                 focusable: true
                 position: page.choices.smoothieBytes
                 from: Tokens.installerRootLeastBytes
-                to: Math.max(page.choices.room, from + step)
+                to: page.choices.room
                 step: Tokens.installerDiskStepBytes
                 pageStep: Tokens.installerDiskPageBytes
                 onSlid: at => page.choices.resize(at)
