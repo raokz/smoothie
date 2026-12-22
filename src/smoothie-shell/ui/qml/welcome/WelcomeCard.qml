@@ -123,7 +123,16 @@ Glass {
         onPicked: index => card.welcome.go(index)
     }
 
+    Rectangle {
+        anchors.fill: closeButton
+        radius: width / 2
+        color: Theme.bg
+        opacity: card.step === "hello" ? Tokens.welcomeCloseGround : 0
+        Behavior on opacity { NumberAnimation { duration: Tokens.stateMs } }
+    }
+
     GlyphButton {
+        id: closeButton
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: card.closeInset

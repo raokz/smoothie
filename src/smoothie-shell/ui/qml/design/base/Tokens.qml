@@ -1258,6 +1258,7 @@ QtObject {
     readonly property int welcomeFactWidth: 240
     readonly property int welcomeFactBelow: 16
     readonly property int welcomeCardGap: 10
+    readonly property real welcomeCloseGround: 0.6
     readonly property int welcomeAppIcon: 32
     readonly property int welcomeAppInlineFrom: 280
     readonly property real welcomePictureShare: 0.56
