@@ -47,7 +47,7 @@ jobs:
     env:
       # The public half of the signing key: smoothie_key in src/smoothie-iso/lib.sh and
       # packaging/smoothie-keyring/smoothie-trusted say the same.
-      SMOOTHIE_KEY: F2EBE76BC4A2786263E22087E3346CE20DC3A157
+      SMOOTHIE_KEY: 59402DD6CE14D33AD46ABDA256CC7C83566C0186
     steps:
       - uses: actions/checkout@v5
         with:

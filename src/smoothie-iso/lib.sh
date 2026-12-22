@@ -26,7 +26,7 @@ script=${0##*/}
 # file, and its packages and database are signed with this key, which smoothie-keyring gives the
 # builder's pacman keyring with its trust
 smoothie_mirrorlist=/etc/pacman.d/smoothie-mirrorlist
-smoothie_key=F2EBE76BC4A2786263E22087E3346CE20DC3A157
+smoothie_key=59402DD6CE14D33AD46ABDA256CC7C83566C0186
 
 # Every date the build writes is the commit's time (mkarchiso, xorriso, mksquashfs and the file
 # times in the image read SOURCE_DATE_EPOCH), and every id it would make up comes from the build's

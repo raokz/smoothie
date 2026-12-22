@@ -2,7 +2,7 @@
 # The key Smoothie's packages and package list are signed with (smoothie.gpg, public).
 pkgname=smoothie-keyring
 pkgver=20261222
-pkgrel=1
+pkgrel=2
 pkgdesc="Smoothie's package signing key"
 arch=(any)
 url="https://github.com/raokz/smoothie"
