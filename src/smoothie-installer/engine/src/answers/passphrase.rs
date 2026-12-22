@@ -170,7 +170,7 @@ mod tests {
 
     #[test]
     fn the_answers_themselves_make_a_passphrase_weak() {
-        let strength = passphrase_strength("alice-laptop smoothie", &context(None));
+        let strength = passphrase_strength("alice-laptopsmoothie", &context(None));
         assert!(strength.weak, "{}", strength.score);
     }
 

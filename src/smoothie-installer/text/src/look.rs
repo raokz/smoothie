@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn plain_text_folds_every_cell_to_ascii() {
-        let mut buffer = Buffer::empty(Rect::new(0, 0, 20, 1));
+        let mut buffer = Buffer::empty(Rect::new(0, 0, 24, 1));
         buffer.set_string(0, 0, "Português · Smoothie…", Style::default());
         Look::PLAIN.settle(&mut buffer);
         let row: String = buffer

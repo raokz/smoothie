@@ -328,7 +328,8 @@ mod tests {
             (".cmdline", &b"smoothie.verity=abc\0"[..], 0),
         ]);
         let start = command_line_start(&image).unwrap_or_else(|error| panic!("{error:#}"));
-        assert_eq!(image.get(start..start + 11), Some(&b"smoothie.verity"[..]));
+        let found = image.get(start..).unwrap_or_default();
+        assert!(found.starts_with(b"smoothie.verity"));
         assert!(command_line_start(&pe_with(&[(".linux", &b"kernel"[..], 0)])).is_err());
     }
 }
