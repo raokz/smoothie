@@ -26,7 +26,7 @@ fail() {
 }
 
 # The graphical installer is the image's own smoothie-ui, run as smoothie-live, reading the packages'
-# files where they are: the colour schemes (the engine's Look list), the Welcome's planet, and
+# files where they are: the colour schemes (the engine's Look list), the Welcome's picture, and
 # the wallpaper the Smoothie scheme names (its default_wallpaper). This is the one list of them:
 # build-iso checks it with --check
 check_installer() {

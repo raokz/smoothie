@@ -45,7 +45,7 @@ InstallStep {
         }
     }
 
-    PlanetFact {
+    FruitFact {
         parent: page
         x: page.width - Tokens.welcomeInset - width
         y: page.height - Tokens.welcomeFactBelow - height

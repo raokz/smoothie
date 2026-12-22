@@ -438,18 +438,18 @@ Made for Settings > Activity; any page showing levels or a table of rows can opt
 - `Resorted`: a Translate for a repeated row that glides (`GLIDE`) from its old place when its
   model index changes. A move caused by a size change above it (a `Grow`) doesn't glide.
 
-## The planet (parts/welcome)
+## The swirl (parts/welcome)
 
-- `Planet` is the Welcome's globe: a shader over the whole card, the dome rising from below
-  (`planetDomeShare` of the width as its radius). The two maps load only while `live` (and
-  while it fades out), from the folder the owner gives. It turns westward once per
-  `planetTurnMs` on a `UniformAnimator`, only while on screen and not under reduced motion.
+- `Swirl` is the Welcome's drink: a shader over the whole card, the top of a blended smoothie
+  rising from below as a dome (`swirlDomeShare` of the width as its radius). Nothing is loaded: the
+  bands are worked out in the shader. It turns once per `swirlTurnMs` on a `UniformAnimator`, only
+  while on screen and not under reduced motion.
   A drag on the dome turns it 1:1 (the angle is the drag over the radius); letting go carries the
-  hand's speed of the last `planetSpeedMs`, capped at `planetFastestTurn`, and `COAST` slows it
+  hand's speed of the last `swirlSpeedMs`, capped at `swirlFastestTurn`, and `COAST` slows it
   to rest. `turn` (the animator's) and `spin` (the hand's) add up in the shader, so neither
   ever reads the other. `turning: false` keeps it still while live (the installer on a
   software renderer); a drag still turns it.
-- `PlanetFact` is the "Did you know?" line beside the planet, in the Welcome and the installer's
+- `FruitFact` is the "Did you know?" line beside the swirl, in the Welcome and the installer's
   first screen; the installer passes its own `heading` from its words file.
 
 ## Turning dictation on (parts/dictation)

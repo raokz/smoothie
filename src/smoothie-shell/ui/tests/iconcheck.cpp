@@ -116,8 +116,8 @@ int main(int argc, char **argv)
     }
     expect(appicon::hasBothInks("<path fill='#E6DACB'/><path fill='#E0683C'/>"),
            "the inks are found in capitals");
-    expect(!appicon::hasBothInks("<path fill='#e6dacb'/>"), "one ink alone isn't ours");
-    expect(appicon::inkedSvg("#E6DACB #e0683c") == "#ff0000 #0000ff", "both inks are swapped");
+    expect(!appicon::hasBothInks("<path fill='#fff6ec'/>"), "one ink alone isn't ours");
+    expect(appicon::inkedSvg("#FFF6EC #ff4d8d") == "#ff0000 #0000ff", "both inks are swapped");
 
     std::printf("%d failures\n", failures);
     return failures == 0 ? 0 : 1;

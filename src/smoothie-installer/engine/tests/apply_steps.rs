@@ -563,7 +563,7 @@ fn a_password_that_would_add_a_second_chpasswd_line_is_refused() {
 fn a_time_zone_the_image_lacks_is_refused() {
     let run = ApplyRun::new();
     let mut answers = answers();
-    answers.timezone = "Smoothie/Olympus_Mons".to_owned();
+    answers.timezone = "Smoothie/Blender".to_owned();
     let (runner, result) = run.apply(FakeRunner::default(), &answers, "hunter2");
     assert!(matches!(result.unwrap_err().code, ErrorCode::AnswerRefused));
     assert!(runner.calls().is_empty());

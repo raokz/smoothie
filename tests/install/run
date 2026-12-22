@@ -57,7 +57,7 @@ lines "packaged layout" "$(
   share/smoothie/hypr/bindings/utilities.lua share/smoothie/theme/base.toml share/smoothie/theme/schemes \
   share/smoothie/features.toml share/smoothie/cleanup.toml share/smoothie/feels.json share/smoothie/settings-index.json \
   share/smoothie/data/emoji.tsv share/smoothie/brand/smoothie-mark.svg share/smoothie/browser/startup.sys.mjs \
-  share/smoothie/store/curated/browsers.toml share/smoothie/welcome/curiosity.webp \
+  share/smoothie/store/curated/browsers.toml share/smoothie/welcome/smoothie.webp \
   share/smoothie/dbus/org.freedesktop.FileManager1.service share/smoothie/dbus/org.freedesktop.Notifications.service \
   lib/smoothie/bin/smoothie-theme lib/smoothie/bin/smoothie-shell lib/smoothie/libexec/smoothie-first-login lib/smoothie/libexec/smoothie-refresh \
   lib/smoothie/libexec/smoothie-desktop-recover lib/smoothie/libexec/smoothie-hyprland lib/smoothie/libexec/smoothie-powered-by \

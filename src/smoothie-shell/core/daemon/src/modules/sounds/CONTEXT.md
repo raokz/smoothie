@@ -141,15 +141,14 @@ pack is the one in use, else they are fetched into the preview cache like any pr
 ## The Smoothie theme
 
 - `smoothie-belen` (Smoothie · Belén) is Smoothie's own theme and the default: every event without a sound
-  of its own falls back to it. Its sounds live in their own repo (`shipped_from` at
-  `shipped_commit` in its catalog file) and are installed, not downloaded on apply: in
-  `/usr/share/sounds/smoothie-belen`, by the smoothie-desktop package (smoothie-packages' `tools/sounds`)
-  or, from a checkout, by `root/apply.sh`, both checking each file against
-  `theme/sounds/smoothie-belen.sha256`. A new machine has them with no network.
+  of its own falls back to it. Its sounds are in
+  `packaging/smoothie-sounds` (Mars · Belén, CC BY 4.0) and are installed, not downloaded on apply: in
+  `/usr/share/sounds/smoothie-belen`, by the smoothie-sounds package or, from a checkout, by
+  `root/apply.sh`, both checking each file against `theme/sounds/smoothie-belen.sha256`. A new
+  machine has them with no network.
 - It has no sound for unplugging power or for connecting or removing a device, on purpose: under
   a theme without them too, those events are quiet.
-- A new sound for it is a new commit in its repo: `shipped_commit` and the sums file change
-  together.
+- A new sound for it changes its file and the sums file together.
 
 ## Choosing
 

@@ -2,7 +2,7 @@
 
 The splash and the disk passphrase screen, as a Plymouth script theme (`smoothie.plymouth`,
 `smoothie.script`). Both run from the initramfs before the disk is open, so nothing here may read
-the user's theme: white on black only, the accent never appears. Words: `GLOSSARY.md`.
+the user's theme: white on black, and only the mark has colour, the brand's own (never the accent). Words: `GLOSSARY.md`.
 
 ## Files
 
@@ -12,7 +12,7 @@ the user's theme: white on black only, the accent never appears. Words: `GLOSSAR
   `arc.svg`, `svg/1x/` and `svg/2x/` (dots, words, layout codes) are written by `make-art` from
   the constants at its top, which must match the ones at the top of `smoothie.script`.
 - `make-art`: writes the generated SVGs and renders every SVG to `1x/` and `2x/` with
-  rsvg-convert, stored as white plus alpha (grey+alpha PNG). Needs librsvg, Pillow, fontTools
+  rsvg-convert, stored as white plus alpha (grey+alpha PNG), the mark in its colours (RGBA). Needs librsvg, Pillow, fontTools
   and the Geist font (`otf-geist`). Run it after changing a source or a string.
 
 Installed size: 88,393 bytes (56,717 of PNG for both scales, 31,430 of script); about 60 KB zstd-compressed.

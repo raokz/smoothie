@@ -23,7 +23,7 @@ Item {
         }
     }
 
-    PlanetFact {
+    FruitFact {
         x: hello.width - Tokens.welcomeInset - width
         y: hello.height - Tokens.welcomeFactBelow - height
         width: Tokens.welcomeFactWidth

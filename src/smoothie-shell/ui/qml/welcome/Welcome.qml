@@ -26,16 +26,16 @@ Item {
                                                              : Shell.shown.indexOf(trying) >= 0
     readonly property string folder: told.pictures ? Shell.fileUrl(`${told.pictures}/`).toString() : ""
     readonly property list<string> facts: [
-        "A day on Smoothie is 24 hours and 39 minutes.",
-        "Sunsets on Smoothie are blue.",
-        "Olympus Mons is about 22 km high, two and a half times Everest.",
-        "Smoothie is red because its dust is full of iron oxide: rust.",
-        "You'd weigh about 38% of your Earth weight on Smoothie.",
-        "A year on Smoothie lasts 687 Earth days.",
-        "Valles Marineris is about 4,000 km long, as wide as the United States.",
-        "Phobos is slowly falling toward Smoothie and will break apart in about 50 million years.",
-        "Sunlight takes about 13 minutes to reach Smoothie.",
-        "A dust storm on Smoothie can cover the whole planet for months."
+        "Botanically, a banana is a berry. A strawberry isn't.",
+        "A raspberry is a cluster of about a hundred tiny fruits, each with its own seed.",
+        "Mangoes, cashews and pistachios all belong to the same family.",
+        "A blueberry's pigment is dark red. The blue comes from the waxy coat on its skin.",
+        "The specks on a strawberry are its real fruits, and each one holds a seed.",
+        "Raspberries come in black, purple and gold too.",
+        "India grows more mangoes than any other country.",
+        "The blender dates from 1922, when it was made to mix malted milk drinks.",
+        "Ripe cranberries bounce. Growers have long used that to sort them.",
+        "A pineapple is many flowers' fruits grown together into one."
     ]
     readonly property var abouts: ({
         launcher: { title: "Open anything", line: "Apps, files, settings and quick sums. Just start typing.",
@@ -46,7 +46,7 @@ Item {
                     waiting: "Press Super + Esc", opened: "Click one to go there. Esc when you're done" },
         lens: { title: "Circle to search", line: "Draw around anything on screen to find out what it is.",
                 caps: ["Super", "A"], demo: "lens", hero: [["Super", "A"]],
-                waiting: "Press Super + A, then circle the rover", opened: "Circle the rover, or anything else" },
+                waiting: "Press Super + A, then circle the glass", opened: "Circle the glass, or anything else" },
         shortcuts: { title: "Every shortcut", line: "That's four. Super K shows the rest: search them, watch them move, change any.",
                      caps: ["Super", "K"], demo: "shortcuts", hero: [["Super", "K"]],
                      waiting: "Press Super + K", opened: "Search for one. Close Settings when you're done" },

@@ -181,15 +181,15 @@ mod tests {
         let wallpapers = tempfile::tempdir().unwrap();
         let named = wallpapers.path().join("raokz/smoothie-wallpapers");
         fs::create_dir_all(&named).unwrap();
-        fs::write(named.join("olympus-mons.jpg"), b"").unwrap();
-        let smoothie_scheme = "name = \"Smoothie\"\ndefault_wallpaper = \"raokz/smoothie-wallpapers/olympus-mons.jpg\"\n[colors]\nbg = \"#000000\"\n";
+        fs::write(named.join("licuado.jpg"), b"").unwrap();
+        let smoothie_scheme = "name = \"Smoothie\"\ndefault_wallpaper = \"raokz/smoothie-wallpapers/licuado.jpg\"\n[colors]\nbg = \"#000000\"\n";
         fs::write(schemes.path().join("smoothie.toml"), smoothie_scheme).unwrap();
         let others = [
             ("nord.toml", "Nord", "missing.jpg"),
             (
                 "amber.toml",
                 "Amber",
-                "../raokz/smoothie-wallpapers/olympus-mons.jpg",
+                "../raokz/smoothie-wallpapers/licuado.jpg",
             ),
         ];
         for (file, name, wallpaper) in others {
@@ -202,7 +202,7 @@ mod tests {
         let read = read_themes(schemes.path(), wallpapers.path()).unwrap();
         let names: Vec<&str> = read.iter().map(|theme| theme.name.as_str()).collect();
         assert_eq!(names, ["Smoothie", "Amber", "Nord"]);
-        let smoothie_wallpaper = named.join("olympus-mons.jpg").display().to_string();
+        let smoothie_wallpaper = named.join("licuado.jpg").display().to_string();
         assert_eq!(
             read[0].wallpaper.as_deref(),
             Some(smoothie_wallpaper.as_str())

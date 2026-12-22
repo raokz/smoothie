@@ -130,7 +130,7 @@ fn answers_outside_the_lists_and_dirs_are_refused_with_codes() {
         ),
         (
             Answer::Timezone {
-                zone: "Smoothie/Olympus_Mons".to_owned(),
+                zone: "Smoothie/Blender".to_owned(),
             },
             AnswerProblem::UnknownZone,
         ),

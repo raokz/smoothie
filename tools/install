@@ -453,8 +453,7 @@ system_side() {
   # the logo os-release names (LOGO=), where Arch keeps its own, and fetch's copy with its colours
   system_file smoothie/.local/share/smoothie/brand/smoothie-mark.svg "$P/share/pixmaps/smoothie-logo.svg" 644
   install -d -m755 "$P/share/fastfetch/logos"
-  sed -e 's/\$1/\x1b[38;2;244;122;77m/g' -e 's/\$2/\x1b[38;2;185;52;27m/g' \
-    "$repo/smoothie/.local/share/smoothie/brand/smoothie-mark.txt" >"$P/share/fastfetch/logos/smoothie"
+  "$repo/tools/brand-text" >"$P/share/fastfetch/logos/smoothie"
   chmod 644 "$P/share/fastfetch/logos/smoothie"
   list=$P/share/smoothie/system/backup
   install -d -m755 "${list%/*}"

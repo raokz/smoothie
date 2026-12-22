@@ -210,7 +210,7 @@
     display: none;
 }
 
-/* The planet mark (smoothie-mark.svg, which smoothie-theme puts beside this file) as a mask over the
+/* The mark (smoothie-mark.svg, which smoothie-theme puts beside this file) as a mask over the
  * theme's link colour: the mark's half-strength top half stays half strength. */
 .letterpress {
     background-image: none !important;

@@ -1,8 +1,6 @@
 name = "Smoothie · Belén"
 dir = "/usr/share/sounds/smoothie-belen/stereo"
 license = "CC-BY-4.0"
-shipped_from = "raokz/smoothie-sounds/smoothie-belen"
-shipped_commit = "9e874db85b037d1351c842cf33ab072dfff08c99"
 
 [sounds]
 "alarm-clock-elapsed" = "alarm-clock-elapsed.oga"

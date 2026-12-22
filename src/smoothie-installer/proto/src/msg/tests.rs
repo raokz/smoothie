@@ -261,7 +261,7 @@ fn the_catalog_and_log_targets_are_facts_with_their_lists_at_the_top() {
                 ("accent".to_owned(), "#FF8A4C".to_owned()),
             ]),
             wallpaper: Some(
-                "/usr/share/smoothie/wallpapers/raokz/smoothie-wallpapers/olympus-mons.jpg"
+                "/usr/share/smoothie/wallpapers/raokz/smoothie-wallpapers/licuado.jpg"
                     .to_owned(),
             ),
         }],
@@ -270,7 +270,7 @@ fn the_catalog_and_log_targets_are_facts_with_their_lists_at_the_top() {
         wire["themes"][0],
         json!({"id": "smoothie", "name": "Smoothie", "dark": true,
                "colors": {"accent": "#FF8A4C", "bg": "#121212"},
-               "wallpaper": "/usr/share/smoothie/wallpapers/raokz/smoothie-wallpapers/olympus-mons.jpg"})
+               "wallpaper": "/usr/share/smoothie/wallpapers/raokz/smoothie-wallpapers/licuado.jpg"})
     );
     assert_eq!(wire["t"], "catalog");
     assert_eq!(

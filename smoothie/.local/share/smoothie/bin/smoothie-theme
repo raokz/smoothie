@@ -104,7 +104,7 @@ CODE_EXT_FILES = {
     "vscode-package.json": Path("package.json"),
     "vscode-theme.json": CODE_THEME,
 }
-# The planet mark workbench.css draws on an empty editor, in the theme's colour (a CSS mask):
+# The mark workbench.css draws on an empty editor, in the theme's colour (a CSS mask):
 # beside the stylesheet, so its url is the file's name and nothing in the person's config is needed
 CODE_MARK = VSCODE_EXTS / CODE_EXT_ID / "smoothie-mark.svg"
 CODE_MARK_SRC = SMOOTHIE_SHARE / "brand/smoothie-mark-mono.svg"

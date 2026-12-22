@@ -15,7 +15,7 @@ QtObject {
 
     readonly property string critical: "Making room now. Keep the charger connected and don't turn the computer off."
 
-    readonly property string fact: "A day on Smoothie is 24 hours and 39 minutes."
+    readonly property string fact: "Botanically, a banana is a berry. A strawberry isn't."
 
     readonly property var languages: [
         { locale: "en_US.UTF-8", name: "English (US)", hello: "Welcome to Smoothie", keyboard: "us", zone: "America/New_York" },

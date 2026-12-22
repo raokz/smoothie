@@ -139,7 +139,7 @@ SettingsPage {
         id: textGroup
         kind: "text"
         asksWords: true
-        paragraph: "Olympus Mons stands 21.9 km tall, about two and a half times the height of Everest. Its base is roughly the size of Arizona."
+        paragraph: "Blend 150 g of frozen raspberries, half a mango and a handful of blueberries with 200 ml of milk. Pour it into a tall glass, and drink it cold."
         letters: "Aa Gg Jj Qq Rr   0123456789   & ? !"
     }
     Header { text: "Code"; above: Tokens.groupGap; busy: codeGroup.elsewhereBusy }

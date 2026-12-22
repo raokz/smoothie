@@ -19,8 +19,8 @@ constexpr double kSmallShare = 0.8;
 constexpr double kLogoShare = 0.56;
 constexpr double kSmallLogoShare = 0.66;
 constexpr int kTintSide = 160;
-constexpr auto kBone = "#e6dacb"_L1;
-constexpr auto kRust = "#e0683c"_L1;
+constexpr auto kCream = "#fff6ec"_L1;
+constexpr auto kRaspberry = "#ff4d8d"_L1;
 
 QImage drawnOn(const QColor &ground, const QImage &icon, const Verdict &verdict, int side)
 {
@@ -233,14 +233,14 @@ QImage logoInks(QImage logo, int side, bool small)
 bool hasBothInks(const QByteArray &svg)
 {
     const QString text = QString::fromUtf8(svg);
-    return text.contains(kBone, Qt::CaseInsensitive) && text.contains(kRust, Qt::CaseInsensitive);
+    return text.contains(kCream, Qt::CaseInsensitive) && text.contains(kRaspberry, Qt::CaseInsensitive);
 }
 
 QByteArray inkedSvg(const QByteArray &svg)
 {
     return QString::fromUtf8(svg)
-        .replace(kBone, "#ff0000"_L1, Qt::CaseInsensitive)
-        .replace(kRust, "#0000ff"_L1, Qt::CaseInsensitive)
+        .replace(kCream, "#ff0000"_L1, Qt::CaseInsensitive)
+        .replace(kRaspberry, "#0000ff"_L1, Qt::CaseInsensitive)
         .toUtf8();
 }
 

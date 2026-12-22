@@ -41,7 +41,7 @@ LayerSurface {
                 width: aside.pictureWidth
                 height: width / Tokens.welcomePictureAspect
                 radius: Tokens.window
-                source: picture.visible ? aside.welcome.folder + "curiosity.webp" : ""
+                source: picture.visible ? aside.welcome.folder + "smoothie.webp" : ""
             }
         }
     }

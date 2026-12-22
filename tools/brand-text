@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Smoothie's text mark with its colours written in, for fetch, which reads fastfetch's logo with no
+# settings: $1 is the lid, $2 to $4 the drink's three windows (brand/README.md). On stdout.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."
+colour() { printf '\x1b[38;2;%sm' "$1"; }
+sed -e "s/\$1/$(colour '255;246;236')/g" -e "s/\$2/$(colour '255;77;141')/g" \
+  -e "s/\$3/$(colour '255;181;51')/g" -e "s/\$4/$(colour '139;92;255')/g" \
+  smoothie/.local/share/smoothie/brand/smoothie-mark.txt

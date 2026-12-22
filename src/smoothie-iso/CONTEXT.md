@@ -304,7 +304,7 @@ signed boot image, so Smoothie finds the file itself:
   kiosk compositor such as cage can't.
 - The graphical installer is the image's own `/usr/bin/smoothie-ui installer`, run as smoothie-live and
   reading the packages' files in place: the schemes (`/usr/share/smoothie/theme/schemes`, read by the
-  engine), the Welcome's planet (`/usr/share/smoothie/welcome`) and the wallpaper the Smoothie scheme's
+  engine), the Welcome's picture (`/usr/share/smoothie/welcome`) and the wallpaper the Smoothie scheme's
   `default_wallpaper` names under `/usr/share/smoothie/wallpapers`. The live setup's `--check` (run by
   build-iso) and every live start check they are there.
 - It waits for the display's driver only while a PCI display device has a driver bound or one

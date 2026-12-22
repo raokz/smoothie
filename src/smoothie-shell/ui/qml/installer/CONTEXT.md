@@ -15,14 +15,14 @@ smoothie-ui installer [--socket PATH] [--data DIR] [--reduced-motion]
 - `--socket` defaults to `/run/smoothie-install/engine.sock`. Point it at `smoothie-installd --fixture`
   to try every screen without a disk.
 - `--data` defaults to `/usr/share/smoothie`, where the packages put Smoothie's data. The window reads
-  only `welcome/` there (the planet textures the Welcome uses); the themes and their wallpapers
+  only `welcome/` there (the Welcome's picture); the themes and their wallpapers
   come from the engine's catalog.
-- `--reduced-motion` sets `Tokens.reducedMotion`: pages switch without sliding, the planet stands
+- `--reduced-motion` sets `Tokens.reducedMotion`: pages switch without sliding, the swirl stands
   still. Nothing else sets it, since the live session has no settings yet.
 - It runs under sway (`src/smoothie-iso/live/layer/usr/lib/smoothie-live/sway.conf`) as one xdg
   toplevel that sway makes fullscreen; no layer shell, no blur. On a software renderer
   (llvmpipe, softpipe, swrast, or Qt's software backend) `Host.softwareRendering` turns on and the
-  planet stops turning; nothing else depends on the GPU.
+  swirl stops turning; nothing else depends on the GPU.
 
 ## The screens
 

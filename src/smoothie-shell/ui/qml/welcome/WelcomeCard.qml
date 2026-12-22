@@ -18,9 +18,8 @@ Glass {
     defaultCorner: Tokens.defaultWindow
 
     backdrop: [
-        Planet {
+        Swirl {
             anchors.fill: parent
-            folder: card.welcome.folder
             live: card.step === "hello" && card.welcome.isOpen && !card.welcome.away
         }
     ]

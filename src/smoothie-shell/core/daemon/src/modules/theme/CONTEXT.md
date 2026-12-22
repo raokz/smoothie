@@ -38,11 +38,10 @@ The folder layout (`base.toml`, `schemes/*.toml`) and the two collection lists (
 `recolour`, a scheme's `wallpapers`) are read through `smoothie-wallpaper-collections`
 (`core/collections`), because the thumbnail job on GitHub reads the same files without core.
 A scheme's `default_wallpaper` (`owner/repo/path`) is the picture before one is picked:
-`root/apply.sh` downloads it to `/usr/share/smoothie/wallpapers/<owner/repo/path>` (an image built
-from the repo carries it, so a new machine needs no network), and smoothie-theme links it while
-`[wallpaper] file` is empty; a scheme without one keeps the picture shown. The download is
-pinned (`default_wallpaper_commit`, `default_wallpaper_sha256`), and its depth map,
-`NAME-depth.png` beside it (`default_wallpaper_depth_sha256`), comes the same way. Core reads the key
+the `smoothie-wallpapers` package (`root/apply.sh` on a checkout) puts it at
+`/usr/share/smoothie/wallpapers/<owner/repo/path>` from `packaging/smoothie-wallpapers`, its depth map
+`NAME-depth.png` beside it, so a new machine needs no network, and smoothie-theme links it while
+`[wallpaper] file` is empty; a scheme without one keeps the picture shown. Core reads the key
 of the scheme chosen, not the link (which shows the trial while one is on): the wallpaper
 state's `origin` is that path, its `file` the picture. With no scheme chosen, base's `default` is in
 effect (`smoothie`).

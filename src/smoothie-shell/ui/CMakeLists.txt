@@ -318,7 +318,7 @@ qt_add_shaders(smoothie-ui "shaders"
         shaders/blur.frag
         shaders/recolour.frag
         shaders/flow.frag
-        shaders/planet.frag
+        shaders/swirl.frag
 )
 
 if(EMSCRIPTEN)

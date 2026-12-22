@@ -11,7 +11,7 @@ core/daemon/src/modules/welcome/CONTEXT.md). Facts the code can't show:
   and back to null once it closed. The card steps aside (`Sheet.away`) for exactly as long, and
   for a row handing off to Settings (pairing a phone), which ends when the row is done, the
   Settings window closed, or Done is pressed. Only the pill stays, on its own layer
-  (`welcome-aside`), which also holds the rover picture and the toast after an early close.
+  (`welcome-aside`), which also holds the glass picture and the toast after an early close.
 - Closing (Done, ×, Escape on the one page of a later login) always tells core
   (`welcome.close`): that call moves the stage, and closing with nothing left finishes the
   welcome for good. Core reads whether it is open from `ui.shown`. Escape on the first page of a
@@ -55,8 +55,6 @@ core/daemon/src/modules/welcome/CONTEXT.md). Facts the code can't show:
 - Key pages draw the binding's own `ShortcutDemo` as the picture (`inputs: false`, the same
   scripts as Settings > Shortcuts); the shortcuts page's is the `shortcuts` demo (Settings
   opening on its search and rows). The picture sits under the close button's row, not under it.
-- Pictures are never in qrc: they live in `~/.local/share/smoothie/welcome/` and load only while
-  shown. `smoothie-albedo.webp` is NASA's Viking MDIM2.1 colour mosaic and `smoothie-relief.webp` a
-  normal map made from the MOLA MEGDR elevation (both public domain, 2048x1024);
-  `curiosity.webp` is the Curiosity rover's selfie at Mont Mercou, NASA/JPL-Caltech PIA24543,
-  public domain (960x634).
+- The picture is never in qrc: it is `$SMOOTHIE_PREFIX/share/smoothie/welcome/smoothie.webp` (960x634),
+  loaded only while shown, for the lens page to have something to circle. It is Smoothie's own
+  drawing (`recursos/fuente/bienvenida.py`). The swirl behind the first page needs no picture.

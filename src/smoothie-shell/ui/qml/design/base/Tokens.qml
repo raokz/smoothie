@@ -1294,14 +1294,12 @@ QtObject {
     readonly property real pageDotHoverAlpha: 0.45
     readonly property int pageDotLeastGap: 1
     readonly property int pageDotLeastSlot: 9
-    readonly property int planetTurnMs: 150000
-    readonly property real planetDomeShare: 0.62
-    readonly property vector3d planetSun: Qt.vector3d(-0.9, 0.4, 0.12)
-    readonly property real planetBump: 0.7
-    readonly property real planetSoft: 1
-    readonly property real planetFastestTurn: 5
-    readonly property int planetSpeedMs: 80
-    readonly property real planetFacing: 4.2
+    readonly property int swirlTurnMs: 90000
+    readonly property real swirlDomeShare: 0.62
+    readonly property vector3d swirlSun: Qt.vector3d(-0.8, 0.62, 0.02)
+    readonly property real swirlFastestTurn: 5
+    readonly property int swirlSpeedMs: 80
+    readonly property real swirlFacing: 4.2
 
     property bool reducedMotion: false
     readonly property real noOvershoot: 1

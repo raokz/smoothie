@@ -182,59 +182,47 @@ os_logo_dest=/usr/share/pixmaps/smoothie-logo.svg
 # logo where a named lookup finds it (fetch asks for "smoothie"), and a system-wide default naming it
 # for fastfetch's own choice. Both go once a fastfetch release carries the logo. fetch reads the
 # logo through `fastfetch -c none`, which skips that default, so the copy carries its colours
-# itself: $1 becomes the sky's, $2 the ground's
-fetch_logo_text=$(sed -e 's/\$1/\x1b[38;2;244;122;77m/g' -e 's/\$2/\x1b[38;2;185;52;27m/g' \
-  smoothie/.local/share/smoothie/brand/smoothie-mark.txt)
+# itself: $1 becomes the lid's, $2 to $4 the drink's three windows
+fetch_logo_text=$(tools/brand-text)
 fetch_logo_dest=/usr/share/fastfetch/logos/smoothie
-# Each theme's first wallpaper (a scheme's default_wallpaper, owner/repo/path in a wallpaper
-# repo on GitHub, at its default_wallpaper_commit), kept at that path here: smoothie-theme links it
-# until one is picked, and an image carries it, so a new machine shows it with no network
+# Each theme's first wallpaper (a scheme's default_wallpaper, owner/repo/path in a wallpaper repo),
+# kept at that path here: smoothie-theme links it until one is picked, so a new machine shows it with no
+# network. Smoothie's own are in this checkout (packaging/smoothie-wallpapers), their depth maps beside them
 default_wallpapers=/usr/share/smoothie/wallpapers
-wallpaper_max_bytes=$((64 * 1024 * 1024))
+own_wallpapers=raokz/smoothie-wallpapers
+own_wallpapers_src=packaging/smoothie-wallpapers
 scheme_value() { sed -n "s/^$2 *= *[\"']\([^\"']*\)[\"'] *\(#.*\)\?$/\1/p" "$1"; }
-# one line per wallpaper, or depth map beside one, not yet in place: PICTURE COMMIT SHA256
+# one line per picture or depth map missing or different, as a path in own_wallpapers_src
 missing_wallpapers() {
-  local scheme picture commit sha256 depth_sha256 depth
+  local scheme picture path
   for scheme in theme/schemes/*.toml; do
     picture=$(scheme_value "$scheme" default_wallpaper)
     [ -n "$picture" ] || continue
-    commit=$(scheme_value "$scheme" default_wallpaper_commit)
-    sha256=$(scheme_value "$scheme" default_wallpaper_sha256)
-    depth_sha256=$(scheme_value "$scheme" default_wallpaper_depth_sha256)
-    if [[ ! $picture =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+$ || /$picture/ == */../* ||
-      /$picture/ == *//* || ! $commit =~ ^[0-9a-f]{40}$ || ! $sha256 =~ ^[0-9a-f]{64}$ || ! $depth_sha256 =~ ^[0-9a-f]{64}$ ]]; then
-      echo "$scheme: default_wallpaper needs owner/repo/path, its commit, its sha256 and its depth map's" >&2
+    path=${picture#"$own_wallpapers"/}
+    if [ "$path" = "$picture" ] || [ ! -f "$own_wallpapers_src/$path" ] || [ ! -f "$own_wallpapers_src/${path%.*}-depth.png" ]; then
+      echo "$scheme: default_wallpaper is not a picture of $own_wallpapers_src with its depth map" >&2
       return 1
     fi
-    [ -f "$default_wallpapers/$picture" ] || echo "$picture $commit $sha256"
-    depth=${picture%.*}-depth.png
-    [ -f "$default_wallpapers/$depth" ] || echo "$depth $commit $depth_sha256"
+    for path in "$path" "${path%.*}-depth.png"; do
+      cmp -s "$own_wallpapers_src/$path" "$default_wallpapers/$own_wallpapers/$path" || echo "$path"
+    done
   done
 }
 # Smoothie's own sound theme (theme/sounds/smoothie-belen.toml, played from the folder its dir names): the
-# files of shipped_from at shipped_commit, each checked against theme/sounds/smoothie-belen.sha256.
+# files of packaging/smoothie-sounds, each checked against theme/sounds/smoothie-belen.sha256.
 # Every event falls back to it, so a new machine has it with no network
 smoothie_sounds=/usr/share/sounds/smoothie-belen
-smoothie_sounds_catalog=theme/sounds/smoothie-belen.toml
+smoothie_sounds_src=packaging/smoothie-sounds/smoothie-belen
 smoothie_sounds_sums=theme/sounds/smoothie-belen.sha256
-sound_max_bytes=$((8 * 1024 * 1024))
-# one line per file of it missing or different: PATH URL SHA256
+# one path per file of it missing or different
 missing_smoothie_sounds() {
-  local from commit sum path
-  from=$(scheme_value $smoothie_sounds_catalog shipped_from)
-  commit=$(scheme_value $smoothie_sounds_catalog shipped_commit)
-  if [[ ! $from =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+$ || /$from/ == */../* ||
-    ! $commit =~ ^[0-9a-f]{40}$ ]]; then
-    echo "$smoothie_sounds_catalog: shipped_from needs owner/repo/folder, and shipped_commit a commit" >&2
-    return 1
-  fi
+  local sum path
   while read -r sum path; do
     if [[ ! $sum =~ ^[0-9a-f]{64}$ || ! $path =~ ^[A-Za-z0-9._/-]+$ || /$path/ == */../* ]]; then
       echo "$smoothie_sounds_sums: each line needs a sha256 and a path inside the theme" >&2
       return 1
     fi
-    sha256sum -c --status <<<"$sum  $smoothie_sounds/$path" 2>/dev/null ||
-      echo "$path https://raw.githubusercontent.com/${from%%/*}/$(cut -d/ -f2 <<<"$from")/$commit/${from#*/*/}/$path $sum"
+    sha256sum -c --status <<<"$sum  $smoothie_sounds/$path" 2>/dev/null || echo "$path"
   done <$smoothie_sounds_sums
 }
 # files in it that the sums no longer list
@@ -851,35 +839,17 @@ cmp -s $os_logo $os_logo_dest || install -Dm644 $os_logo $os_logo_dest
 [[ $(cat $fetch_logo_dest 2>/dev/null) == "$fetch_logo_text" ]] ||
   printf '%s\n' "$fetch_logo_text" | install -Dm644 /dev/stdin $fetch_logo_dest
 if wallpapers=$(missing_wallpapers); then
-  while read -r picture commit sha256; do
-    [ -n "$picture" ] || continue
-    rest=${picture#*/*/}
-    download=$(mktemp)
-    if curl -fsSL --retry 3 --max-time 300 --max-filesize $wallpaper_max_bytes -o "$download" \
-      "https://raw.githubusercontent.com/${picture%"/$rest"}/$commit/$rest" &&
-      sha256sum -c --status <<<"$sha256  $download"; then
-      install -Dm644 "$download" "$default_wallpapers/$picture"
-    else
-      echo "couldn't download $picture" >&2
-      pkg_failed=1
-    fi
-    rm -f "$download"
+  while read -r path; do
+    [ -n "$path" ] || continue
+    install -Dm644 "$own_wallpapers_src/$path" "$default_wallpapers/$own_wallpapers/$path"
   done <<<"$wallpapers"
 else
   pkg_failed=1
 fi
 if sounds=$(missing_smoothie_sounds); then
-  while read -r path url sha256; do
+  while read -r path; do
     [ -n "$path" ] || continue
-    download=$(mktemp)
-    if curl -fsSL --retry 3 --max-time 120 --max-filesize $sound_max_bytes -o "$download" "$url" &&
-      sha256sum -c --status <<<"$sha256  $download"; then
-      install -Dm644 "$download" "$smoothie_sounds/$path"
-    else
-      echo "couldn't download $smoothie_sounds/$path" >&2
-      pkg_failed=1
-    fi
-    rm -f "$download"
+    install -Dm644 "$smoothie_sounds_src/$path" "$smoothie_sounds/$path"
   done <<<"$sounds"
   stale_smoothie_sounds | while read -r path; do rm -f "$smoothie_sounds/$path"; done
 else
