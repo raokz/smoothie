@@ -224,10 +224,6 @@ gone: wgcf
 # browser (its look, shared settings, mods and extensions: root/etc/smoothie/browser-hook + smoothie/.local/share/smoothie/browser,
 # which give any of the Firefox family the same once the Store installs it)
 optional: aur: zen-browser-bin
-# system info in the terminal: fastfetch, and fetch, which spins the distro's logo in 3D
-# beside it (the logo is fastfetch's, so without fastfetch fetch shows its own Gentoo one)
-optional: fastfetch
-optional: aur: fetch-git
 # what is running, in the terminal (the bar's CPU icon opens Activity instead)
 optional: btop
 # GitHub's command line: the Welcome's GitHub row signs in through it, so git push over
