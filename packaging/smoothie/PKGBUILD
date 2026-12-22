@@ -175,9 +175,9 @@ package_smoothie-ext-claude() {
 _fix() {
   local id=${pkgname#smoothie-hw-}
   pkgdesc="Smoothie's fix for some hardware: $id"
-  arch=(any)
   mapfile -t depends < <(python3 -I "$SMOOTHIE_SRC/root/etc/smoothie/hw" --fixes "$_src/smoothie-hw/fixes" deps "$id" | grep .)
   depends+=(smoothie-system)
   make -C "$_src/smoothie-hw" install ID="$id" PREFIX=/usr DESTDIR="$pkgdir"
 }
-for _id in "${_fixes[@]}"; do eval "package_smoothie-hw-$_id() { _fix; }"; done
+# makepkg reads each package's arch from its function's text, so it can't be set inside _fix
+for _id in "${_fixes[@]}"; do eval "package_smoothie-hw-$_id() { arch=(any); _fix; }"; done
