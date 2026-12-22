@@ -101,6 +101,9 @@ that breaks this. Never go around them with `--no-verify`. How to write each one
   root), read `docs/PRIVILEGE-RULES.md`.
 - After changing a root helper (`root/etc/smoothie/`), run `tests/root-helpers/run` (under a
   minute, no root); a helper's new behaviour gets a test there.
+- No videos unless the user asks for one in that request: recording and rendering them takes far
+  longer than the change. The explainers in `recursos/videos` aren't redone after a change either;
+  when one no longer matches what it shows, say so.
 - Skills for work in this repo are in `.agents/skills/`; `./dev-skill-setup.sh` links them
   for agents that don't read that folder themselves.
 
