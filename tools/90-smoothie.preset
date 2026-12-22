@@ -1,6 +1,8 @@
 # Smoothie's user units, on for every account (systemctl --global preset). A feature switched off in
 # Settings > Activity is disabled per account; dictation starts off and is enabled when turned on.
 enable smoothie-first-login.service
+enable smoothie-app-defaults.service
+enable smoothie-app-defaults.path
 enable smoothie-core.service
 enable smoothie-ui.service
 enable smoothie-cleanup.timer

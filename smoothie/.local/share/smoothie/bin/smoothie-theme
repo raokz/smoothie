@@ -90,14 +90,27 @@ SHIPPED_WALLPAPERS = Path("/usr/share/smoothie/wallpapers")
 SETTINGS_FILE = Path(os.environ.get("SMOOTHIE_THEME_SETTINGS") or HOME / ".config/smoothie/settings.toml")
 
 # VS Code and the editors built from it read one extension: the "Smoothie" color theme, made their
-# default. It is rendered once and copied into each editor's extensions folder, installed or
-# not, so an editor installed later finds it on its first start. VS Code's copy also carries the
+# default. It is rendered once and copied into the extensions folder of each editor this machine
+# has (editor_here); smoothie-app-defaults.path runs this again when one is installed or removed, so
+# an editor installed later finds it on its first start. VS Code's copy also carries the
 # stylesheet /usr/lib/smoothie/root/vscode-patch loads into it (the other editors have no loader). The "_" keeps the id off the Marketplace (no publisher
 # can have one), so no editor "updates" it with someone else's. register_code_ext() lists it as
 # installed for an editor that has already run.
 VSCODE_EXTS = HOME / ".vscode/extensions"
-CODE_EXT_DIRS = (VSCODE_EXTS, *(HOME / editor / "extensions" for editor in (
-    ".vscode-oss", ".cursor", ".windsurf", ".antigravity", ".antigravity-ide", ".kiro")))
+# Each one's program, as its packages install it, and where a link in /usr/bin leads, which may be
+# unpacked before or after the link (smoothie-app-defaults.path watches the same ones). VS Code's
+# isn't /usr/bin/code, which Code - OSS has too
+SYSROOT = Path(os.environ.get("SMOOTHIE_SYSROOT") or "/")
+CODE_EDITORS = {
+    VSCODE_EXTS: ("usr/share/code/code",),
+    HOME / ".vscode-oss/extensions": ("usr/bin/codium", "usr/share/vscodium/bin/codium", "usr/bin/code-oss"),
+    HOME / ".cursor/extensions": ("usr/bin/cursor", "usr/share/cursor/cursor"),
+    HOME / ".windsurf/extensions": ("usr/bin/windsurf", "opt/windsurf/windsurf"),
+    HOME / ".antigravity/extensions": ("usr/bin/antigravity", "opt/Antigravity/antigravity-app"),
+    HOME / ".antigravity-ide/extensions": ("usr/bin/antigravity-ide",),
+    HOME / ".kiro/extensions": ("usr/bin/kiro", "opt/Kiro/bin/kiro"),
+}
+CODE_EXT_DIRS = tuple(CODE_EDITORS)
 CODE_EXT_ID = "local_smoothie.smoothie-theme"
 CODE_THEME = Path("themes/smoothie-color-theme.json")
 CODE_EXT_FILES = {
@@ -147,6 +160,9 @@ CODE_PACKAGES = frozenset(exts / CODE_EXT_ID / "package.json" for exts in CODE_E
 WRITTEN_LAST = frozenset(exts / CODE_EXT_ID / CODE_THEME for exts in CODE_EXT_DIRS)
 # Zed has no defaults under the person's own settings, so the theme is chosen in a settings file
 # written only while there is none: from then on the file, and the choice, are theirs.
+# Its program isn't /usr/bin/zed: that is ZFS's event daemon.
+ZED_PROGRAMS = ("usr/bin/zeditor",)
+ZED_THEME = OUTPUT_OVERRIDES["zed.json"]
 ZED_SETTINGS = HOME / ".config/zed/settings.json"
 ZED_FIRST_SETTINGS = '{\n  "theme": "System Theme"\n}\n'
 # Smoothie's hyprland.lua runs one of its parts again
@@ -543,6 +559,60 @@ def link_wallpaper(target: Path | None) -> bool:
     return True
 
 
+def installed(programs: tuple[str, ...]) -> bool:
+    return any((SYSROOT / program).exists() for program in programs)
+
+
+def editor_here(exts: Path) -> bool:
+    """Installed, or run by this account from somewhere no package puts it (extensions.json is
+    the editor's own)."""
+    return installed(CODE_EDITORS[exts]) or (exts / "extensions.json").is_file()
+
+
+def zed_here() -> bool:
+    """Installed, or with settings of the person's."""
+    return installed(ZED_PROGRAMS) or (os.path.lexists(ZED_SETTINGS) and not zed_settings_are_ours())
+
+
+def for_apps_here(outputs: dict[Path, str]) -> dict[Path, str]:
+    """The outputs without those of editors this machine doesn't have."""
+    absent = [exts for exts in CODE_EXT_DIRS if not editor_here(exts)]
+    return {path: text for path, text in outputs.items()
+            if not any(path.is_relative_to(exts) for exts in absent)
+            and (path != ZED_THEME or zed_here())}
+
+
+def remove_empty(folder: Path) -> None:
+    """FOLDER and the ones it was alone in, up to the home folder's own."""
+    while folder not in (HOME, HOME / ".config"):
+        try:
+            folder.rmdir()
+        except OSError:
+            return
+        folder = folder.parent
+
+
+def forget_absent_apps() -> list[Path]:
+    """Take back what was written for an editor that isn't here (one removed since, or from when
+    every editor got it): only Smoothie's own files, then the folders that leaves empty."""
+    ours = [exts / CODE_EXT_ID / file for exts in CODE_EXT_DIRS if not editor_here(exts)
+            for file in (*CODE_EXT_FILES.values(), "workbench.css", CODE_MARK.name)]
+    if not zed_here():
+        ours.append(ZED_THEME)
+        if zed_settings_are_ours():
+            ours.append(ZED_SETTINGS)
+    removed = []
+    for file in ours:
+        try:
+            file.unlink()
+        except OSError:
+            continue
+        removed.append(file)
+    for folder in {file.parent for file in removed}:
+        remove_empty(folder)
+    return removed
+
+
 def register_code_ext(exts: Path) -> bool:
     """List the Smoothie theme in an editor's extensions.json, and take it off .obsolete.
 
@@ -602,19 +672,26 @@ def renew_code_listings(changed: set[Path]) -> None:
             os.utime(listing)
 
 
-def forget_zed_theme() -> bool:
-    """Remove Zed's settings file while it is still the one choose_zed_theme wrote."""
+def zed_settings_are_ours() -> bool:
+    """Whether Zed's settings file is still the one choose_zed_theme wrote."""
     try:
-        if ZED_SETTINGS.is_symlink() or ZED_SETTINGS.read_text() != ZED_FIRST_SETTINGS:
-            return False
-        ZED_SETTINGS.unlink()
+        return not ZED_SETTINGS.is_symlink() and ZED_SETTINGS.read_text() == ZED_FIRST_SETTINGS
     except (OSError, UnicodeDecodeError):
+        return False
+
+
+def forget_zed_theme() -> bool:
+    if not zed_settings_are_ours():
+        return False
+    try:
+        ZED_SETTINGS.unlink()
+    except OSError:
         return False
     return True
 
 
 def choose_zed_theme() -> bool:
-    if os.path.lexists(ZED_SETTINGS):
+    if not zed_here() or os.path.lexists(ZED_SETTINGS):
         return False
     return written(ZED_SETTINGS, ZED_FIRST_SETTINGS)
 
@@ -833,25 +910,25 @@ def main() -> int:
         print(f"ok: {len(outputs)} templates render, wallpaper {wallpaper or 'unchanged'}")
         return 0
 
-    in_order = sorted(outputs.items(), key=lambda output: output[0] in WRITTEN_LAST)
+    removed = forget_absent_apps()
+    in_order = sorted(for_apps_here(outputs).items(), key=lambda output: output[0] in WRITTEN_LAST)
     changed = [p for p, text in in_order if written(p, text)]
     wallpaper_changed = link_wallpaper(wallpaper)
     changed += [exts / "extensions.json" for exts in CODE_EXT_DIRS if register_code_ext(exts)]
     renew_code_listings(set(changed))
     remove_drawn_icons()
-    zed_theme_forgotten = False
     if chosen()["apps_follow"]:
         if choose_zed_theme():
             changed.append(ZED_SETTINGS)
-    else:
-        zed_theme_forgotten = forget_zed_theme()
+    elif forget_zed_theme():
+        removed.append(ZED_SETTINGS)
     for p in changed:
         print(f"wrote {str(p).replace(str(HOME), '~')}")
     if wallpaper_changed:
         print(f"wallpaper -> {wallpaper}")
-    if zed_theme_forgotten:
-        print(f"removed {str(ZED_SETTINGS).replace(str(HOME), '~')}")
-    if not changed and not wallpaper_changed and not zed_theme_forgotten:
+    for p in removed:
+        print(f"removed {str(p).replace(str(HOME), '~')}")
+    if not changed and not wallpaper_changed and not removed:
         print("theme unchanged")
 
     if mode == "apply":

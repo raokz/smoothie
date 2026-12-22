@@ -60,16 +60,23 @@ reading `SMOOTHIE_PREFIX` when Hyprland loads it, so one file serves `/usr` and 
 dictation-off seeds. Over Smoothie's other defaults it makes the person's files the same way: for zsh,
 foot and kitty a small file that loads the prefix's, their own lines after it (`~/.zshrc`,
 `foot.ini` and `kitty.conf` with an `include`), for a dev prefix a `makepkg.conf` that
-sources its etc's, and a copy of btop's, VS Code's `settings.json` and the code and Electron flags
-files (those apps read only their own file). An account with no `~/.config/nvim` gets
+sources its etc's, and a copy of btop's and the Electron flags file (those read only their own
+file). An account with no `~/.config/nvim` gets
 `share/smoothie/nvim/user`, whose `init.lua` runs Smoothie's, and its plugins are fetched by a unit of
-their own, as Oh My Zsh is. herdr gets a `config.toml` that draws it in the
-terminal's colours, which follow the theme. Smoothie's aliases are in `share/smoothie/zsh/aliases.zsh`;
+their own, as Oh My Zsh is. Smoothie's aliases are in `share/smoothie/zsh/aliases.zsh`;
 a person's own go in `~/.zshrc` or `$ZSH_CUSTOM`. It never writes over a file that exists. It runs again at every session
 start (`graphical-session-pre.target`), also when the user manager outlived the last session. It also links each file of
 `share/smoothie/dbus` into `~/.local/share/dbus-1/services` where nothing is there (a link, so an
 update follows), FileManager1's only while Settings leaves Files the file manager (`[files]
 file_manager`; switched off, its link goes).
+
+An app that isn't part of Smoothie gets its files only once it is installed, by
+`smoothie-app-defaults.service`: at each login, and when `smoothie-app-defaults.path` sees one of their
+programs come or go. VS Code gets a copy of `settings.json` and the code flags (Code - OSS the flags
+only), herdr a `config.toml` that draws it in the terminal's colours, which follow the theme, and VS
+Code, its kin and Zed the theme, from `smoothie-theme`. `smoothie-theme` takes its own files back once
+the app is gone, unless the account has used that editor; settings files stay, as the person's. A
+new such app goes in `smoothie-theme` or `smoothie-app-defaults`, and its program in the path unit.
 
 ## make install
 

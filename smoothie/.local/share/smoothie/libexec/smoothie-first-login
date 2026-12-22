@@ -14,9 +14,8 @@
 #                                   file manager ([files] file_manager)
 #   ~/.zshrc, foot's and kitty's     a small file that loads Smoothie's settings, the person's own after
 #   config, makepkg.conf (dev prefix)
-#   herdr's config.toml              herdr's colours taken from the terminal's, so they follow the theme
-#   btop.conf, VS Code's settings,   a copy of Smoothie's, the app's and the person's from then on
-#   the Electron and code flags
+#   btop.conf, the Electron flags    a copy of Smoothie's, the app's and the person's from then on
+# (what an app that isn't part of Smoothie gets, once it is installed: smoothie-app-defaults)
 # An account new to Smoothie (no state folder yet) also gets the Welcome at its first login, and
 # starts with dictation off: nothing of it downloads until it is turned on.
 # An account set up before the prefix is moved over while no Hyprland of its runs (a running one
@@ -173,8 +172,8 @@ if [ ! -e "$hypr/idle-steps.conf" ]; then
 fi
 
 # Smoothie's defaults for the shell and a few apps (share/smoothie). zsh, foot and kitty get a small
-# file that loads them, the person's own lines after it. btop, VS Code and the Electron wrappers read only their own file (btop
-# and VS Code write theirs), so they get a copy. makepkg reads a package's /etc/makepkg.conf.d
+# file that loads them, the person's own lines after it. btop and the Electron wrappers read only
+# their own file (btop writes its own), so they get a copy. makepkg reads a package's /etc/makepkg.conf.d
 # itself; a dev prefix's is loaded from home.
 smoothie=$prefix/share/smoothie
 copy() { # copy SOURCE FILE: SOURCE into FILE, when Smoothie has it
@@ -195,21 +194,7 @@ if [ -d "$smoothie/nvim/user" ] && [ ! -e "$config/nvim" ] && [ ! -L "$config/nv
     copy "$smoothie/nvim/user/$file" "$config/nvim/$file"
   done < <(cd "$smoothie/nvim/user" && find . -name '*.lua' -o -name '*.json' | sort)
 fi
-# herdr reads only its own file and writes its settings into it. Its "terminal" theme draws with
-# the terminal's 16 colours, which follow Smoothie's theme live; cyan is Smoothie's accent there.
-create "$config/herdr/config.toml" <<'EOF'
-[theme]
-name = "terminal"
-
-[theme.custom]
-accent = "cyan"
-panel_bg = "black"
-active_row_bg = "black"
-selection_bg = "darkgray"
-EOF
 copy "$smoothie/btop/btop.conf" "$config/btop/btop.conf"
-copy "$smoothie/vscode/settings.json" "$config/Code/User/settings.json"
-copy "$smoothie/vscode/code-flags.conf" "$config/code-flags.conf"
 # the empty editor's picture, which this linked until the theme's stylesheet carried the mark itself
 picture=$config/Code/User/ethereum.png
 [ "$(readlink "$picture")" = "$smoothie/vscode/ethereum.png" ] && [ ! -e "$picture" ] && rm -f "$picture"

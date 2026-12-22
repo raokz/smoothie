@@ -1,0 +1,51 @@
+#!/bin/bash
+# Gives the apps that aren't part of Smoothie its settings and theme once they are installed, so a
+# home has nothing of an app it doesn't have (smoothie-app-defaults.service: at each login, and when
+# smoothie-app-defaults.path sees one installed or removed).
+#   VS Code's settings.json, the code flags   a copy of Smoothie's
+#   herdr's config.toml                       herdr's colours taken from the terminal's
+#   VS Code's and its kin's theme, Zed's      smoothie-theme's, which takes them back too
+# A settings file that exists is never written over, nor removed with its app: it is the person's.
+# SMOOTHIE_SYSROOT stands in for / under test.
+set -u
+prefix=${SMOOTHIE_PREFIX:-/usr}
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+smoothie=$prefix/share/smoothie
+
+installed() { # installed PROGRAM...: whether one is there
+  local program
+  for program; do
+    [ -e "${SMOOTHIE_SYSROOT:-}$program" ] && return 0
+  done
+  return 1
+}
+
+# create FILE: stdin into FILE unless something is there already
+create() {
+  [ -e "$1" ] || [ -L "$1" ] && return 0
+  mkdir -p "${1%/*}" && (set -C && cat >"$1")
+}
+
+# Code - OSS has /usr/bin/code too, and reads the same flags, but keeps its settings elsewhere
+if installed /usr/share/code/code; then
+  create "$config/Code/User/settings.json" <"$smoothie/vscode/settings.json"
+fi
+if installed /usr/share/code/code /usr/bin/code-oss; then
+  create "$config/code-flags.conf" <"$smoothie/vscode/code-flags.conf"
+fi
+# herdr reads only its own file and writes its settings into it. Its "terminal" theme draws with
+# the terminal's 16 colours, which follow Smoothie's theme live; cyan is Smoothie's accent there.
+if installed /usr/bin/herdr /usr/bin/herdr-app; then
+  create "$config/herdr/config.toml" <<'TOML'
+[theme]
+name = "terminal"
+
+[theme.custom]
+accent = "cyan"
+panel_bg = "black"
+active_row_bg = "black"
+selection_bg = "darkgray"
+TOML
+fi
+
+exec "$prefix/lib/smoothie/bin/smoothie-theme" render >/dev/null

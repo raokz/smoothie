@@ -111,7 +111,7 @@ boot() {
     result=$(systemctl --user show -P Result "$unit")
     case $unit:$active:$type:$result in
       *:active:*) ;;
-      *.service:inactive:oneshot:success) ;;
+      *.service:inactive:oneshot:success | *.service:inactive:exec:success) ;;
       *) echo "$unit: $active ($type, $result)" ;;
     esac
   done)
@@ -194,9 +194,12 @@ files() {
       *:/usr/*) echo "$f -> $(readlink "$f")" ;;
     esac
   done <<<"$new")"
+  # an app that isn't installed has nothing in home (smoothie-app-defaults)
+  lines "nothing of apps that aren't installed" "$(grep -E \
+    '^\./(\.(vscode|vscode-oss|cursor|windsurf|antigravity|antigravity-ide|kiro)/|\.config/(Code|zed|herdr)/|\.config/code-flags\.conf$)' <<<"$new")"
   # copies of packaged files (by content; tiny files could match by chance), but first login's
   # copies of the files whose apps read only their own, and smoothie-theme's renders of a template
-  # that has nothing to fill in and its copy of the mark beside VS Code's stylesheet
+  # that has nothing to fill in
   local packaged copies
   packaged=$(pacman -Qlq "${pkgs[@]}" | while IFS= read -r f; do
     [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %s "$f")" -ge 64 ] && [ "$(stat -c %s "$f")" -le 8000000 ] && echo "$f"
@@ -204,7 +207,7 @@ files() {
   copies=$(cd "$home" && while IFS= read -r f; do
     [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %s "$f")" -ge 64 ] && sha256sum "$f"
   done <<<"$new" | sort | join -o 1.2,2.2 - <(echo "$packaged") 2>/dev/null |
-    grep -vE '^\./(\.zshrc|\.config/(btop/btop\.conf|Code/User/settings\.json|code-flags\.conf|electron-flags\.conf)) |^[^ ]+ /usr/share/smoothie/theme/templates/|^\./\.vscode/extensions/local_smoothie\.smoothie-theme/smoothie-mark\.svg ')
+    grep -vE '^\./(\.zshrc|\.config/(btop/btop\.conf|electron-flags\.conf)) |^[^ ]+ /usr/share/smoothie/theme/templates/')
   lines "no copies of packaged files in the home folder" "$copies"
 }
 

@@ -1,0 +1,16 @@
+[Unit]
+Description=Smoothie's settings and theme for the apps installed here (lib/smoothie/libexec/smoothie-app-defaults)
+After=smoothie-first-login.service
+
+[Service]
+# not oneshot, which the login's target would wait for
+Type=exec
+Slice=background.slice
+Environment=SMOOTHIE_PREFIX=@SMOOTHIE_PREFIX@
+# The path unit starts this at the package's first file and drops what changes while it runs: by
+# then the rest is there, or gone
+ExecStart=/bin/sh -c 'sleep 2; exec @SMOOTHIE_PREFIX@/lib/smoothie/libexec/smoothie-app-defaults'
+
+[Install]
+# at each login too, for what changed while nobody was logged in or as this ran for another app
+WantedBy=default.target

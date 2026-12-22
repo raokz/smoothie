@@ -669,6 +669,9 @@ systemctl --user daemon-reload
 [ ${#reenable[@]} -gt 0 ] && systemctl --user enable "${reenable[@]}"
 # Makes an account's own files where missing, at each login before the session (setup.sh ran it above)
 systemctl --user enable smoothie-first-login.service
+# Settings and the theme for the apps installed here that aren't part of Smoothie, now, at each login
+# and when one is installed or removed
+systemctl --user enable --now smoothie-app-defaults.service smoothie-app-defaults.path
 # The shell is smoothie-core.service + smoothie-ui.service (src/smoothie-shell). They are enabled here
 # and started at the end of the run, once the build has installed them. reset-failed: after a
 # fix, start them again even if they gave up earlier.

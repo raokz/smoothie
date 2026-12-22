@@ -309,7 +309,7 @@ lay_out() {
 
   # Smoothie's defaults for the shell and a few apps, under the person's own file. zsh, foot and
   # kitty read a small file in home that loads them (smoothie-first-login makes it); btop, VS Code
-  # and the Electron wrappers read only their own file, which smoothie-first-login copies from here
+  # and the Electron wrappers read only their own file, which smoothie-first-login (VS Code's: smoothie-app-defaults) copies from here
   # once. GTK and makepkg read a system layer themselves (a dev prefix's etc: XDG_CONFIG_DIRS
   # below, and the makepkg.conf smoothie-first-login makes).
   place zsh/zshrc "$P/share/smoothie/zsh/zshrc"

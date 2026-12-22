@@ -1,0 +1,25 @@
+[Unit]
+Description=Watch for an app Smoothie has settings or a theme for being installed or removed
+
+[Path]
+# The programs smoothie-app-defaults and smoothie-theme (CODE_EDITORS, ZED_PROGRAMS) look for. A
+# link in /usr/bin and the file it leads to are both here: systemd misses a link that comes first
+PathChanged=/usr/share/code/code
+PathChanged=/usr/bin/codium
+PathChanged=/usr/share/vscodium/bin/codium
+PathChanged=/usr/bin/code-oss
+PathChanged=/usr/bin/cursor
+PathChanged=/usr/share/cursor/cursor
+PathChanged=/usr/bin/windsurf
+PathChanged=/opt/windsurf/windsurf
+PathChanged=/usr/bin/antigravity
+PathChanged=/opt/Antigravity/antigravity-app
+PathChanged=/usr/bin/antigravity-ide
+PathChanged=/usr/bin/kiro
+PathChanged=/opt/Kiro/bin/kiro
+PathChanged=/usr/bin/zeditor
+PathChanged=/usr/bin/herdr
+PathChanged=/usr/bin/herdr-app
+
+[Install]
+WantedBy=default.target
