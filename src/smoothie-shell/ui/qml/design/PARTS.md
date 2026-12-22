@@ -299,8 +299,8 @@ Pointer demos copy their plugin: `grow` (0 to 1 of `Tokens.demoShakeMost`, smoot
   every `AppCard` (`wide` for App of the Day, else a half card: brand colour, the screenshot
   fading in over its BlurHash once decoded, a gradient from the art under the words). `ListCard`
   is a title (and an optional `sub`) over `AppRow`s; `iconSize` and `lines` (the summary under
-  each name) let a smaller card drop to name and button. An `AppRow` narrower than
-  `storeRowLeast` puts its button on a line of its own under the name, so the name keeps two
+  each name) let a smaller card drop to name and button, and `columns` sets its rows side by side. An `AppRow`
+  narrower than `inlineFrom` (`storeRowLeast`) puts its button on a line of its own under the name, so the name keeps two
   lines; a row with no `state` yet (only `id` and `name`) is still coming: faded words and a
   `Spinner` where the button goes, turning while the Store is online. Rows and cards emit `aimed(source, parts, corner, id)` on press (the page is made
   then, for `Expand.prepare`; `parts` is icon, name, summary, button, the order `AppHeader.parts`
@@ -440,15 +440,16 @@ Made for Settings > Activity; any page showing levels or a table of rows can opt
 
 ## The swirl (parts/welcome)
 
-- `Swirl` is the Welcome's drink: a shader over the whole card, the top of a blended smoothie
-  rising from below as a dome (`swirlDomeShare` of the width as its radius). Nothing is loaded: the
-  bands are worked out in the shader. It turns once per `swirlTurnMs` on a `UniformAnimator`, only
-  while on screen and not under reduced motion.
-  A drag on the dome turns it 1:1 (the angle is the drag over the radius); letting go carries the
+- `Swirl` is the Welcome's drink: a shader over the whole card, thick ribbons of smoothie poured across
+  it from corner to corner, folding over one another. It never reads as a globe or a planet. Nothing
+  is loaded: the ribbons are worked out in the shader, which keeps the ground calm under the title
+  and the fact. They come round once per `swirlTurnMs` on a `UniformAnimator`, only while on screen
+  and not under reduced motion.
+  A drag anywhere on it pushes them along at the hand's pace (`swirlRadiansPerHeight`); letting go carries the
   hand's speed of the last `swirlSpeedMs`, capped at `swirlFastestTurn`, and `COAST` slows it
   to rest. `turn` (the animator's) and `spin` (the hand's) add up in the shader, so neither
   ever reads the other. `turning: false` keeps it still while live (the installer on a
-  software renderer); a drag still turns it.
+  software renderer); a drag still moves it.
 - `FruitFact` is the "Did you know?" line beside the swirl, in the Welcome and the installer's
   first screen; the installer passes its own `heading` from its words file.
 

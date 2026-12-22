@@ -119,14 +119,14 @@ batch's z order, so a material's vertex shader uses locations 0-6 only.
   `textureGrad` and the unshifted coordinate's derivatives: a mipmapped picture (the overview's
   cards) would otherwise pick a blurry mip along every depth edge, where the shifted coordinate
   jumps between neighbouring pixels.
-- `swirl.frag`: the Welcome's drink. Each pixel inside the dome is a point on a unit sphere,
-  turned into the vortex's frame (a fixed roll and tilt, then `turn + spin` about its axis). The
-  bands are sines of the longitude, wound by the distance from the vortex and bent by two octaves of
-  3D value noise; the longitude counts only in whole multiples, so there is no seam. Raspberry,
-  mango, blueberry and cream are the brand's colours, not the theme's. The bands' height (from
-  `dFdx`/`dFdy`) gives a soft relief, lit by `sun` with a wide terminator that leaves the right side
-  dark for the text over it, a low gloss, and outside the dome a two-falloff halo on the lit
-  side. The card's rounded corner cuts it (`radius`).
+- `swirl.frag`: the Welcome's drink. Seven ribbons, back to front, each a band around a sum of two
+  sines across a frame tilted by `SLOPE`; lengths are in card heights. A ribbon's normal is a
+  half-tube's, which gives its light, gloss and tinted shade, and it drops a shadow on what is
+  behind it. `turn + spin` enters every sine a whole number of times, so a full turn has no seam.
+  The colours are the brand's fruits, not the theme's. `calm` brings the ground back under the words
+  (`WORDS` and `FACT`, boxes in shares of the card), and the ribbons darken toward the foot
+  (`FOOT`), where the dots and the language are. No arrays: GLSL ES 1.0 can't index them. The card's
+  rounded corner cuts it (`radius`).
 - `flow.frag`: the Settings hero tile: two sine fields mixing bg, accent and green, and a white
   glow orbiting once per `time` cycle of 6 s; every term is periodic in it, so time can run on.
 - `glassdigits.frag`: the lock clock's glass (`GlassClock`): `mask` is the digits' stencil,

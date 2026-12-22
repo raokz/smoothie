@@ -7,7 +7,7 @@ ShaderEffect {
     property bool live: false
     property bool turning: true
     readonly property bool turns: live && turning && OnScreen.shown && !Tokens.reducedMotion
-    readonly property real domeRadius: width * Tokens.swirlDomeShare
+    readonly property real pixelsPerRadian: height / Tokens.swirlRadiansPerHeight
     readonly property real coastSeconds: Feels.coast.x / (2 * Math.PI)
     readonly property real fullTurn: 2 * Math.PI
     property bool held: false
@@ -16,19 +16,14 @@ ShaderEffect {
     property var samples: []
 
     property size size: Qt.size(width, height)
-    property vector3d dome: Qt.vector3d(width / 2, height / 2 + domeRadius, domeRadius)
-    property vector3d sun: Tokens.swirlSun
     property real turn: 0
     property real spin: coast.value
     Concentric.minimum: Tokens.control
     property real radius: Concentric.largest
 
-    function onDome(x: real, y: real): bool {
-        return y < height && Math.hypot(x - dome.x, y - dome.y) < domeRadius
-    }
     function follow(x: real): void {
         const now = Clock.monotonic()
-        const angle = grabAngle - (x - grabX) / domeRadius
+        const angle = grabAngle - (x - grabX) / pixelsPerRadian
         samples = samples.filter(sample => now - sample[0] < Tokens.swirlSpeedMs / 1000).concat([[now, angle]])
         coast.jump(angle)
     }
@@ -54,7 +49,7 @@ ShaderEffect {
     fragmentShader: "qrc:/shaders/swirl.frag.qsb"
     opacity: shown.value
     visible: opacity > 0
-    Component.onCompleted: coast.jump(Tokens.swirlFacing)
+    Component.onCompleted: coast.jump(Tokens.swirlStart)
 
     Spring { id: shown; feel: Feels.fade; target: swirl.live ? 1 : 0 }
     Spring { id: coast; feel: Feels.coast }
@@ -74,9 +69,9 @@ ShaderEffect {
         enabled: swirl.live
         hoverEnabled: true
         preventStealing: true
-        cursorShape: swirl.held ? Qt.ClosedHandCursor : containsMouse && swirl.onDome(mouseX, mouseY) ? Qt.OpenHandCursor : Qt.ArrowCursor
+        cursorShape: swirl.held ? Qt.ClosedHandCursor : containsMouse ? Qt.OpenHandCursor : Qt.ArrowCursor
         onPressed: mouse => {
-            if (mouse.button !== Qt.LeftButton || !swirl.onDome(mouse.x, mouse.y)) {
+            if (mouse.button !== Qt.LeftButton) {
                 mouse.accepted = false
                 return
             }

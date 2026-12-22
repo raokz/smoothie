@@ -1,6 +1,6 @@
 # Fondos de Smoothie
 
-Un licuado visto de arriba, uno por esquema de color. Los dibuja `recursos/fuente/fondos.js` con los
+Cintas de licuado que cruzan la pantalla, uno por esquema de color: el mismo dibujo que la Bienvenida. Los dibuja `recursos/fuente/fondos.js` con los
 colores de cada `theme/schemes/*.toml`:
 
 ```bash

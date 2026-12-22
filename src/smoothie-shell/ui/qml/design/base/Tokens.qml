@@ -1259,6 +1259,7 @@ QtObject {
     readonly property int welcomeFactBelow: 16
     readonly property int welcomeCardGap: 10
     readonly property int welcomeAppIcon: 32
+    readonly property int welcomeAppInlineFrom: 280
     readonly property real welcomePictureShare: 0.56
     readonly property int welcomePictureMost: 760
     readonly property real welcomePictureAspect: 960 / 634
@@ -1297,12 +1298,11 @@ QtObject {
     readonly property real pageDotHoverAlpha: 0.45
     readonly property int pageDotLeastGap: 1
     readonly property int pageDotLeastSlot: 9
-    readonly property int swirlTurnMs: 90000
-    readonly property real swirlDomeShare: 0.62
-    readonly property vector3d swirlSun: Qt.vector3d(-0.8, 0.62, 0.02)
+    readonly property int swirlTurnMs: 60000
+    readonly property real swirlRadiansPerHeight: 1.875
     readonly property real swirlFastestTurn: 5
     readonly property int swirlSpeedMs: 80
-    readonly property real swirlFacing: 4.2
+    readonly property real swirlStart: 3.1
 
     property bool reducedMotion: false
     readonly property real noOvershoot: 1

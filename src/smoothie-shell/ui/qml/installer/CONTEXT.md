@@ -22,7 +22,7 @@ smoothie-ui installer [--socket PATH] [--data DIR] [--reduced-motion]
 - It runs under sway (`src/smoothie-iso/live/layer/usr/lib/smoothie-live/sway.conf`) as one xdg
   toplevel that sway makes fullscreen; no layer shell, no blur. On a software renderer
   (llvmpipe, softpipe, swrast, or Qt's software backend) `Host.softwareRendering` turns on and the
-  swirl stops turning; nothing else depends on the GPU.
+  swirl stops moving; nothing else depends on the GPU.
 
 ## The screens
 
