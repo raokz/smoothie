@@ -1548,7 +1548,7 @@
 {"fn":"first_line","in":["xxxxx word… xxxxx",30],"out":"xxxxx word… xxxxx"}
 {"fn":"first_line","in":["éb…Runword…— \t—\u001fİbß ß\u001c　… bRun\r…́Runa\nxxxxxİ",5],"out":"éb…R…"}
 {"fn":"describe","in":["Bash",{"description":"Run the tests","command":"cargo test"}],"out":"Run the tests"}
-{"fn":"describe","in":["Bash",{"command":"cargo test --release -p smoothie-core 2>&1 | tail -30 and a long tail"}],"out":"Run cargo test --release -p smoothie-core 2>&1…"}
+{"fn":"describe","in":["Bash",{"command":"cargo test --release -p smoothie-core 2>&1 | tail -30 and a long tail"}],"out":"Run cargo test --release -p smoothie-core 2…"}
 {"fn":"describe","in":["Bash",{}],"out":"Run "}
 {"fn":"describe","in":["Edit",{"file_path":"/home/u/x/panel.py"}],"out":"Edit panel.py"}
 {"fn":"describe","in":["Edit",{"file_path":"/home/u/x/"}],"out":"Edit x"}
