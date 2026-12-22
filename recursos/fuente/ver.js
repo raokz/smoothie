@@ -1,0 +1,3 @@
+// node ver.js salida.png archivo:ancho:fondo ...
+const {chromium}=require('playwright'),fs=require('fs');const [,,o,...a]=process.argv;(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:200}});
+await p.setContent('<body style="margin:8px;background:#999">'+a.map(x=>{const [f,w,g,z]=x.split(':');return `<img style="width:${w}px;background:${g||'none'};margin:4px;vertical-align:top" src="data:image/svg+xml;base64,${fs.readFileSync(f).toString('base64')}">`}).join(''));await p.screenshot({path:o,fullPage:true});await b.close()})()

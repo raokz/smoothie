@@ -1,0 +1,4 @@
+# Lo que deja fuente/construir.sh
+exploracion/
+fuente/node_modules/
+__pycache__/

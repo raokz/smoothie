@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();for(const [w,h] of[[1280,900],[390,844]]){const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>console.log('ERROR',e.message));await p.goto('file://'+require('path').resolve('../animaciones/index.html'),{waitUntil:'domcontentloaded'});
+await p.keyboard.press('2');await p.waitForTimeout(800);console.log(w,await p.$$eval('button',x=>x.map(y=>y.getAttribute('aria-pressed')).join()),await p.$eval('#pl',e=>getComputedStyle(e).transform),'desborde',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));await p.click('button[data-i="2"]');await p.waitForTimeout(3600);
+await p.screenshot({path:`../exploracion/pag-${w}.png`,fullPage:true})}await b.close()})()
