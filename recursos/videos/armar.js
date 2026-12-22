@@ -18,6 +18,7 @@ const HUECO = { x: 304, y: 132, w: 1312, h: 738 }
 const PAUSA = 0.45
 // wf-recorder guarda el rango completo marcado como limitado
 const NIVELES = 'colorlevels=rimin=0.0627:gimin=0.0627:bimin=0.0627:rimax=0.9216:gimax=0.9216:bimax=0.9216'
+const SALIDA = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709'
 const DECIR = [[/smoothie/gi, 'Smudi'], [/BitLocker/g, 'Bitlóquer'], [/\bUSB\b/g, 'u ese be'], [/\bISO\b/g, 'iso'],
   [/\bWindows\b/g, 'Uíndous'], [/\bLinux\b/g, 'Línux'], [/\bGB\b/g, 'gigas'], [/\bF(\d+)\b/g, 'efe $1'], [/\bswap\b/gi, 'suap'],
   [/\bSecure Boot\b/gi, 'Sekiúr But'], [/\bERASE\b/g, 'iréis'], [/\bWi-?Fi\b/gi, 'güaifai'], [/\/home\b/g, 'jom'],
@@ -50,18 +51,18 @@ function tramo(frase, n, wav, cuadros, largo) {
   const fin = path.join(obra, `${n}.mkv`)
   const fijas = ['-r', String(FPS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', '-ar', '48000', '-ac', '2']
   const placas = ['-framerate', String(FPS), '-i', path.join(obra, `${n}-%02d.jpg`)]
-  const quieta = `[0:v]tpad=stop_mode=clone:stop_duration=${largo}[base]`
+  const quieta = `[0:v]format=gbrp,tpad=stop_mode=clone:stop_duration=${largo}[base]`
   if (!frase.clip) {
-    ff(...placas, '-i', wav, '-filter_complex', `${quieta};[base]trim=duration=${largo}[v];[1:a]apad,atrim=duration=${largo}[a]`, '-map', '[v]', '-map', '[a]', ...fijas, fin)
+    ff(...placas, '-i', wav, '-filter_complex', `${quieta};[base]trim=duration=${largo},${SALIDA}[v];[1:a]apad,atrim=duration=${largo}[a]`, '-map', '[v]', '-map', '[a]', ...fijas, fin)
     return fin
   }
   const [archivo, desde, hasta] = frase.clip
   const ritmo = Math.min(1, largo / (hasta - desde))
   const zona = frase.zona ? `crop=${frase.zona.join(':')},` : ''
   ff(...placas, '-i', wav, '-ss', String(desde), '-to', String(hasta), '-i', path.join(CAPTURAS, archivo), '-filter_complex',
-    `${quieta};[2:v]setpts=(PTS-STARTPTS)*${ritmo},fps=${FPS},${NIVELES},${zona}scale=${HUECO.w}:${HUECO.h}:flags=lanczos:force_original_aspect_ratio=decrease,` +
+    `${quieta};[2:v]setpts=(PTS-STARTPTS)*${ritmo},fps=${FPS},${NIVELES},${zona}scale=${HUECO.w}:${HUECO.h}:flags=lanczos:force_original_aspect_ratio=decrease,format=gbrp,` +
     `pad=${HUECO.w}:${HUECO.h}:-1:-1:black,tpad=stop_mode=clone:stop_duration=${largo}[clip];` +
-    `[base][clip]overlay=${HUECO.x}:${HUECO.y}:eof_action=repeat,trim=duration=${largo}[v];[1:a]apad,atrim=duration=${largo}[a]`,
+    `[base][clip]overlay=${HUECO.x}:${HUECO.y}:format=gbrp:eof_action=repeat,trim=duration=${largo},${SALIDA}[v];[1:a]apad,atrim=duration=${largo}[a]`,
     '-map', '[v]', '-map', '[a]', ...fijas, fin)
   return fin
 }
@@ -94,7 +95,7 @@ async function main() {
   const lista = path.join(obra, 'lista.txt')
   fs.writeFileSync(lista, tramos.map(t => `file '${t}'`).join('\n'))
   ff('-f', 'concat', '-safe', '0', '-i', lista, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21',
-    '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-movflags', '+faststart', salida)
+    '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-movflags', '+faststart', salida)
   fs.writeFileSync(salida.replace(/\.mp4$/, '.srt'), subtitulos.join('\n'))
   fs.rmSync(obra, { recursive: true })
 }
