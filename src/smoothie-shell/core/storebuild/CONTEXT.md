@@ -15,8 +15,8 @@ installed, not in the Makefile's `-p` list. Words: `../../GLOSSARY.md` (Store).
 - Repo databases: `geo.mirror.pkgbuild.com/REPO/os/x86_64/REPO.db` for core, extra, multilib
   (Arch's own CDN mirror). Each is a gzip tar of `NAME-VERSION/desc` files (plus directory
   entries and pax headers, skipped); names stay under tar's 100-byte field.
-- Smoothie's own repo: `[smoothie]`'s list (`smoothie.db`, from the `Server` in smoothie-packages'
-  `smoothie-mirrorlist`, the same address every machine updates from), so a curated `[[app]]` for a
+- Smoothie's own repo: `[smoothie]`'s list (`smoothie.db`, from the `Server` in
+  `packaging/smoothie-mirrorlist`, the same address every machine updates from), so a curated `[[app]]` for a
   package only Smoothie ships (an extension, `smoothie-ext-ID`) links as a repo package. It is zstd, not
   gzip, so every repo list is read with `smoothie-pacman`'s reader. It comes first: where a name is
   in both, the machine's pacman takes `[smoothie]`'s, as it sits above core.

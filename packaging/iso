@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Builds the ISO of a commit from the packages in [smoothie]: the three steps of src/smoothie-iso in order.
+#   packaging/iso COMMIT VERSION     as root, on Arch at the day in packaging/arch-day, once
+#                                    packaging/build made VERSION's packages. VERSION test builds an ISO
+#                                    named smoothie-test-..., from any packages
+#   SMOOTHIE_KEYS       the folder with minisign.key, mok.key and mok.crt
+#   SMOOTHIE_BUILD      where packaging/build left its repository (/build)
+#   SMOOTHIE_ISO_WORK, SMOOTHIE_ISO_OUT, SMOOTHIE_ISO_CACHE   src/smoothie-iso/lib.sh ($SMOOTHIE_BUILD/iso/...)
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+commit=${1:?usage: packaging/iso COMMIT VERSION}
+version=${2:?usage: packaging/iso COMMIT VERSION}
+keys=${SMOOTHIE_KEYS:?SMOOTHIE_KEYS: the folder with minisign.key, mok.key and mok.crt}
+build=${SMOOTHIE_BUILD:-/build}
+export SMOOTHIE_ISO_WORK=${SMOOTHIE_ISO_WORK:-$build/iso/work}
+export SMOOTHIE_ISO_OUT=${SMOOTHIE_ISO_OUT:-$build/iso/out}
+export SMOOTHIE_ISO_CACHE=${SMOOTHIE_ISO_CACHE:-$build/iso/cache}
+[ "$EUID" = 0 ] || { echo "iso: run as root" >&2; exit 1; }
+for key in minisign.key mok.key mok.crt; do
+  [ -f "$keys/$key" ] || { echo "iso: $keys/$key is missing" >&2; exit 1; }
+done
+
+# The commit as `main`, tagged, in a clone of its own: this checkout's branches and tags stay as
+# they are, and whoever ships pushes the real tag (docs/RELEASES.md)
+clone=$(mktemp -d)
+trap 'rm -rf "$clone"' EXIT
+full=$(git -c safe.directory='*' -C "$here/.." rev-parse --verify "$commit^{commit}")
+git -c safe.directory='*' clone -q --no-checkout --no-tags "$(realpath "$here/..")" "$clone/smoothie"
+git -C "$clone/smoothie" update-ref refs/heads/main "$full"
+if [ "$version" = test ]; then
+  export SMOOTHIE_ISO_TEST=1
+  git -C "$clone/smoothie" bundle create -q "$clone/smoothie.bundle" main
+else
+  git -C "$clone/smoothie" tag "v$version" main
+  git -C "$clone/smoothie" bundle create -q "$clone/smoothie.bundle" main "v$version"
+fi
+
+rm -rf "$SMOOTHIE_ISO_WORK"
+install -d "${SMOOTHIE_ISO_WORK%/*}" "$SMOOTHIE_ISO_OUT" "$SMOOTHIE_ISO_CACHE"
+iso=$here/../src/smoothie-iso
+"$iso/build-root" "$clone/smoothie.bundle"
+"$iso/build-image" "$keys/minisign.key"
+"$iso/build-iso" "$keys/mok.key" "$keys/mok.crt"
+ls -lh "$SMOOTHIE_ISO_OUT"

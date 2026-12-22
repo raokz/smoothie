@@ -33,12 +33,10 @@ Other branches are short-lived: merged into `dev` or deleted within days.
 
 ## From main to users
 
-The recipes and release tools are in
-[smoothie-packages](https://github.com/raokz/smoothie-packages), which pins the commit of `main` and
-the version. The packages are built once, published to `[smoothie-testing]`, tested there, and the
-same files are then published to `[smoothie]`, which every machine updates from. `[smoothie-testing]` is
-a step of the release, not a channel people choose. The ISO is built from the packages in
-`[smoothie]` (`src/smoothie-iso/CONTEXT.md`).
+The recipes and the release tools are in `packaging/` (its README has every command). The packages
+are built once per release, signed, and published to the `paquetes` release of this repository, which
+is what `[smoothie]` in every machine's pacman reads. The ISO is built from those same packages
+(`src/smoothie-iso/CONTEXT.md`).
 
 A release's packages, its ISO and its tag all name one commit. Shipping is one step by hand: move
 `main`, then tag that commit and push the tag:
@@ -60,19 +58,13 @@ later releases keep the last one, so a machine that missed the urgent release st
 The line is `Urgent: yes` or `Urgent: no`; anything else stops the build. A release tagged without
 it is made urgent by tagging a new one.
 
-A pushed tag is never moved, and a commit on `main` without one is not released. The rest is done
-by jobs of smoothie-packages (`systemd/`) on two machines: one builds and tests, the other holds the
-packages' signing key and is the only one that publishes. Each step stops the release when it fails:
+A pushed tag is never moved, and a commit on `main` without one is not released. Then, on an Arch
+machine at the day in `packaging/arch-day` that holds the signing keys:
 
-1. **Packages, built** (`tools/nightly`, at night when `main` has a new release). It tries the
-   newest day of the Arch archive first: if the build, a new install and an update of an installed
-   machine all pass in VMs, the release moves Arch to that day too. If not, it tries again on the
-   day machines have now, and the release leaves Arch as it is. If neither passes, nothing ships.
-2. **Packages, published** (`tools/publish-nightly`): checked against the tag, signed, and put in
-   `[smoothie-testing]` and then `[smoothie]`.
-3. **The ISO, built** (`tools/nightly-iso`, once `[smoothie]` serves the release): from a bundle of the
-   tagged commit and the packages in `[smoothie]`, so it has the same day of Arch. Two installs must
-   pass in VMs, one of them with Secure Boot from the firmware to the desktop.
-4. **The ISO, published** (`tools/publish-iso`): uploaded with its checksum and its `build.txt` (the
-   release, the commit, and every package with its version), downloaded back and compared, and only
-   then named in `latest.json`, which `raokz.github.io/smoothie/download` follows. The last five ISOs are kept.
+1. **Packages, built and signed**: `packaging/build v2026.12.16 2026.12.16`.
+2. **The ISO, built and tried** in a virtual machine: `packaging/iso v2026.12.16 2026.12.16`.
+3. **Published**: `packaging/publicar paquetes`, then `packaging/publicar iso 2026.12.16`. In that order, since a
+   new install updates from `[smoothie]` on its first day.
+
+Moving Arch forward is changing the day in `packaging/arch-day` in a release of its own: the packages
+are built against that day and every machine takes its Arch packages from it.

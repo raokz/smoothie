@@ -59,9 +59,8 @@ both for a test build, whose ISO is named `smoothie-test-DATE-HASH-x86_64.iso`.
 
 `smoothie/build.txt` on the medium says what the build is made of: the release, the commit, the
 build's hash, the Arch Archive day and every package of the image with its version. The signed
-manifest covers it, and build-iso puts a copy beside the ISO (`NAME.iso.build.txt`). smoothie-packages'
-`tools/upload-iso` publishes that copy with the ISO, after checking the tag on GitHub names the
-commit and `[smoothie]` serves the same Smoothie packages. The hash in an ISO's name is not a commit:
+manifest covers it, and build-iso puts a copy beside the ISO (`NAME.iso.build.txt`). `packaging/publicar iso`
+publishes that copy with the ISO. The hash in an ISO's name is not a commit:
 build.txt leads from one to the other. Tests of these checks: `tests/iso/run`.
 
 The commit also fixes what the build would otherwise take from the clock or make up (`lib.sh`):

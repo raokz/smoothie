@@ -14,7 +14,7 @@ aren't yours.
 - `packages/web/wrangler.jsonc`: served as static assets from Cloudflare Workers on
   `raokz.github.io/smoothie` and `www.raokz.github.io/smoothie`. `packages/web/worker` answers what isn't a file:
   `/download` and `/download.sha256` redirect to the newest ISO, which `latest.json` in the ISO
-  bucket names (smoothie-packages' `tools/publish-iso` writes it), so a release changes nothing here.
+  bucket names (`packaging/publicar` doesn't write it yet: the ISO goes to a GitHub release), so a release changes nothing here.
 - `tools/web-smoothie`: the "try it" demo. It compiles the real shell UI (`src/smoothie-shell/ui`) to
   WebAssembly, so it changes whenever the shell does:
   - `build.sh` configures `src/smoothie-shell/ui` itself (an `if(EMSCRIPTEN)` target, see

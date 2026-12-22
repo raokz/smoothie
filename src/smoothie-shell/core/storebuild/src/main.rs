@@ -45,7 +45,7 @@ const FLATHUB_APPSTREAM: &str = "https://dl.flathub.org/repo/appstream/x86_64/ap
 const AUR_PACKAGES: &str = "https://aur.archlinux.org/packages-meta-ext-v1.json.gz";
 const REPO_MIRROR: &str = "https://geo.mirror.pkgbuild.com";
 const SMOOTHIE_REPO_DB: &str =
-    "https://github.com/raokz/smoothie-packages/releases/download/smoothie/smoothie.db";
+    "https://github.com/raokz/smoothie/releases/download/paquetes/smoothie.db";
 const ARCH_APPSTREAM_SOURCES: &str =
     "https://sources.archlinux.org/other/packages/archlinux-appstream-data";
 const ARCH_APPSTREAM_PACKAGE: &str = "archlinux-appstream-data";

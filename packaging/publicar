@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Publishes what packaging/build and packaging/iso made, as releases of raokz/smoothie (gh, signed in).
+#   packaging/publicar paquetes        [smoothie], which every machine updates from: the release `paquetes`
+#   packaging/publicar iso VERSION     the newest ISO, with its checksum and its build.txt: vVERSION
+#   SMOOTHIE_BUILD   where they were left (/build)
+#   SMOOTHIE_SLUG    the repository (raokz/smoothie)
+set -euo pipefail
+build=${SMOOTHIE_BUILD:-/build}
+slug=${SMOOTHIE_SLUG:-raokz/smoothie}
+# a release's file may weigh up to 2 GiB
+most=$((2 * 1024 * 1024 * 1024 - 1))
+
+release() { # TAG TITLE NOTES
+  gh release view "$1" --repo "$slug" >/dev/null 2>&1 ||
+    gh release create "$1" --repo "$slug" --title "$2" --notes "$3" "${@:4}"
+}
+
+case ${1:-} in
+  paquetes)
+    cd "$build/repo"
+    release paquetes "Packages" "What pacman reads on every Smoothie machine. The ISO is in the newest version's release." --prerelease
+    # the packages first and the lists last, so no machine reads a list that names a missing package
+    gh release upload paquetes --repo "$slug" --clobber ./*.pkg.tar.zst ./*.pkg.tar.zst.sig
+    gh release upload paquetes --repo "$slug" --clobber smoothie.db smoothie.db.sig smoothie.files smoothie.files.sig
+    ;;
+  iso)
+    version=${2:?usage: packaging/publicar iso VERSION}
+    cd "$build/iso/out"
+    iso=$(ls -t smoothie-"$version"-*-x86_64.iso | head -1)
+    sha256sum "$iso" >"$iso.sha256"
+    files=("$iso")
+    if (($(stat -c %s "$iso") > most)); then
+      rm -f "$iso".part-*
+      split --bytes=1900M --numeric-suffixes=1 --suffix-length=1 "$iso" "$iso.part-"
+      files=("$iso".part-*)
+      echo "publicar: over 2 GiB, uploaded in ${#files[@]} parts: cat $iso.part-* > $iso"
+    fi
+    release "v$version" "Smoothie $version" "Write the ISO to a USB stick and start the computer from it."
+    gh release upload "v$version" --repo "$slug" --clobber "${files[@]}" "$iso.sha256" "$iso.build.txt"
+    ;;
+  *)
+    sed -n '2,6s/^# \{0,1\}//p' "$0" >&2
+    exit 2
+    ;;
+esac

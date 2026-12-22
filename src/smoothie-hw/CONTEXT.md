@@ -75,9 +75,8 @@ still fits once it works (broadcom-wl).
   for a fix's module option or kernel parameter, the boot menu for a kernel parameter (only where
   `/boot/grub/grub.cfg` is), `hw installed` / `hw upgraded` for the markers a transaction brought,
   and `hw removing` before a fix package goes.
-- The recipe is `packages/smoothie-hw/PKGBUILD` in smoothie-packages: one `package_smoothie-hw-ID` per fix
-  calling `_fix`, its `depends+=()` written out so .SRCINFO has them; check() fails when
-  pkgname and `make ids` differ, or a package's depends and `hw deps ID`.
+- The recipe is `packaging/smoothie/PKGBUILD`: one `package_smoothie-hw-ID` per fix of `make ids`, with
+  the depends `hw deps ID` names, so a new fix needs no change there.
 - The Store's update (root/etc/smoothie/store-helper, `hardware_fixes`), on a system installed from
   packages: after the upgrade, `hw plan`'s `smoothie-hw-ID` lines installed and removed; a failure
   there is logged and redone by the next update.

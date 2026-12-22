@@ -230,7 +230,7 @@ class Repos(unittest.TestCase):
         self.snapshot.write_text("Server = https://archive.archlinux.org/repos/2026/12/01/$repo/os/$arch\n")
         if mirrorlist:
             self.smoothie_mirrorlist.write_text(
-                "Server = https://github.com/raokz/smoothie-packages/releases/download/$repo\n")
+                "Server = https://github.com/raokz/smoothie/releases/download/paquetes\n")
 
     def test_a_checkout_machine_reads_arch_mirrors_and_has_no_smoothie_repo(self):
         self.conf.write_text(STOCK)
@@ -258,7 +258,7 @@ class Repos(unittest.TestCase):
         self.packaged()
         repos.apply()
         self.assertEqual(self.pacman_conf("--repo-list"), ["smoothie", "core", "extra", "multilib"])
-        self.assertIn("Server = https://github.com/raokz/smoothie-packages/releases/download/smoothie",
+        self.assertIn("Server = https://github.com/raokz/smoothie/releases/download/paquetes",
                       self.pacman_conf("--repo", "smoothie"))
         self.assertEqual(repos.notes(self.conf.read_text(), None), [])
         self.assertEqual(repos.pending(), [])
@@ -295,7 +295,7 @@ class Repos(unittest.TestCase):
         self.assertEqual(self.conf.read_text(), repos.smoothie_conf())
         self.assertEqual(self.pacman_conf("--repo-list"), ["smoothie", "core", "extra", "multilib", "custom"])
         self.assertEqual(self.pacman_conf("--repo", "smoothie")[-1],
-                         "Server = https://github.com/raokz/smoothie-packages/releases/download/smoothie")
+                         "Server = https://github.com/raokz/smoothie/releases/download/paquetes")
 
     def test_a_stale_multilib_file_is_replaced(self):
         self.multilib.write_text("[multilib]\nServer = http://old/\n")

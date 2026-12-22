@@ -215,7 +215,7 @@ if [ -n "$update" ]; then
   scp -q "${ssh_opts[@]}" "$SMOOTHIE_KEYRING/smoothie.gpg" "$admin@$ip:/tmp/smoothie-published.gpg"
   result "the published key trusted ($published_fpr)" on "sudo -n pacman-key --add /tmp/smoothie-published.gpg >/dev/null 2>&1 &&
     sudo -n pacman-key --lsign-key $published_fpr >/dev/null 2>&1"
-  list_repo smoothie Required "${SMOOTHIE_PUBLISHED:-https://github.com/raokz/smoothie-packages/releases/download/smoothie}"
+  list_repo smoothie Required "${SMOOTHIE_PUBLISHED:-https://github.com/raokz/smoothie/releases/download/paquetes}"
 else
   list_repo "$repo_name" "$siglevel" file:///srv/smoothie-test-repo
 fi
