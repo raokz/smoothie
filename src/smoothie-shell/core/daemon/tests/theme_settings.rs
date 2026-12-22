@@ -241,7 +241,7 @@ fn schemes_follow_their_folder_and_broken_files_are_skipped() {
     )
     .unwrap();
     eventually(SHORT_WAIT, || {
-        scheme_ids(&socket) == ["arctic", "ember", "smoothie", "polar"]
+        scheme_ids(&socket) == ["arctic", "ember", "polar", "smoothie"]
     });
     fs::remove_file(schemes.join("polar.toml")).unwrap();
     eventually(SHORT_WAIT, || {

@@ -39,9 +39,9 @@ use smoothie_store_catalog::TodayList;
 
 const ANSWER_WITHIN: Duration = Duration::from_secs(10);
 const DAY: Duration = Duration::from_hours(24);
-const FIREFIX: usize = 1;
-const GIMP: usize = 2;
-const FIREFOX: usize = 3;
+const FIREFIX: usize = 0;
+const GIMP: usize = 1;
+const FIREFOX: usize = 2;
 const INSTALLED_PACKAGES: &[(&str, &str)] = &[
     (
         "firefox-145.0-1",
@@ -152,7 +152,6 @@ fn claude_extension() -> AppEntry<'static> {
 
 fn catalog_bytes() -> Vec<u8> {
     let apps = vec![
-        claude_extension(),
         entry(
             "org.example.Firefix",
             "firefix",
@@ -168,6 +167,7 @@ fn catalog_bytes() -> Vec<u8> {
             vec!["Graphics"],
         ),
         firefox(),
+        claude_extension(),
     ];
     let today = Today {
         day: Some(index(FIREFOX)),
