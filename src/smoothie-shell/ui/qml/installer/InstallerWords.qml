@@ -88,7 +88,7 @@ QtObject {
         sizeOf: (smoothie, left, leaves) => leaves ? `${smoothie}, ${left} stays free` : `${smoothie}, all of it`,
         home: "Your files",
         homeInside: "On the same disk",
-        homeDisk: (model, size) => `On the ${model}, ${size}`,
+        homeDisk: (model, size) => `Erase the ${model}, ${size}`,
         homeKeep: (name, size) => `Keep ${name}, ${size}`,
         homeSub: ({ inside: "They live beside the system.", disk: "That disk is erased too, and holds every home folder.",
                     keep: "Nothing on it is erased. Use the same account name to get your files back." }),
@@ -96,14 +96,19 @@ QtObject {
         swapAuto: "Automatic",
         swapNone: "None",
         swapSub: ({ auto: "Sized for this computer's memory, so it can hibernate.", none: "This computer won't be able to hibernate." }),
+        swapSize: gib => `${Math.round(gib)} GB`,
         swapSized: "Hibernating needs at least as much as the memory."
     })
 
     readonly property var confirm: ({
         replace: model => `Erase part of the ${model}?`,
         replaceSub: "What is listed is erased for good. The rest of the disk stays.",
+        eraseWord: "ERASE",
+        freeAndErase: model => `Install, and erase the ${model}?`,
+        homeSub: "What is listed is erased for good, on both disks.",
         replaceVerb: "erase what is listed",
         replaceNext: "Erase and install",
+        onDisk: model => `On the ${model}`,
         homeDisk: model => `Your files go on the ${model}`,
         homeKept: (name, model) => `Your files stay on ${name}, on the ${model}`,
         erased: "erased",

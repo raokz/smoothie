@@ -12,6 +12,8 @@ InstallStep {
     readonly property bool shrinking: shrink !== null
     readonly property bool erasing: !!plan && !plan.beside
     readonly property bool replacing: flow.replacing
+    readonly property bool homeErased: flow.homeErased && ((home.volume.lost ?? []).length > 0 || !!home.volume.signature)
+    readonly property bool erasesListed: word === InstallerWords.confirm.eraseWord && (homeErased || replacing)
     readonly property var home: flow.plannedHome
     readonly property var swap: plan?.choices?.swap ?? ({ kind: "auto" })
     readonly property string shrunkName: flow.shrunkName
@@ -49,12 +51,13 @@ InstallStep {
     }
 
     title: !plan ? "" : erasing ? InstallerWords.confirm.erase(plan.model)
-         : shrinking ? InstallerWords.confirm.shrink(shrunkName) : replacing ? InstallerWords.confirm.replace(plan.model) : InstallerWords.confirm.free
-    line: !plan ? "" : erasing ? InstallerWords.confirm.eraseSub
+         : shrinking ? InstallerWords.confirm.shrink(shrunkName) : replacing ? InstallerWords.confirm.replace(plan.model)
+         : homeErased ? InstallerWords.confirm.freeAndErase(home.model) : InstallerWords.confirm.free
+    line: !plan ? "" : homeErased ? InstallerWords.confirm.homeSub : erasing ? InstallerWords.confirm.eraseSub
         : shrinking ? InstallerWords.confirm.shrinkSub(shrunkName) : replacing ? InstallerWords.confirm.replaceSub : InstallerWords.confirm.freeSub
     nextText: erasing ? InstallerWords.confirm.eraseNext : shrinking ? InstallerWords.confirm.shrinkNext(shrunkName)
-        : replacing ? InstallerWords.confirm.replaceNext : InstallerWords.confirm.freeNext
-    nextTone: erasing || replacing || flow.homeErased ? "danger" : ""
+        : replacing || homeErased ? InstallerWords.confirm.replaceNext : InstallerWords.confirm.freeNext
+    nextTone: erasing || replacing || homeErased ? "danger" : ""
     nextEnabled: !!plan && typed === word && (!asksTick || flow.bitlockerTick) && medium === "passed"
     nextWhy: medium === "checking" ? InstallerWords.confirm.mediumChecking
            : medium === "failed" ? InstallerCodeWords.refused.medium_failed
@@ -77,71 +80,83 @@ InstallStep {
     }
 
     Column {
+        id: body
         width: page.bodyWidth
         visible: !!page.plan
         spacing: Tokens.gap
 
         SplitBar {
+            id: splitBar
             width: parent.width
             parts: page.barParts()
         }
-        Txt {
-            visible: page.lost.length > 0
-            role: "header"
-            text: InstallerWords.confirm.lost
-        }
-        Group {
+        ScrollBox {
             width: parent.width
-            visible: page.lost.length > 0
-            Repeater {
-                model: page.lostShown
+            maxHeight: page.bodyHeight - page.roomOf([splitBar, powerLine, bitlockerLine, typedField, mediumRow, mediumLine, problemLine], body.spacing)
+            spacing: Tokens.gap
+
+            Txt {
+                visible: page.lost.length > 0
+                role: "header"
+                text: InstallerWords.confirm.lost
+            }
+            Group {
+                width: page.bodyWidth
+                visible: page.lost.length > 0
+                Repeater {
+                    model: page.lostShown
+                    SettingsRow {
+                        required property var modelData
+                        lead: Tokens.glyphDrive
+                        title: InstallerCodeWords.contentsName(modelData)
+                        value: Format.bytes(modelData.size_bytes)
+                        destructive: true
+                    }
+                }
                 SettingsRow {
-                    required property var modelData
-                    lead: Tokens.glyphDrive
-                    title: InstallerCodeWords.contentsName(modelData)
-                    value: Format.bytes(modelData.size_bytes)
+                    visible: page.lostShown.length < page.lost.length
+                    title: Format.count(page.lost.length - page.lostShown.length, "more part", "more parts")
+                    value: Format.bytes(page.lost.slice(page.lostShown.length).reduce((sum, part) => sum + part.size_bytes, 0))
                     destructive: true
                 }
             }
-            SettingsRow {
-                visible: page.lostShown.length < page.lost.length
-                title: Format.count(page.lost.length - page.lostShown.length, "more part", "more parts")
-                value: Format.bytes(page.lost.slice(page.lostShown.length).reduce((sum, part) => sum + part.size_bytes, 0))
-                destructive: true
-            }
-        }
-        Group {
-            width: parent.width
-            SettingsRow {
-                visible: page.shrinking
-                lead: Tokens.glyphDrive
-                title: page.shrinking ? InstallerWords.confirm.shrinks(page.shrunkName, Format.bytes(page.shrink.old_size_bytes),
-                                                               Format.bytes(page.shrink.new_size_bytes)) : ""
-            }
-            SettingsRow {
-                lead: Tokens.glyphLocked
-                title: InstallerWords.confirm.gets(Format.bytes(page.smoothieBytes))
-                value: page.encrypted
-            }
-            SettingsRow {
-                visible: page.home !== null
-                lead: Tokens.glyphDrive
-                title: !page.home ? "" : page.flow.homeErased ? InstallerWords.confirm.homeDisk(page.home.model)
-                    : InstallerWords.confirm.homeKept(InstallerCodeWords.contentsName(page.home.volume.partition), page.home.model)
-                value: page.flow.homeErased ? InstallerWords.confirm.erased : InstallerWords.confirm.kept
-            }
-            SettingsRow {
-                visible: page.swap.kind !== "auto"
-                title: InstallerWords.confirm.swap
-                value: page.swap.kind === "size" ? Format.bytes(page.swap.bytes) : InstallerWords.confirm.noSwap
-            }
-            SettingsRow {
-                visible: page.plan?.choices?.starts_windows === true
-                title: InstallerWords.confirm.startsWindows
-                titleLines: 2
+            Group {
+                width: page.bodyWidth
+                SettingsRow {
+                    visible: page.shrinking
+                    lead: Tokens.glyphDrive
+                    title: page.shrinking ? InstallerWords.confirm.shrinks(page.shrunkName, Format.bytes(page.shrink.old_size_bytes),
+                                                                   Format.bytes(page.shrink.new_size_bytes)) : ""
+                }
+                SettingsRow {
+                    lead: Tokens.glyphLocked
+                    title: InstallerWords.confirm.gets(Format.bytes(page.smoothieBytes))
+                    sub: page.flow.disks.length > 1 && !page.erasing ? InstallerWords.confirm.onDisk(page.plan?.model ?? "") : ""
+                    value: page.encrypted
+                }
+                SettingsRow {
+                    visible: page.home !== null
+                    lead: Tokens.glyphDrive
+                    title: !page.home ? "" : page.flow.homeErased ? InstallerWords.confirm.homeDisk(page.home.model)
+                        : InstallerWords.confirm.homeKept(InstallerCodeWords.contentsName(page.home.volume.partition), page.home.model)
+                    value: page.homeErased ? InstallerWords.confirm.erased : page.flow.homeErased ? "" : InstallerWords.confirm.kept
+                }
+                SettingsRow {
+                    visible: page.swap.kind !== "auto"
+                    lead: Tokens.glyphChip
+                    title: InstallerWords.confirm.swap
+                    value: page.swap.kind === "size" ? InstallerWords.choices.swapSize(page.swap.bytes / Tokens.gibBytes) : InstallerWords.confirm.noSwap
+                }
+                SettingsRow {
+                    visible: page.plan?.choices?.starts_windows === true
+                    lead: Tokens.glyphPower
+                    title: InstallerWords.confirm.startsWindows
+                    titleLines: 2
+                }
             }
         }
         Txt {
+            id: powerLine
             width: parent.width
             visible: page.shrinking
             role: "caption"
@@ -149,6 +164,7 @@ InstallStep {
             text: InstallerWords.confirm.power
         }
         CheckLine {
+            id: bitlockerLine
             visible: page.asksTick
             text: InstallerWords.confirm.bitlocker
             chosen: page.flow.bitlockerTick
@@ -159,9 +175,9 @@ InstallStep {
             id: typedField
             width: parent.width
             visible: page.word !== ""
-            label: InstallerWords.confirm.typeTo(page.word, page.erasing ? InstallerWords.confirm.eraseVerb(page.plan?.model ?? "")
+            label: InstallerWords.confirm.typeTo(page.word, page.erasesListed ? InstallerWords.confirm.replaceVerb
+                                                 : page.erasing ? InstallerWords.confirm.eraseVerb(page.plan?.model ?? "")
                                                  : page.shrinking ? InstallerWords.confirm.shrinkVerb(page.shrunkName)
-                                                 : page.replacing || page.flow.homeErased ? InstallerWords.confirm.replaceVerb
                                                  : InstallerWords.confirm.freeVerb)
             mono: true
             bad: page.near || page.problem !== ""
@@ -173,6 +189,7 @@ InstallStep {
             onEdited: text => page.edited(text)
         }
         Row {
+            id: mediumRow
             visible: page.medium === "checking"
             spacing: Tokens.gap
             Spinner {
@@ -185,6 +202,7 @@ InstallStep {
             }
         }
         Txt {
+            id: mediumLine
             width: parent.width
             visible: page.medium === "failed"
             role: "danger"
@@ -192,6 +210,7 @@ InstallStep {
             text: InstallerCodeWords.refused.medium_failed
         }
         Txt {
+            id: problemLine
             width: parent.width
             visible: page.word === "" && page.problem !== ""
             role: "danger"

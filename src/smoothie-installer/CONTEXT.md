@@ -77,6 +77,30 @@ set and `rustfmt.toml` here are copies of that workspace's.
   so no other system's gpt-auto generator mounts it. The root ends on a MiB boundary before the
   backup GPT. smoothie-undo expects this layout.
 
+## What a plan can choose (`plan/choices.rs`, `plan/manual.rs`)
+
+`plan` carries `options{root_bytes, swap, home}`, all optional; what was chosen comes back in the
+plan (`choices`), under its digest, so Confirm covers it.
+
+- **By hand** (`PlanKind::Manual{delete, at_bytes}`): a beside plan whose room is the free region that
+  holds `at_bytes` once the partitions in `delete` are gone. Any deletion asks for `ERASE`. Each one is
+  recorded in the ledger as it is deleted (`DiskChange::PartitionDeleted`), and deletions are never
+  undone: their data can't be trusted after another table was written.
+- **Size** (`root_bytes`): a smaller root, the rest of the room left free. A shrink sets its size by
+  what the neighbour keeps, so it takes none.
+- **Swap**: `auto` (by the memory, as always), `none`, or a size. It is a swapfile in every case.
+- **Home** (`steps/home.rs`, `steps/target/home_volume.rs`): `inside`, another whole `disk`, or a
+  partition to `keep`. A whole disk is erased too, so its partitions join the lost list and the typed
+  word becomes `ERASE`; when the plan encrypts, it gets its own LUKS volume, opened by a key in
+  `/etc/cryptsetup-keys.d/home.key` on the encrypted root, with the disk passphrase and the recovery
+  key in other slots. A kept one is only mounted and only gains what is missing: the account's folder
+  is used if it exists, and the account takes the uid that owns it. `Partition.can_be_home` says which
+  partitions qualify (a mountable Linux filesystem that is no system's root).
+- **Windows on another disk** (`starts_windows`): found by the scan, not chosen. The boot step adds the
+  start menu entry of `src/smoothie-windows-boot`.
+- BitLocker refuses only a shrink of that drive. Free space beside it, and any other disk, are fine.
+- A reinstall (Repair) keeps `fstab`, `crypttab` and the home key, so a separate home comes back.
+
 ## The socket and its sessions (`engine/src/server`, `state/sessions.rs`)
 
 - One JSON object per line, at most `MAX_REQUEST_BYTES` (64 KiB); a longer line, a line cut off by
@@ -484,7 +508,8 @@ through the same `exact_account` the live engine uses), `medium_fault`, `unfinis
 none) and `repair{found, passphrase, hibernated, undo_points, fails}` (`fails` names the repair job
 that fails). Shipped: a blank 512 GB NVMe, a Windows 11 laptop with BitLocker (whole offered,
 shrink refused) and the same without BitLocker (shrink offered), two disks with the live stick
-refused, and a copy that fails at 60 %. Whole plans go through the real `plan_whole_disk`; shrink
+refused, two disks to choose by hand on (Windows 11 with free space after it; a Linux with a
+`/home` partition of its own), and a copy that fails at 60 %. Whole plans go through the real `plan_whole_disk`; shrink
 plans are made by the fixture. A `log_report` reads a log of each step up to the planned failure,
 on build `fixture` and machine `Fixture Laptop 14`.
 

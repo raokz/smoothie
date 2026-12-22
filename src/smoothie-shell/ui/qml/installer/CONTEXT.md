@@ -75,7 +75,8 @@ control to the first window on `hello`.
 |---|---|---|
 | unfinished | the engine's phase is `unfinished` | sends `unfinished{action}` |
 | hello | first otherwise | `answer language`. Links: "Try Smoothie first" (`try_smoothie`), "Repair Smoothie" |
-| disk | always | sends `plan` |
+| disk | always | sends `plan`, or goes to choices |
+| choices | after "More choices" or "Choose by hand" | sends `plan` with its `options` |
 | confirm | after a plan | sends `confirm` with the typed word and the BitLocker tick |
 | keyboard | after confirm | `answer keyboard` |
 | account | | `answer user`, then `answer hostname` (from the engine's `suggest_names`) |
@@ -105,6 +106,12 @@ What decides each screen:
   drag in 8 GB steps, Page Up/Down 64 GB, Home/End), bounded by the option's keep bounds, or by a
   `state.shrink_checks` result (keyed `disk/partition`) when the option needs a check first. The encryption switch is on by
   default and goes with the plan. The bar shows the disk as it will be.
+  A disk with partitions also offers "Choose by hand", and one that holds a Smoothie offers to
+  reinstall it keeping the files, which is Repair's reinstall.
+- **choices** (`InstallChoices`, its values in `flow.choices`, an `InstallerChoices`) is folded away so
+  most people never meet it. By hand it lists every partition and free region in disk order, each
+  with Keep, Delete or Smoothie here; the room is worked out here only to draw the size slider, and
+  the engine decides again. Then the size (not for a shrink), where the files live, and the swap.
 - **confirm** is built from the `plan` message alone, never the disk page's choices: the title
   and button follow the plan (no `beside` erases, `beside.shrink` shrinks, else free space), the
   sizes are the plan's root partition and `beside.shrink.new_size_bytes`, the typed word is the

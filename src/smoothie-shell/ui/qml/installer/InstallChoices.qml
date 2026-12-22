@@ -6,7 +6,7 @@ InstallStep {
 
     readonly property InstallerChoices choices: flow.choices
     readonly property var swaps: [[InstallerWords.choices.swapAuto, "auto"], [InstallerWords.choices.swapNone, "none"]]
-        .concat(Tokens.installerSwapGib.map(gib => [`${gib} GB`, `${gib * Tokens.gibBytes}`]))
+        .concat(Tokens.installerSwapGib.map(gib => [InstallerWords.choices.swapSize(gib), `${gib * Tokens.gibBytes}`]))
 
     title: choices.manual ? InstallerWords.choices.manualTitle : InstallerWords.choices.title
     line: choices.manual ? InstallerWords.choices.manualLine : InstallerWords.choices.line
@@ -31,7 +31,7 @@ InstallStep {
                     id: slotRow
                     required property var modelData
                     readonly property bool isFree: modelData.number < 0
-                    lead: isFree ? "" : Tokens.glyphDrive
+                    lead: Tokens.glyphDrive
                     title: modelData.name
                     sub: Format.bytes(modelData.size)
                     subNum: true

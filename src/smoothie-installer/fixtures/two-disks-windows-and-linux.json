@@ -1,0 +1,167 @@
+{
+  "machine": {
+    "firmware": "uefi",
+    "disks": [
+      {
+        "id": "nvme-Example_NVMe_2TB_S7DNNX0T112233C",
+        "path": "/dev/nvme0n1",
+        "model": "Example NVMe 2TB",
+        "size_bytes": 2000398934016,
+        "logical_sector_bytes": 512,
+        "physical_sector_bytes": 4096,
+        "sequence": 3,
+        "transport": "nvme",
+        "removable": false,
+        "signature": null,
+        "partitions": [
+          {
+            "path": "/dev/nvme0n1p1",
+            "number": 1,
+            "start_bytes": 1048576,
+            "size_bytes": 104857600,
+            "contents": {
+              "kind": "filesystem",
+              "fs": "vfat",
+              "label": "SYSTEM"
+            },
+            "system": {
+              "kind": "windows",
+              "name": "Windows 11"
+            }
+          },
+          {
+            "path": "/dev/nvme0n1p2",
+            "number": 2,
+            "start_bytes": 105906176,
+            "size_bytes": 16777216,
+            "contents": {
+              "kind": "unknown"
+            }
+          },
+          {
+            "path": "/dev/nvme0n1p3",
+            "number": 3,
+            "start_bytes": 122683392,
+            "size_bytes": 999292928000,
+            "contents": {
+              "kind": "filesystem",
+              "fs": "ntfs",
+              "label": "Windows"
+            },
+            "system": {
+              "kind": "windows",
+              "name": "Windows 11"
+            }
+          },
+          {
+            "path": "/dev/nvme0n1p4",
+            "number": 4,
+            "start_bytes": 999415611392,
+            "size_bytes": 786432000,
+            "contents": {
+              "kind": "filesystem",
+              "fs": "ntfs",
+              "label": "Recovery"
+            }
+          }
+        ],
+        "whole": {
+          "state": "available"
+        },
+        "beside": [
+          {
+            "kind": "free_space",
+            "region": {
+              "start_bytes": 1000202043392,
+              "size_bytes": 1000195751936
+            },
+            "availability": {
+              "state": "available"
+            }
+          },
+          {
+            "kind": "shrink",
+            "partition": 3,
+            "min_keep_bytes": 332859965440,
+            "max_keep_bytes": 962785705984,
+            "needs_check": false,
+            "availability": {
+              "state": "available"
+            }
+          }
+        ]
+      },
+      {
+        "id": "ata-Example_SSD_1TB_S6PUNX0R445566D",
+        "path": "/dev/sda",
+        "model": "Example SSD 1TB",
+        "size_bytes": 1000204886016,
+        "logical_sector_bytes": 512,
+        "physical_sector_bytes": 4096,
+        "sequence": 4,
+        "transport": "sata",
+        "removable": false,
+        "signature": null,
+        "partitions": [
+          {
+            "path": "/dev/sda1",
+            "number": 1,
+            "start_bytes": 1048576,
+            "size_bytes": 1073741824,
+            "contents": {
+              "kind": "filesystem",
+              "fs": "vfat",
+              "label": null
+            },
+            "system": {
+              "kind": "linux",
+              "name": "Fedora Linux 43"
+            }
+          },
+          {
+            "path": "/dev/sda2",
+            "number": 2,
+            "start_bytes": 1074790400,
+            "size_bytes": 214748364800,
+            "contents": {
+              "kind": "filesystem",
+              "fs": "btrfs",
+              "label": "fedora"
+            },
+            "system": {
+              "kind": "linux",
+              "name": "Fedora Linux 43"
+            }
+          },
+          {
+            "path": "/dev/sda3",
+            "number": 3,
+            "start_bytes": 215823155200,
+            "size_bytes": 429496729600,
+            "contents": {
+              "kind": "filesystem",
+              "fs": "ext4",
+              "label": "home"
+            },
+            "can_be_home": true
+          }
+        ],
+        "whole": {
+          "state": "available"
+        },
+        "beside": [
+          {
+            "kind": "free_space",
+            "region": {
+              "start_bytes": 645319884800,
+              "size_bytes": 354883207168
+            },
+            "availability": {
+              "state": "available"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

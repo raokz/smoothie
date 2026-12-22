@@ -32,6 +32,15 @@ _Avoid_: clean install, wipe install
 An install that keeps another system on the same disk (Windows, another Linux, or both).
 _Avoid_: dual boot (only when talking to people), alongside, side by side
 
+**By hand**:
+A beside install where the person picks which partitions are deleted and where Smoothie goes.
+_Avoid_: manual partitioning (only when talking to people), custom, advanced
+
+**Home place**:
+Where `/home` lives: inside Smoothie's own partition, on another disk given to it whole, or on a
+partition that already held one and is kept.
+_Avoid_: data disk, home mount
+
 **Neighbour**:
 The other system a beside install keeps.
 _Avoid_: other OS, existing system

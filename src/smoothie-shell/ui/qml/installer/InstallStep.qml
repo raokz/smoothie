@@ -28,6 +28,9 @@ FocusScope {
     signal proceeded()
     signal acted(string action, Item button)
 
+    function roomOf(items: list<Item>, gap: real): real {
+        return items.reduce((sum, item) => item.visible ? sum + item.height + gap : sum, 0)
+    }
     function proceed(): void {
         if (nextShown && nextEnabled && !busy)
             proceeded()

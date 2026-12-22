@@ -4,6 +4,7 @@ import QtQuick
 InstallStep {
     id: page
 
+    property bool ready: false
     readonly property var disks: flow.disks
     readonly property var disk: disks.find(entry => entry.id === flow.diskId) ?? null
     readonly property string size: disk ? Format.bytes(disk.size_bytes) : ""
@@ -123,9 +124,6 @@ InstallStep {
         const left = option.part.size_bytes - flow.smoothieBytes
         return [{ name: option.name, value: left, text: Format.bytes(left), look: "medium" }, smoothie, other]
     }
-    function roomOf(items: list<Item>, gap: real): real {
-        return items.reduce((sum, item) => item.visible ? sum + item.height + gap : sum, 0)
-    }
     function chooseDiskFrom(button: Item): void {
         flow.menu.under(button, disks.map(entry => [`${entry.model} · ${Format.bytes(entry.size_bytes)}`, () => page.pickDisk(entry.id),
                                                     entry.id === flow.diskId ? "checked" : "unchecked"]),
@@ -141,10 +139,13 @@ InstallStep {
     first: options.length > 0 ? optionList : null
     focusAt: first
 
-    onDisksChanged: settleChoice()
+    onDisksChanged: if (ready) settleChoice()
     onSmoothieLeastChanged: if (option?.kind === "shrink") flow.smoothieBytes = settledSize(flow.smoothieBytes)
     onSmoothieMostChanged: if (option?.kind === "shrink") flow.smoothieBytes = settledSize(flow.smoothieBytes)
-    Component.onCompleted: settleChoice()
+    Component.onCompleted: {
+        ready = true
+        settleChoice()
+    }
     actions: flow.choices.open || !nextEnabled || option.kind === "reinstall" ? [] : [{ id: "choices", text: InstallerWords.disk.more }]
     onActed: {
         flow.choices.wanted = true

@@ -139,19 +139,23 @@ fn choose(
             Some(home_on(disk, *sequence, volume))
         }
     };
+    let erased = home
+        .as_ref()
+        .filter(|home| matches!(home.volume, HomeVolume::WholeDisk { .. }))
+        .map(|home| home.disk.clone());
     body.choices = PlanChoices {
         swap: options.swap,
         home,
-        starts_windows: windows_elsewhere(machine, &body.disk),
+        starts_windows: windows_elsewhere(machine, &body.disk, erased.as_ref()),
     };
     Ok(())
 }
 
-fn windows_elsewhere(machine: &Machine, target: &DiskId) -> bool {
+fn windows_elsewhere(machine: &Machine, target: &DiskId, erased: Option<&DiskId>) -> bool {
     machine
         .disks
         .iter()
-        .filter(|disk| disk.id != *target)
+        .filter(|disk| disk.id != *target && Some(&disk.id) != erased)
         .flat_map(|disk| &disk.partitions)
         .filter_map(|partition| partition.system.as_ref())
         .any(|system| system.kind == SystemKind::Windows)

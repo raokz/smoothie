@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use smoothie_install_proto::HomeVolume;
 use smoothie_install_proto::MediumCheck;
 use smoothie_install_proto::Partition;
@@ -58,6 +60,13 @@ pub(in crate::app) enum Planned {
     Replace,
 }
 
+fn home_disk_erased(body: &PlanBody) -> Option<&PlannedHome> {
+    body.choices.home.as_ref().filter(|home| {
+        matches!(&home.volume, HomeVolume::WholeDisk { lost, signature, .. }
+            if !lost.is_empty() || signature.is_some())
+    })
+}
+
 fn lost_partitions(body: &PlanBody) -> Vec<Partition> {
     let mut lost = body.lost.clone();
     if let Some(PlannedHome {
@@ -67,6 +76,7 @@ fn lost_partitions(body: &PlanBody) -> Vec<Partition> {
     {
         lost.extend(on_home.iter().cloned());
     }
+    lost.sort_by_key(|part| (part.system.is_none(), Reverse(part.size_bytes)));
     lost
 }
 
@@ -206,7 +216,7 @@ impl Flow {
             };
         };
         let model = &offered.plan.body.model;
-        let (title, line, next, verb) = match &planned {
+        let (mut title, mut line, mut next, mut verb) = match &planned {
             Planned::Erase => (
                 confirm::erase(model),
                 confirm::ERASE_SUB.to_owned(),
@@ -232,6 +242,14 @@ impl Flow {
                 confirm::FREE_VERB.to_owned(),
             ),
         };
+        if let Some(home) = home_disk_erased(&offered.plan.body) {
+            confirm::HOME_SUB.clone_into(&mut line);
+            confirm::REPLACE_VERB.clone_into(&mut verb);
+            if matches!(planned, Planned::Free) {
+                title = confirm::free_and_erase(&home.model);
+                confirm::REPLACE_NEXT.clone_into(&mut next);
+            }
+        }
         let word = self.typed_word();
         let ready = word.is_none_or(|word| self.confirm.typed.text() == word)
             && (!self.asks_tick() || self.confirm.tick);

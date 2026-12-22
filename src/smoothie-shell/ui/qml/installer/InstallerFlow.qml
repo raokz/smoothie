@@ -22,7 +22,7 @@ QtObject {
     readonly property var shrunkPart: plannedShrink ? (disks.find(entry => entry.id === plan.disk)?.partitions ?? []).find(part => part.number === plannedShrink.partition) ?? null : null
     readonly property var plannedHome: plan?.choices?.home ?? null
     readonly property bool homeErased: plannedHome?.volume?.kind === "whole_disk"
-    readonly property var plannedLost: (plan?.lost ?? []).concat(homeErased ? plannedHome.volume.lost ?? [] : [])
+    readonly property var plannedLost: systemsFirst((plan?.lost ?? []).concat(homeErased ? plannedHome.volume.lost ?? [] : []))
     readonly property bool replacing: (plan?.beside?.deleted ?? []).length > 0
     readonly property string shrunkName: !plannedShrink ? "" : shrunkPart ? InstallerCodeWords.contentsName(shrunkPart) : plannedShrink.path
     readonly property var values: state.answer_values ?? ({})
@@ -144,6 +144,9 @@ QtObject {
     function next(): void {
         if (index + 1 < steps.length)
             leaveTo(steps[index + 1])
+    }
+    function systemsFirst(parts: var): var {
+        return parts.sort((one, other) => (other.system ? 1 : 0) - (one.system ? 1 : 0) || other.size_bytes - one.size_bytes)
     }
     function back(): void {
         if (waiting || !canBack)

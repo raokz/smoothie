@@ -199,9 +199,15 @@ pub(crate) mod confirm {
     pub(crate) const REPLACE_VERB: &str = "erase what is listed";
     pub(crate) const REPLACE_SUB: &str =
         "What is listed is erased for good. The rest of the disk stays.";
+    pub(crate) const HOME_SUB: &str = "What is listed is erased for good, on both disks.";
     pub(crate) const STARTS_WINDOWS: &str =
         "Windows on the other disk stays, and gets its own place in the start menu.";
     pub(crate) const SWAP_NONE: &str = "No swap";
+
+    #[must_use]
+    pub(crate) fn free_and_erase(model: &str) -> String {
+        format!("Install, and erase the {model}?")
+    }
 
     #[must_use]
     pub(crate) fn replace(model: &str) -> String {
