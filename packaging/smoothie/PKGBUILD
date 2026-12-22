@@ -1,0 +1,183 @@
+# Maintainer: raokz
+# Every Smoothie package built from this repository, one version for all of them: the build's day
+# (docs/RELEASES.md). `packaging/build` runs it with SMOOTHIE_SRC, a clean clone of the commit being
+# built, and SMOOTHIE_VERSION; the build folders in XDG_CACHE_HOME stay between runs, so a second build
+# compiles only what changed.
+# shellcheck disable=SC2034,SC2154,SC2164
+
+: "${SMOOTHIE_SRC:?run packaging/build}"
+_fixes=($(make -s -C "$SMOOTHIE_SRC/src/smoothie-hw" ids))
+_hyprland=$(pacman -Q hyprland | cut -d' ' -f2)
+_qt=$(pacman -Q qt6-base | cut -d' ' -f2)
+
+pkgbase=smoothie
+pkgname=(smoothie smoothie-system smoothie-desktop smoothie-shell smoothie-hypr-plugins smoothie-tools
+  smoothie-inbox smoothie-link smoothie-dictate smoothie-camera smoothie-qt-theme smoothie-undo smoothie-plymouth
+  smoothie-wallpapers smoothie-sounds smoothie-ext-claude "${_fixes[@]/#/smoothie-hw-}")
+pkgver=${SMOOTHIE_VERSION:?run packaging/build}
+pkgrel=1
+pkgdesc="Smoothie, a desktop on Hyprland and Arch Linux"
+arch=(x86_64)
+url="https://github.com/raokz/smoothie"
+license=(GPL-3.0-only)
+options=(!debug !lto)
+
+_src=$SMOOTHIE_SRC/src
+_plugins=($(cd "$_src/hypr/plugins" && printf '%s\n' */Makefile | sed 's|/Makefile||'))
+_tools=(smoothie-gio-launch smoothie-mount smoothie-shell-send smoothie-nightlight)
+
+build() {
+  local p
+  for p in "${_plugins[@]}"; do make -C "$_src/hypr/plugins/$p"; done
+  for p in "${_tools[@]}" smoothie-camera smoothie-qt-theme smoothie-inbox smoothie-link; do make -C "$_src/$p"; done
+  "$_src/smoothie-camera/face-model.sh"
+  make -C "$_src/extensions/claude" program
+  make -C "$_src/smoothie-shell" all
+}
+
+# a project's own `make install`
+_project() { make -C "$_src/$1" install PREFIX=/usr DESTDIR="$pkgdir"; }
+
+package_smoothie() {
+  pkgdesc="Smoothie: the whole desktop"
+  arch=(any)
+  install -d "$pkgdir"
+  # packages.txt without what only a checkout builds with, the graphics makers' packages (the
+  # installer adds this machine's) and what the Store may remove
+  local none list dev
+  none=$(mktemp -d)
+  install -d "$none/sys/bus/pci/devices"
+  list=$(SMOOTHIE_SYSROOT=$none "$SMOOTHIE_SRC/root/packages" store)
+  dev=$(SMOOTHIE_SYSROOT=$none "$SMOOTHIE_SRC/root/packages" dev)
+  rm -rf "$none"
+  mapfile -t optdepends < <(awk '$2 == "optional" { print $1 }' <<<"$list")
+  mapfile -t depends < <(awk '$2 == "" { print $1 }' <<<"$list" | grep -vxF -f <(sed 's/[<>=].*//' <<<"$dev"))
+  local p
+  for p in system desktop shell hypr-plugins tools inbox link dictate camera qt-theme undo plymouth wallpapers sounds; do
+    depends+=("smoothie-$p=$pkgver-$pkgrel")
+  done
+  optdepends+=("smoothie-ext-claude: the Claude extension")
+}
+
+package_smoothie-system() {
+  pkgdesc="Smoothie's root side: helpers, units, settings"
+  depends=(smoothie-keyring smoothie-mirrorlist smoothie-snapshot python ufw nftables iwd fwupd polkit sudo systemd
+    systemd-resolvconf util-linux shadow gnome-keyring mkinitcpio iproute2)
+  provides=("smoothie-urgent=0")
+  install=$SMOOTHIE_SRC/pkg/smoothie-system.install
+  make -C "$SMOOTHIE_SRC" install-system DESTDIR="$pkgdir"
+  mapfile -t backup <"$pkgdir/usr/share/smoothie/system/backup"
+}
+
+package_smoothie-desktop() {
+  pkgdesc="Smoothie's desktop: settings, scripts, units, themes"
+  depends=(smoothie-system hyprland uwsm python jq xdg-utils xdg-user-dirs stow zsh)
+  install=$SMOOTHIE_SRC/pkg/smoothie-desktop.install
+  make -C "$SMOOTHIE_SRC" install-desktop DESTDIR="$pkgdir"
+  cd "$pkgdir"
+  mapfile -t backup < <(find etc -type f)
+}
+
+package_smoothie-shell() {
+  pkgdesc="Smoothie's shell: the bar, the panels, Settings, the Store and the graphical installer"
+  depends=("qt6-base=$_qt" qt6-declarative qt6-wayland qt6-svg qt6-shadertools qt6-imageformats qt6-multimedia
+    qt6-multimedia-ffmpeg kimageformats layer-shell-qt libqalculate poppler libpipewire opus libxkbcommon sqlite
+    ffmpeg libpulse fontconfig pam onnxruntime-cpu wayland)
+  _project smoothie-shell
+}
+
+package_smoothie-hypr-plugins() {
+  pkgdesc="Smoothie's Hyprland plugins, built for this Hyprland"
+  depends=("hyprland=$_hyprland")
+  local p
+  for p in "${_plugins[@]}"; do _project "hypr/plugins/$p"; done
+}
+
+package_smoothie-tools() {
+  pkgdesc="Smoothie's small programs: night light, mounts, launching"
+  depends=(glibc wayland glib2)
+  local p
+  for p in "${_tools[@]}"; do _project "$p"; done
+}
+
+package_smoothie-inbox() {
+  pkgdesc="Smoothie's mail"
+  depends=(gcc-libs sqlite)
+  _project smoothie-inbox
+}
+
+package_smoothie-link() {
+  pkgdesc="Smoothie Link: the phone beside the desktop"
+  depends=(gcc-libs)
+  _project smoothie-link
+}
+
+package_smoothie-dictate() {
+  pkgdesc="Smoothie's dictation"
+  arch=(any)
+  depends=(python)
+  _project smoothie-dictate
+}
+
+package_smoothie-camera() {
+  pkgdesc="Smoothie's cameras"
+  depends=(gstreamer gst-plugins-base-libs onnxruntime-cpu acl systemd-libs v4l2loopback-dkms)
+  _project smoothie-camera
+}
+
+package_smoothie-qt-theme() {
+  pkgdesc="Smoothie's look for Qt apps"
+  depends=("qt6-base=$_qt")
+  _project smoothie-qt-theme
+}
+
+package_smoothie-undo() {
+  pkgdesc="Undoes an update that went wrong, from the start-up menu"
+  arch=(any)
+  depends=(python btrfs-progs snapper systemd)
+  backup=(etc/smoothie-undo/watch)
+  make -C "$_src/smoothie-undo" install DESTDIR="$pkgdir"
+}
+
+package_smoothie-plymouth() {
+  pkgdesc="Smoothie's start-up screen"
+  arch=(any)
+  depends=(plymouth smoothie-system)
+  install=$SMOOTHIE_SRC/pkg/smoothie-plymouth.install
+  make -C "$_src/smoothie-plymouth" install DESTDIR="$pkgdir"
+}
+
+package_smoothie-wallpapers() {
+  pkgdesc="Each theme's first wallpaper"
+  arch=(any)
+  local dest=$pkgdir/usr/share/smoothie/wallpapers/raokz/smoothie-wallpapers
+  cd "$SMOOTHIE_SRC/packaging/smoothie-wallpapers"
+  install -Dm644 -t "$dest" ./*.jpg ./*.png
+  install -Dm644 -t "$dest/defaults" defaults/*
+}
+
+package_smoothie-sounds() {
+  pkgdesc="Smoothie's sounds"
+  arch=(any)
+  license=(CC-BY-4.0)
+  local sums=$SMOOTHIE_SRC/theme/sounds/smoothie-belen.sha256 dest=$pkgdir/usr/share/sounds/smoothie-belen sum path
+  cd "$SMOOTHIE_SRC/packaging/smoothie-sounds/smoothie-belen"
+  sha256sum -c --quiet "$sums"
+  while read -r sum path; do install -Dm644 "$path" "$dest/$path"; done <"$sums"
+}
+
+package_smoothie-ext-claude() {
+  pkgdesc="Smoothie's Claude extension"
+  depends=(smoothie-shell)
+  _project extensions/claude
+}
+
+_fix() {
+  local id=${pkgname#smoothie-hw-}
+  pkgdesc="Smoothie's fix for some hardware: $id"
+  arch=(any)
+  mapfile -t depends < <(python3 -I "$SMOOTHIE_SRC/root/etc/smoothie/hw" --fixes "$_src/smoothie-hw/fixes" deps "$id" | grep .)
+  depends+=(smoothie-system)
+  make -C "$_src/smoothie-hw" install ID="$id" PREFIX=/usr DESTDIR="$pkgdir"
+}
+for _id in "${_fixes[@]}"; do eval "package_smoothie-hw-$_id() { _fix; }"; done

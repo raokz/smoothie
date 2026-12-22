@@ -493,7 +493,7 @@ fn a_keyring_refusing_a_key_from_the_future_blames_the_clock() {
     runner.complain(
         &populate,
         1,
-        "gpg: key C3131838D5E7CCAE was created 32 days in the future (time warp or clock problem)\n==> ERROR: 82A09AC0259A616AC1F94A48C3131838D5E7CCAE could not be locally signed.",
+        "gpg: key E3346CE20DC3A157 was created 32 days in the future (time warp or clock problem)\n==> ERROR: F2EBE76BC4A2786263E22087E3346CE20DC3A157 could not be locally signed.",
     );
     let (_, result) = packages.install(runner, &hardware_packages());
     assert_eq!(result.unwrap_err().code, ErrorCode::ClockWrong);

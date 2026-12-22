@@ -1,0 +1,16 @@
+# Maintainer: raokz
+# Where [smoothie] is served from: the "paquetes" release of the repository (packaging/publicar).
+pkgname=smoothie-mirrorlist
+pkgver=20261222
+pkgrel=1
+pkgdesc="Where Smoothie's packages come from"
+arch=(any)
+url="https://github.com/raokz/smoothie"
+license=(GPL-3.0-only)
+backup=(etc/pacman.d/smoothie-mirrorlist)
+source=(smoothie-mirrorlist)
+sha256sums=(SKIP)
+
+package() {
+  install -Dm644 -t "$pkgdir/etc/pacman.d" smoothie-mirrorlist
+}

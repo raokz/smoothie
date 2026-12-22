@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Builds every Smoothie package of a commit and puts them, signed, in a pacman repository.
+#   packaging/build COMMIT VERSION [RECIPE...]     as root, on Arch at the day in packaging/arch-day
+# COMMIT is any name git knows in this checkout; VERSION the build's day (2026.12.22, or 2026.12.22.1).
+# With RECIPE names (smoothie, otf-geist, zen-browser-bin...), only those are built again.
+#   SMOOTHIE_KEY       the signing key's fingerprint, its secret half in BUILD_USER's gpg
+#   BUILD_USER     who builds: makepkg refuses root (builder)
+#   SMOOTHIE_BUILD     the clone, the compilers' folders and the recipes' work (/build)
+#   SMOOTHIE_REPO      where the repository goes (/build/repo): smoothie.db, the packages, their signatures
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+commit=${1:?usage: packaging/build COMMIT VERSION [RECIPE...]}
+version=${2:?usage: packaging/build COMMIT VERSION [RECIPE...]}
+shift 2
+key=${SMOOTHIE_KEY:?SMOOTHIE_KEY: the fingerprint of the key that signs the packages}
+user=${BUILD_USER:-builder}
+build=${SMOOTHIE_BUILD:-/build}
+repo=${SMOOTHIE_REPO:-$build/repo}
+src=$build/src
+[ "$EUID" = 0 ] || { echo "build: run as root" >&2; exit 1; }
+[[ $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || { echo "build: VERSION is a day: 2026.12.22" >&2; exit 1; }
+day=$(<"$here/arch-day")
+all=(smoothie-keyring smoothie-mirrorlist smoothie-snapshot otf-geist zen-browser-bin fetch-git smoothie)
+recipes=("$@")
+[ $# -gt 0 ] || recipes=("${all[@]}")
+
+as_user() {
+  runuser -u "$user" -- env HOME="$(getent passwd "$user" | cut -d: -f6)" XDG_CACHE_HOME="$build/cache" \
+    SMOOTHIE_SRC="$src" SMOOTHIE_VERSION="$version" SMOOTHIE_ARCH_DAY="$day" GPGKEY="$key" PKGDEST="$build/packages" \
+    PACKAGER="raokz <372060293+raokz@users.noreply.github.com>" MAKEFLAGS="-j$(nproc)" PKGEXT=.pkg.tar.zst "$@"
+}
+install -d -o "$user" "$build" "$build/cache" "$build/packages" "$build/recipes"
+install -d "$repo"
+
+# The commit, in a clone of its own: nothing uncommitted of this checkout reaches a package. It
+# stays between runs, so what didn't change keeps its times and isn't compiled again
+git config --global --get-all safe.directory | grep -qxF '*' || git config --global --add safe.directory '*'
+full=$(git -C "$here/.." rev-parse --verify "$commit^{commit}")
+[ -d "$src/.git" ] || as_user git clone -q --no-checkout "$(realpath "$here/..")" "$src"
+as_user git -c safe.directory='*' -C "$src" fetch -q "$(realpath "$here/..")" "$full"
+as_user git -C "$src" checkout -q --force --detach "$full"
+
+for recipe in "${recipes[@]}"; do
+  from=$src/packaging/$recipe
+  [ -d "$from" ] || from=$src/packaging/aur/$recipe
+  [ -f "$from/PKGBUILD" ] || { echo "build: no recipe $recipe" >&2; exit 1; }
+  work=$build/recipes/$recipe
+  rm -rf "$work"
+  as_user cp -r "$from" "$work"
+  echo "build: $recipe"
+  (cd "$work" && as_user makepkg --force --nodeps --noconfirm --sign --key "$key")
+done
+
+# The repository: the newest build of each package and nothing older
+rm -f "$repo"/*
+mapfile -t newest < <(cd "$build/packages" && for f in *.pkg.tar.zst; do
+  pacman -Qp "$f" | { read -r name ver; printf '%s\t%s\t%s\n' "$name" "$(stat -c %Y "$f")" "$f"; }
+done | sort -t $'\t' -k1,1 -k2,2nr | awk -F '\t' '!seen[$1]++ { print $3 }')
+for f in "${newest[@]}"; do cp "$build/packages/$f" "$build/packages/$f.sig" "$repo/"; done
+gnupg=$(getent passwd "$user" | cut -d: -f6)/.gnupg
+(cd "$repo" && GNUPGHOME=$gnupg repo-add --quiet --include-sigs --sign --key "$key" smoothie.db.tar.zst ./*.pkg.tar.zst)
+# plain files, not links: a release's assets have no links
+for kind in db files; do
+  for end in "" .sig; do
+    rm -f "$repo/smoothie.$kind$end"
+    mv "$repo/smoothie.$kind.tar.zst$end" "$repo/smoothie.$kind$end"
+  done
+done
+echo "build: $(ls "$repo"/*.pkg.tar.zst | wc -l) packages of $full in $repo"

@@ -74,11 +74,11 @@ mod tests {
     #[test]
     fn a_key_from_the_future_blames_the_clock_wherever_gpg_says_so() {
         let mut stderr = String::from(
-            "gpg: key C3131838D5E7CCAE was created 32 days in the future (time warp or clock problem)\n",
+            "gpg: key E3346CE20DC3A157 was created 32 days in the future (time warp or clock problem)\n",
         );
         stderr.extend((0..40).map(|key| format!("==> Locally signing key {key:040X}...\n")));
         stderr.push_str(
-            "==> ERROR: 82A09AC0259A616AC1F94A48C3131838D5E7CCAE could not be locally signed.\n",
+            "==> ERROR: F2EBE76BC4A2786263E22087E3346CE20DC3A157 could not be locally signed.\n",
         );
         assert!(blames_the_clock(stderr.as_bytes()));
     }

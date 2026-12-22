@@ -26,7 +26,7 @@ script=${0##*/}
 # file, and its packages and database are signed with this key, which smoothie-keyring gives the
 # builder's pacman keyring with its trust
 smoothie_mirrorlist=/etc/pacman.d/smoothie-mirrorlist
-smoothie_key=82A09AC0259A616AC1F94A48C3131838D5E7CCAE
+smoothie_key=F2EBE76BC4A2786263E22087E3346CE20DC3A157
 
 # Every date the build writes is the commit's time (mkarchiso, xorriso, mksquashfs and the file
 # times in the image read SOURCE_DATE_EPOCH), and every id it would make up comes from the build's
@@ -154,7 +154,10 @@ need_key() {
 # to the builder (a guard against mistakes: the packages' install scripts already ran as root in
 # pacstrap's chroot; a release starts from a fresh builder)
 in_root() {
-  systemd-nspawn --quiet --register=no --timezone=off --resolv-conf=off --link-journal=no -D "$root" "$@"
+  local unit=()
+  # a builder that is a container itself has no systemd to ask for a unit of its own
+  [ -d /run/systemd/system ] || unit=(--keep-unit)
+  systemd-nspawn "${unit[@]}" --quiet --register=no --timezone=off --resolv-conf=off --link-journal=no -D "$root" "$@"
 }
 
 # The bundle's own scripts that run on the builder (the package list) run

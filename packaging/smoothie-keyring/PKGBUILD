@@ -1,0 +1,16 @@
+# Maintainer: raokz
+# The key Smoothie's packages and package list are signed with (smoothie.gpg, public).
+pkgname=smoothie-keyring
+pkgver=20261222
+pkgrel=1
+pkgdesc="Smoothie's package signing key"
+arch=(any)
+url="https://github.com/raokz/smoothie"
+license=(GPL-3.0-only)
+source=(smoothie.gpg smoothie-trusted)
+sha256sums=(SKIP SKIP)
+install=smoothie-keyring.install
+
+package() {
+  install -Dm644 -t "$pkgdir/usr/share/pacman/keyrings" smoothie.gpg smoothie-trusted
+}

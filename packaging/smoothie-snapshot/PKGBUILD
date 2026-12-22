@@ -1,0 +1,16 @@
+# Maintainer: raokz
+# The day of the Arch Linux Archive this release of Smoothie is built and tested against: every
+# machine takes Arch's packages from it. packaging/build gives the day (packaging/arch-day).
+pkgname=smoothie-snapshot
+_day=${SMOOTHIE_ARCH_DAY:?run packaging/build}
+pkgver=${_day//\//}
+pkgrel=1
+pkgdesc="The day of Arch Linux that Smoothie's packages go with"
+arch=(any)
+url="https://github.com/raokz/smoothie"
+license=(GPL-3.0-only)
+
+package() {
+  install -d "$pkgdir/etc/pacman.d"
+  echo "Server = https://archive.archlinux.org/repos/$_day/\$repo/os/\$arch" >"$pkgdir/etc/pacman.d/smoothie-snapshot"
+}
