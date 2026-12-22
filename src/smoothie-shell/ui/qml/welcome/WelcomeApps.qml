@@ -13,8 +13,9 @@ Item {
     readonly property bool catalogWanted: here && backendReady && !catalogReady && !offline
     property bool catalogAsked: false
     readonly property var groups: [
-        { title: "Need an office suite?", sub: "Documents and spreadsheets.",
-          apps: [{ id: "org.libreoffice.LibreOffice", name: "LibreOffice" }, { id: "org.onlyoffice.desktopeditors", name: "ONLYOFFICE Desktop Editors" }] },
+        { title: "Need an office suite?", sub: "For Word, Excel and PowerPoint files. ArtCraft's three are new and still in alpha.", whole: true,
+          apps: [{ id: "ai.storyteller.wordcraft", name: "WordCraft", summary: "Like Word" }, { id: "ai.storyteller.gridcraft", name: "GridCraft", summary: "Like Excel" },
+              { id: "ai.storyteller.deckcraft", name: "DeckCraft", summary: "Like PowerPoint" }, { id: "org.libreoffice.LibreOffice", name: "LibreOffice", summary: "All three, tried and tested" }] },
         { title: "Need a code editor?", sub: "For code and plain text.",
           apps: [{ id: "com.visualstudio.code", name: "Visual Studio Code" }, { id: "dev.zed.Zed", name: "Zed" }] },
         { title: "Play games?", sub: "Most Windows games run too.",
@@ -36,7 +37,7 @@ Item {
         found = all
     }
     function rowsOf(group: var): var {
-        return group.apps.map(app => found[app.id] ?? app).filter(row => row.gone !== true)
+        return group.apps.map(app => found[app.id] ? Object.assign({}, found[app.id], { summary: app.summary ?? "" }) : app).filter(row => row.gone !== true)
     }
 
     function fetchCatalog(): void {
@@ -85,21 +86,23 @@ Item {
             }
         }
 
-        Row {
+        Flow {
             id: cards
             width: parent.width
             spacing: Tokens.welcomeCardGap
-            readonly property real cardWidth: (width - (appsPage.groups.length - 1) * spacing) / appsPage.groups.length
+            readonly property real half: Math.floor((width - spacing) / 2)
 
             Repeater {
                 model: appsPage.groups
                 ListCard {
                     required property var modelData
-                    width: cards.cardWidth
+                    readonly property bool whole: modelData.whole === true
+                    width: whole ? cards.width : cards.half
+                    columns: whole ? 2 : 1
                     title: modelData.title
                     sub: modelData.sub
                     iconSize: Tokens.welcomeAppIcon
-                    lines: false
+                    inlineFrom: Tokens.welcomeAppInlineFrom
                     rows: appsPage.here ? appsPage.rowsOf(modelData) : []
                     onInstallAsked: id => flow.ask("install", id)
                 }

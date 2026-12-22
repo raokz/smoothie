@@ -89,3 +89,56 @@ package = "pdfchain"
 [[link]]
 app = "net.xmind.XMind"
 package = "xmind"
+
+[[app]]
+app = "ai.storyteller.wordcraft"
+package = "wordcraft-bin"
+name = "WordCraft"
+summary = "Write documents; opens and saves Word files"
+description = [
+    "WordCraft is ArtCraft's word processor, laid out like the ones you know: a ribbon, styles, tables, track changes, references and mail merge.",
+    "• Opens and saves .docx, and also reads ODT, RTF, HTML and Markdown\n• Exports to PDF\n• Runs on your computer, with no account",
+    "It is in alpha: a file with a complex layout may not come out exactly as it does in Word, so keep a copy of what matters.",
+]
+developer = "ArtCraft"
+licence = "MIT OR Apache-2.0"
+homepage = "https://getartcraft.com/apps/wordcraft"
+categories = ["Office", "WordProcessor"]
+keywords = ["word", "docx", "document", "writer", "artcraft", "office"]
+icon = "https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/256x256/apps/ai.storyteller.wordcraft.png"
+screenshots = ["https://raw.githubusercontent.com/storytold/wordcraft/main/docs/images/hero.png"]
+
+[[app]]
+app = "ai.storyteller.gridcraft"
+package = "gridcraft-bin"
+name = "GridCraft"
+summary = "Spreadsheets; opens and saves Excel files"
+description = [
+    "GridCraft is ArtCraft's spreadsheet: formulas, formats, sorting, filters and charts over your data, in workbooks that Excel opens too.",
+    "• Opens and saves .xlsx, CSV and TSV\n• Hundreds of worksheet functions\n• Runs on your computer, with no account",
+    "It is in alpha: a large or complex workbook may not come out exactly as it does in Excel, so keep a copy of what matters.",
+]
+developer = "ArtCraft"
+licence = "MIT OR Apache-2.0"
+homepage = "https://getartcraft.com/apps/gridcraft"
+categories = ["Office", "Spreadsheet"]
+keywords = ["excel", "xlsx", "csv", "spreadsheet", "workbook", "artcraft", "office"]
+icon = "https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/256x256/apps/ai.storyteller.gridcraft.png"
+
+[[app]]
+app = "ai.storyteller.deckcraft"
+package = "deckcraft-bin"
+name = "DeckCraft"
+summary = "Presentations; opens and saves PowerPoint files"
+description = [
+    "DeckCraft is ArtCraft's presentation app: themes, layouts, shapes, pictures, tables, charts, transitions and animations, shown full screen with a presenter view.",
+    "• Opens and saves .pptx\n• Runs on your computer, with no account",
+    "It is in alpha: a deck with complex slides may not come out exactly as it does in PowerPoint, so keep a copy of what matters.",
+]
+developer = "ArtCraft"
+licence = "MIT OR Apache-2.0"
+homepage = "https://getartcraft.com/apps/deckcraft"
+categories = ["Office", "Presentation"]
+keywords = ["powerpoint", "pptx", "slides", "presentation", "artcraft", "office"]
+icon = "https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/256x256/apps/ai.storyteller.deckcraft.png"
+screenshots = ["https://raw.githubusercontent.com/storytold/deckcraft/main/docs/images/editor.png"]

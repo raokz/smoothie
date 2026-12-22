@@ -22,8 +22,11 @@ core/daemon/src/modules/welcome/CONTEXT.md). Facts the code can't show:
   Flathub's content linked to `libreoffice-fresh` by the curated file
   (`smoothie/.local/share/smoothie/store/curated/office.toml`): without that link the catalog has no LibreOffice
   app, since all of its Arch components claim the one package and so none keeps it, and a bare
-  `pkg:` page has no icon. A page that answers `gone` (a catalog built before the link) is left
-  out of its card.
+  `pkg:` page has no icon. WordCraft, GridCraft and DeckCraft are ArtCraft's Word, Excel and
+  PowerPoint, AUR packages the same file describes whole (`[[app]]`): they are in alpha, which the
+  card says, so LibreOffice stays beside them and is what `handlers/offer.rs` offers for a file
+  nothing opens. The office card takes the whole width, its rows in two columns with what each app
+  stands in for under its name (this page's words, not the catalog's); the other two share the line below. A page that answers `gone` (a catalog built before the link) is left out of its card.
 - Core fetches the catalog only while the Store window runs, and a fresh machine has none: the
   page asks `store.catalog` once while the backend is up and the catalog isn't, else its rows
   would wait for ever. Until a row's page is ready the card shows it coming (an `AppRow` with only

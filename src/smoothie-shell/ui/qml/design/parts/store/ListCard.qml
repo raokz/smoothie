@@ -9,6 +9,8 @@ RoundedBox {
     property string sub
     property int iconSize: Tokens.storeRowIcon
     property bool lines: true
+    property int columns: 1
+    property int inlineFrom: Tokens.storeRowLeast
     signal aimed(Item source, list<Item> parts, real corner, string id)
     signal picked(Item source, list<Item> parts, real corner, string id)
     signal installAsked(string id)
@@ -48,17 +50,21 @@ RoundedBox {
             wrapMode: Text.Wrap
             text: listCard.sub
         }
-        Repeater {
-            model: listCard.rows
-            AppRow {
-                required property var modelData
-                width: column.width
-                row: modelData
-                iconSize: listCard.iconSize
-                line: listCard.lines ? modelData.summary ?? "" : ""
-                onAimed: (source, parts, corner, id) => listCard.aimed(source, parts, corner, id)
-                onPicked: (source, parts, corner, id) => listCard.picked(source, parts, corner, id)
-                onInstallAsked: id => listCard.installAsked(id)
+        Grid {
+            columns: listCard.columns
+            Repeater {
+                model: listCard.rows
+                AppRow {
+                    required property var modelData
+                    width: column.width / listCard.columns
+                    row: modelData
+                    iconSize: listCard.iconSize
+                    inlineFrom: listCard.inlineFrom
+                    line: listCard.lines ? modelData.summary ?? "" : ""
+                    onAimed: (source, parts, corner, id) => listCard.aimed(source, parts, corner, id)
+                    onPicked: (source, parts, corner, id) => listCard.picked(source, parts, corner, id)
+                    onInstallAsked: id => listCard.installAsked(id)
+                }
             }
         }
     }

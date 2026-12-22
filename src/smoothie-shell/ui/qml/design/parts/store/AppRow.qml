@@ -6,6 +6,7 @@ Nudge {
 
     required property var row
     property string line: row.summary ?? ""
+    property int inlineFrom: Tokens.storeRowLeast
     property bool selected: false
     property bool held: false
     property alias iconSize: lockup.iconSize
@@ -17,7 +18,7 @@ Nudge {
     readonly property list<Item> parts: [lockup.iconItem, lockup.nameItem, lockup.summaryItem, trailing]
     readonly property string appId: row.id
     readonly property bool loaded: (row.state ?? "") !== ""
-    readonly property bool narrow: width < Tokens.storeRowLeast
+    readonly property bool narrow: width < inlineFrom
     readonly property real trailTop: narrow ? Tokens.storeRowPad + lockup.implicitHeight + Tokens.gap : Tokens.storeRowPad
     readonly property real trailHeight: narrow ? trailing.implicitHeight : height - 2 * Tokens.storeRowPad
     readonly property Item trailing: statePill.visible ? statePill : button
