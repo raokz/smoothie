@@ -186,8 +186,12 @@ jobs:
           # The builder user, with the packages' signing key (packaging/build signs as this user).
           id builder >/dev/null 2>&1 || useradd -m -s /usr/bin/bash builder
           install -d -m 0700 -o builder /home/builder/.gnupg
+          # The key file arrives 0600 owned by the runner's user, which builder cannot read:
+          # root copies it in with builder as its owner, and removes the copy after importing.
+          install -m 0600 -o builder /run/secrets/gpg.key /home/builder/.gnupg/smoothie-secret.key
           runuser -u builder -- env HOME=/home/builder git config --global --add safe.directory '*'
-          runuser -u builder -- env HOME=/home/builder gpg --batch --import /run/secrets/gpg.key
+          runuser -u builder -- env HOME=/home/builder gpg --batch --import /home/builder/.gnupg/smoothie-secret.key
+          rm -f /home/builder/.gnupg/smoothie-secret.key
           found=$(runuser -u builder -- env HOME=/home/builder gpg --batch --with-colons --list-secret-keys |
             awk -F: '$1 == "fpr" { print $10; exit }')
           [ "$found" = "$SMOOTHIE_KEY" ] || {
