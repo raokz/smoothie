@@ -18,6 +18,7 @@ use crate::state::ProgressSink;
 use crate::steps;
 use crate::steps::Argon2Cost;
 use crate::steps::FormatInputs;
+use crate::steps::HomeKeys;
 use crate::steps::StepError;
 use crate::steps::failure::erased_and_unfinished;
 use crate::steps::write_image;
@@ -102,6 +103,14 @@ impl LiveSteps {
         let device = self.luks_device(install, &erased).await?;
         let passphrase = locked(passphrase, &erased)?;
         let cost = self.calibrated_cost().await;
+        self.encrypt_home_disk(
+            install,
+            &HomeKeys {
+                passphrase: &passphrase,
+                cost,
+            },
+        )
+        .await?;
         let recovery = {
             let mut key = self.temporary_key.lock().await;
             steps::enrol_keys(&self.ctx, &device, &mut key, &passphrase, cost).await?
@@ -120,7 +129,31 @@ impl LiveSteps {
         let device = self.luks_device(install, &erased).await?;
         let (old, new) = (locked(old, &erased)?, locked(new, &erased)?);
         let cost = self.calibrated_cost().await;
-        steps::change_passphrase(&self.ctx, &device, &old, &new, cost).await
+        steps::change_passphrase(&self.ctx, &device, &old, &new, cost).await?;
+        let keys = HomeKeys {
+            passphrase: &new,
+            cost,
+        };
+        steps::change_home_passphrase(&self.ctx, &install.plan, &old, &keys).await
+    }
+
+    async fn encrypt_home_disk(
+        &self,
+        install: &Confirmed,
+        keys: &HomeKeys<'_>,
+    ) -> Result<(), StepError> {
+        let erased = erased_and_unfinished();
+        let mut held = self.session_for(install, &erased).await?;
+        let session = the_session(&mut held, &erased)?;
+        let key = steps::make_home_disk(
+            &self.ctx,
+            &install.plan,
+            Some(keys),
+            &mut session.prepared.ledger,
+        )
+        .await?;
+        *self.home_key.lock().await = key;
+        Ok(())
     }
 
     pub(super) async fn phase_reached(

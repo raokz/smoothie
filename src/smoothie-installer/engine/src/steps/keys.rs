@@ -292,7 +292,7 @@ fn has_only_our_recovery_token(header: &LuksHeader) -> bool {
     )
 }
 
-fn pbkdf_args(cost: Option<Argon2Cost>) -> Vec<String> {
+pub(super) fn pbkdf_args(cost: Option<Argon2Cost>) -> Vec<String> {
     let mut args = vec!["--pbkdf".to_owned(), PASSPHRASE_KDF.to_owned()];
     match cost {
         Some(cost) => args.extend([

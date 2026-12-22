@@ -1,4 +1,5 @@
 use smoothie_efi::BootNumber;
+use smoothie_install_proto::DeletedPartition;
 use smoothie_install_proto::DiskChange;
 use smoothie_install_proto::DiskEffect;
 use smoothie_install_proto::InstallKind;
@@ -26,6 +27,10 @@ pub enum DiskWork {
         to_bytes: u64,
     },
     Shrunk(PlannedShrink),
+    PartitionDeleted(DeletedPartition),
+    HomeDiskErased {
+        path: String,
+    },
     PartitionCreated(RecordedPartition),
     EspFiles(EspWritten),
     FirmwareEntry {
@@ -61,6 +66,12 @@ impl DiskWork {
                 to_bytes: *to_bytes,
             }],
             Self::Shrunk(shrink) => vec![shrunk_change(shrink)],
+            Self::PartitionDeleted(partition) => vec![DiskChange::PartitionDeleted {
+                partuuid: partition.partuuid.clone(),
+            }],
+            Self::HomeDiskErased { path } => {
+                vec![DiskChange::PartitionTableWritten { disk: path.clone() }]
+            }
             Self::PartitionCreated(partition) => vec![DiskChange::PartitionCreated {
                 partuuid: partition.partuuid.clone(),
             }],
@@ -109,6 +120,14 @@ impl DiskLedger {
             .as_ref()
             .and_then(|beside| beside.shrink.clone());
         ledger.done.extend(shrunk.map(DiskWork::Shrunk));
+        ledger.done.extend(
+            journal
+                .plan
+                .beside
+                .iter()
+                .flat_map(|beside| beside.deleted.iter().cloned())
+                .map(DiskWork::PartitionDeleted),
+        );
         ledger.done.extend(
             RecordedPartition::of_plan(&journal.plan)
                 .into_iter()

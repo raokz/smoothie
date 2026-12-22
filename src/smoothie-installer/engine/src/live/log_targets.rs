@@ -92,6 +92,7 @@ mod tests {
                 size_bytes: 8 << 30,
                 contents,
                 system: None,
+                can_be_home: false,
             }],
             whole: Availability::Available,
             beside: Vec::new(),

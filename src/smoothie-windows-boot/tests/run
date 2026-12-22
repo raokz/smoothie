@@ -1,0 +1,46 @@
+#!/bin/bash
+# Starts windows.efi in QEMU with a stand-in for Windows on a second disk: once with a firmware entry for
+# it (the firmware starts it after a restart), once without (it is started directly), and once with no
+# Windows there (it says so and goes back).
+set -euo pipefail
+cd "$(dirname "$0")"
+ovmf=${OVMF:-/usr/share/edk2/x64}
+work=$(mktemp -d)
+trap '[ -n "${KEEP:-}" ] && echo "$work" || rm -rf "$work"' EXIT
+
+fat() { # IMAGE FILE PATH PARTUUID: a partitioned disk whose ESP, PARTUUID, holds FILE at PATH
+  truncate -s 66M "$1"
+  printf 'label: gpt\nstart=2048, size=131072, type=U, uuid=%s\n' "$4" | sfdisk -q "$1"
+  mformat -i "$1@@1M" -T 131072 -F ::
+  local folder=
+  for part in $(dirname "$3" | tr / ' '); do
+    folder+=/$part
+    mmd -i "$1@@1M" "::$folder"
+  done
+  mcopy -i "$1@@1M" "$2" "::$3"
+}
+
+run() { # NAME DISK...: what the machine printed
+  local name=$1 disks=()
+  shift
+  cp "$ovmf/OVMF_VARS.4m.fd" "$work/$name.vars"
+  for disk in "$@"; do disks+=(-drive "file=$disk,format=raw,if=virtio"); done
+  timeout ${LIMIT:-60} qemu-system-x86_64 -machine q35 -m 256 -display none -net none \
+    -drive "if=pflash,format=raw,readonly=on,file=$ovmf/OVMF_CODE.4m.fd" \
+    -drive "if=pflash,format=raw,file=$work/$name.vars" \
+    "${disks[@]}" -serial "file:$work/$name.log" || true
+  tr -d '\0' <"$work/$name.log"
+}
+
+ours=00000000-0000-4000-8000-000000000001 windows=57570001-5757-5757-5757-575757575757
+fat "$work/smoothie.img" ../windows.efi EFI/BOOT/BOOTX64.EFI "$ours"
+fat "$work/planted.img" planted.efi EFI/BOOT/BOOTX64.EFI "$ours"
+fat "$work/windows.img" fake-windows.efi EFI/Microsoft/Boot/bootmgfw.efi "$windows"
+
+run entry "$work/planted.img" "$work/windows.img" | grep -aq FAKE-WINDOWS-BY-FIRMWARE ||
+  { echo "the firmware did not start Windows"; exit 1; }
+run found "$work/smoothie.img" "$work/windows.img" | grep -aq FAKE-WINDOWS-STARTED ||
+  { echo "Windows was not started"; exit 1; }
+run missing "$work/smoothie.img" | grep -aq 'Windows was not found' ||
+  { echo "a missing Windows is not told"; exit 1; }
+echo "windows-boot: 3 ok"

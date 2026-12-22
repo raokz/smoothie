@@ -61,7 +61,7 @@ pub(crate) fn check(
     let target = run.disk(written.target)?.serial();
     let before = &run.fixture.before;
     let allow = Allowances {
-        shrunk: shrunk(&target, written.kind),
+        shrunk: shrunk(&target, &written.kind),
         esp_may_add: &expected.esp_may_add,
     };
     kept_partitions(before, &after, &allow, findings);
@@ -90,8 +90,8 @@ pub(crate) fn check(
     Ok(())
 }
 
-pub(crate) fn shrunk(target: &str, kind: PlanKind) -> Option<Shrunk> {
-    match kind {
+pub(crate) fn shrunk(target: &str, kind: &PlanKind) -> Option<Shrunk> {
+    match *kind {
         PlanKind::Shrink {
             partition,
             keeps_bytes,
@@ -100,7 +100,7 @@ pub(crate) fn shrunk(target: &str, kind: PlanKind) -> Option<Shrunk> {
             number: partition,
             keeps_bytes: Some(keeps_bytes),
         }),
-        PlanKind::Whole | PlanKind::FreeSpace { .. } => None,
+        PlanKind::Whole | PlanKind::FreeSpace { .. } | PlanKind::Manual { .. } => None,
     }
 }
 

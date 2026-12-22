@@ -10,6 +10,7 @@ use super::Prepared;
 use super::StepContext;
 use super::StepError;
 use super::disk_ledger::DiskLedger;
+use super::home::home_as_planned;
 use super::nodes;
 use super::preflight::ConfirmedWholeDisk;
 use super::preflight::hold_inhibitor;
@@ -48,6 +49,7 @@ pub async fn preflight_beside<R: Runner, D: Devices>(
     let judged = rejudge_beside(ctx, state, plan, chosen).await?;
     let disk = judged.disk;
     let kept = kept_entries(ctx, &disk, beside).await?;
+    home_as_planned(ctx, plan).await?;
     no_other_install_recorded(&*ctx.efivars, &ctx.system)?;
     nvram_writes_work(&*ctx.efivars)
         .map_err(|error| untouched(ErrorCode::FirmwareRefused).with_line(error.to_string()))?;
@@ -139,14 +141,26 @@ async fn kept_entries<R: Runner, D: Devices>(
 ) -> Result<Vec<GptEntry>, StepError> {
     let gpt = shrink_table::read_gpt(ctx, &disk.view.path, &DiskEffect::Untouched).await?;
     let sector = disk.view.logical_sector_bytes;
+    let deleted = |entry: &GptEntry| {
+        beside.deleted.iter().any(|deleted| {
+            entry.number == deleted.number && entry.unique_guid.matches_text(&deleted.partuuid)
+        })
+    };
+    let each_deleted_is_there =
+        gpt.entries.iter().filter(|entry| deleted(entry)).count() == beside.deleted.len();
     let each_kept_is_there = beside.kept.iter().all(|kept| {
         gpt.entries.iter().any(|entry| {
             Some(entry.number) == kept.number
                 && entry.first_lba.checked_mul(sector) == Some(kept.start_bytes)
         })
     });
-    if gpt.entries.len() == beside.kept.len() && each_kept_is_there {
-        Ok(gpt.entries)
+    let nothing_else = gpt.entries.len() == beside.kept.len() + beside.deleted.len();
+    if nothing_else && each_kept_is_there && each_deleted_is_there {
+        Ok(gpt
+            .entries
+            .into_iter()
+            .filter(|entry| !deleted(entry))
+            .collect())
     } else {
         Err(untouched(ErrorCode::DiskChanged).because(FailureReason::TableChanged))
     }

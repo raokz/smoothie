@@ -58,6 +58,8 @@ pub struct Partition {
     pub contents: Contents,
     #[serde(default)]
     pub system: Option<NamedSystem>,
+    #[serde(default)]
+    pub can_be_home: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

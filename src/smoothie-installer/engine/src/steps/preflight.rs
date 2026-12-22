@@ -19,6 +19,7 @@ use super::StepContext;
 use super::StepError;
 use super::disk_ledger::DiskLedger;
 use super::disk_reads::fingerprint_now;
+use super::home::home_as_planned;
 use super::tool;
 use crate::devices::Devices;
 use crate::journal::InstallId;
@@ -91,6 +92,7 @@ pub async fn preflight<R: Runner, D: Devices>(
         return Err(untouched(ErrorCode::DiskChanged).because(FailureReason::NotThisPlan));
     }
     let disk = still_the_planned_disk(ctx, plan, chosen).await?;
+    home_as_planned(ctx, plan).await?;
     let inhibitor = hold_inhibitor(ctx).await?;
     let firmware = snapshot_now(&ctx.efivars).await?;
     for device in writable_devices(&disk) {
@@ -148,7 +150,7 @@ pub async fn still_the_planned_disk<R: Runner, D: Devices>(
         return Err(untouched(ErrorCode::DiskChanged).with_line(format!("{why:?}")));
     }
     let fingerprint = fingerprint_now(&ctx.disks, &disk, &ctx.system).await?;
-    plan_whole_disk(&disk, &fingerprint, plan.body.encrypt)
+    plan_whole_disk(&disk, &fingerprint, plan.body.encrypt, None)
         .map_err(|error| untouched(ErrorCode::DiskChanged).with_line(error.to_string()))?;
     if digest_of(&plan.body, &fingerprint) != plan.digest {
         return Err(untouched(ErrorCode::DiskChanged).because(FailureReason::TableChanged));

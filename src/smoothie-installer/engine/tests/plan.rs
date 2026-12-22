@@ -40,6 +40,7 @@ fn scanned(size_bytes: u64, sector: u64) -> ScannedDisk {
             signature: None,
             partitions: vec![Partition {
                 system: None,
+                can_be_home: false,
                 path: "/dev/vda1".to_owned(),
                 number: Some(1),
                 start_bytes: PARTITION_START,
@@ -76,7 +77,7 @@ fn fingerprint(disk: &ScannedDisk) -> Fingerprint {
 fn whole_disk_plan_fills_the_disk_on_mebibyte_boundaries() {
     for sector in [512, 4096] {
         let disk = scanned(64 * GIB + 12345 * 512, sector);
-        let plan = plan_whole_disk(&disk, &fingerprint(&disk), true).unwrap();
+        let plan = plan_whole_disk(&disk, &fingerprint(&disk), true, None).unwrap();
         let [esp, root] = plan.body.partitions.as_slice() else {
             panic!("two partitions")
         };
@@ -99,7 +100,7 @@ fn whole_disk_plan_fills_the_disk_on_mebibyte_boundaries() {
 #[test]
 fn a_whole_disk_plan_asks_for_erase_and_lists_what_is_lost() {
     let disk = scanned(40 * GIB, 512);
-    let plan = plan_whole_disk(&disk, &fingerprint(&disk), false).unwrap();
+    let plan = plan_whole_disk(&disk, &fingerprint(&disk), false, None).unwrap();
     assert_eq!(plan.body.typed_word, Some(TypedWord::Erase));
     assert_eq!(plan.body.lost, disk.view.partitions);
     assert_eq!(plan.body.luks_uuid, None);
@@ -109,8 +110,8 @@ fn a_whole_disk_plan_asks_for_erase_and_lists_what_is_lost() {
 #[test]
 fn every_plan_gets_fresh_ids_and_its_own_digest() {
     let disk = scanned(40 * GIB, 512);
-    let first = plan_whole_disk(&disk, &fingerprint(&disk), true).unwrap();
-    let second = plan_whole_disk(&disk, &fingerprint(&disk), true).unwrap();
+    let first = plan_whole_disk(&disk, &fingerprint(&disk), true, None).unwrap();
+    let second = plan_whole_disk(&disk, &fingerprint(&disk), true, None).unwrap();
     assert_ne!(
         first.body.partitions[1].partuuid,
         second.body.partitions[1].partuuid
@@ -138,7 +139,7 @@ fn another_device_under_the_same_name_gets_no_plan() {
         let mut seen = fingerprint(&disk);
         change(&mut seen);
         assert_eq!(
-            plan_whole_disk(&disk, &seen, true),
+            plan_whole_disk(&disk, &seen, true, None),
             Err(PlanError::Mismatch)
         );
     }
@@ -172,7 +173,7 @@ fn a_table_the_kernel_has_not_read_gets_no_plan() {
             ..fingerprint(&disk)
         };
         assert_eq!(
-            plan_whole_disk(&disk, &seen, true),
+            plan_whole_disk(&disk, &seen, true, None),
             Err(PlanError::StaleKernelView)
         );
     }
@@ -183,6 +184,7 @@ fn an_mbr_disk_compares_its_primaries_and_leaves_logical_ones() {
     let mut disk = scanned(40 * GIB, 512);
     let logical = Partition {
         system: None,
+        can_be_home: false,
         path: "/dev/vda5".to_owned(),
         number: Some(5),
         start_bytes: 20 * GIB,
@@ -202,7 +204,7 @@ fn an_mbr_disk_compares_its_primaries_and_leaves_logical_ones() {
         },
         ..fingerprint(&disk)
     };
-    assert!(plan_whole_disk(&disk, &seen, true).is_ok());
+    assert!(plan_whole_disk(&disk, &seen, true, None).is_ok());
 }
 
 #[test]
@@ -210,7 +212,7 @@ fn a_kernel_partition_without_a_number_gets_no_plan() {
     let mut disk = scanned(40 * GIB, 512);
     disk.view.partitions[0].number = None;
     assert_eq!(
-        plan_whole_disk(&disk, &fingerprint(&disk), true),
+        plan_whole_disk(&disk, &fingerprint(&disk), true, None),
         Err(PlanError::StaleKernelView)
     );
 }
@@ -222,7 +224,7 @@ fn a_refused_disk_gets_no_plan() {
         why: Refusal::ReadOnly,
     };
     assert_eq!(
-        plan_whole_disk(&disk, &fingerprint(&disk), true),
+        plan_whole_disk(&disk, &fingerprint(&disk), true, None),
         Err(PlanError::Refused(Refusal::ReadOnly))
     );
 }

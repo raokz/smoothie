@@ -21,6 +21,7 @@ use crate::journal::EspWritten;
 use crate::journal::Phase;
 use crate::journal::StepName;
 use crate::state::Confirmed;
+use crate::steps;
 use crate::steps::DiskWork;
 use crate::steps::FirmwareEntry;
 use crate::steps::Scope;
@@ -42,6 +43,8 @@ use crate::steps::machine_packages;
 use crate::steps::machine_packages::OfflineStore;
 use crate::steps::target;
 use crate::steps::target::InstallRun;
+use crate::steps::target::InstalledDisk;
+use crate::steps::target::TargetSystem;
 use crate::steps::target::boot_files;
 use crate::steps::write_image;
 use crate::steps::write_image::SCRUB_FOUND_NOTHING;
@@ -59,8 +62,14 @@ impl LiveSteps {
         let session = the_session(&mut held, &erased)?;
         let disk = session.installed_disk(&install.plan, &erased)?;
         let target = target::mount_target(&self.ctx, &disk).await?;
+        self.home_ready(install, session, &disk, &target).await?;
         let wifi_profile = wifi::chosen_profile(answers, &erased).await?;
-        let chosen = install_answers(answers, session.clock, wifi_profile);
+        let chosen = install_answers(
+            answers,
+            session.clock,
+            wifi_profile,
+            install.plan.body.choices.swap,
+        );
         let applied =
             apply::apply_answers(&self.ctx, &target, &disk, &chosen, &answers.user.password)
                 .await?;
@@ -70,6 +79,36 @@ impl LiveSteps {
             console_keymap: chosen.keyboard.console_keymap,
             packages: Vec::new(),
         });
+        Ok(())
+    }
+
+    async fn home_ready(
+        &self,
+        install: &Confirmed,
+        session: &mut Session,
+        disk: &InstalledDisk,
+        target: &TargetSystem,
+    ) -> Result<(), StepError> {
+        let Some(home) = &disk.home else {
+            return Ok(());
+        };
+        if home.kept {
+            return Ok(());
+        }
+        let erased = erased_and_unfinished();
+        match home.crypttab() {
+            None => {
+                steps::make_home_disk(&self.ctx, &install.plan, None, &mut session.prepared.ledger)
+                    .await?;
+            }
+            Some(crypttab) => {
+                let key = self.home_key.lock().await;
+                let key = key
+                    .as_ref()
+                    .ok_or_else(|| out_of_order("the home disk is not encrypted yet", &erased))?;
+                apply::place_home_key(target, crypttab, key).await?;
+            }
+        }
         Ok(())
     }
 
@@ -132,7 +171,7 @@ impl LiveSteps {
         let loader = boot_setup::signed_loader(&installed.target).await?;
         let files = EspFiles {
             loader: &loader,
-            loader_conf: boot_files::loader_conf(&disk.esp),
+            loader_conf: boot_files::loader_conf(&disk.esp, disk.starts_windows),
         };
         target::unmount_esp(&self.ctx, &installed.target).await?;
         let put = {

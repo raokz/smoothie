@@ -122,12 +122,12 @@ impl Install {
         let current = CurrentPlan {
             id: self.survey.plans_made,
             bitlocker_ack: scan
-                .and_then(|machine| surviving_bitlocker(machine, &plan.body.disk, request.kind)),
+                .and_then(|machine| surviving_bitlocker(machine, &plan.body, &request.kind)),
             disk_seen: scan
                 .and_then(|machine| machine.disks.iter().find(|disk| disk.id == plan.body.disk))
                 .cloned(),
             plan,
-            kind: request.kind,
+            kind: request.kind.clone(),
         };
         let announced = EngineMsg::Plan {
             plan_id: current.id,
@@ -160,7 +160,7 @@ impl Install {
         }
         let install = Arc::new(Confirmed {
             plan: current.plan.clone(),
-            kind: current.kind,
+            kind: current.kind.clone(),
         });
         let run = self.next_run();
         self.work = Some(Work::new(run, Arc::clone(&install)));

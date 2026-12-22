@@ -90,6 +90,19 @@ pub(crate) struct Survey {
     pub(crate) beside: BesideView,
 }
 
+impl Survey {
+    pub(crate) fn nothing() -> Self {
+        Self {
+            disks: Vec::new(),
+            nvram_ok: false,
+            power: Ok(()),
+            seen_ids: HashSet::new(),
+            btrfs_fsids: HashMap::new(),
+            beside: BesideView::default(),
+        }
+    }
+}
+
 pub(crate) struct SurveyInputs<'inputs> {
     pub(crate) snapshot: Option<&'inputs FirmwareSnapshot>,
     pub(crate) nvram_ok: bool,

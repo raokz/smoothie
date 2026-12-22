@@ -7,6 +7,7 @@ use smoothie_install_proto::BesideKind;
 use smoothie_install_proto::Disk;
 use smoothie_install_proto::Machine as ScannedMachine;
 use smoothie_install_proto::PlanKind;
+use smoothie_install_proto::PlanOptions;
 use smoothie_install_proto::Region;
 use smoothie_install_proto::Request;
 use smoothie_install_proto::RequestRefusal;
@@ -71,8 +72,9 @@ pub(crate) fn request(
     let plan = Request::Plan {
         disk: disk.id.clone(),
         sequence,
-        kind,
+        kind: kind.clone(),
         encrypt: wanted.encrypt,
+        options: PlanOptions::default(),
     };
     if let Some(refused) = session.request(plan, REPLY_WAIT)? {
         return Ok(PlanAnswer::Refused(refused));

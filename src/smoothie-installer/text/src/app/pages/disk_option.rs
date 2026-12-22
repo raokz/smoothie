@@ -13,11 +13,13 @@ use crate::words::disk;
 
 pub(crate) const SIZE_STEP: u64 = 8_000_000_000;
 pub(crate) const SIZE_LEAP: u64 = 64_000_000_000;
+const REPLACE_LEAST: u64 = 34_500_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum OptionId {
     Shrink(u32),
     Free(u64),
+    Replace(u32),
     Whole,
 }
 
@@ -25,6 +27,11 @@ pub(crate) enum OptionId {
 pub(crate) enum OptionKind {
     Shrink(ShrinkOffer),
     Free(Region),
+    Replace {
+        partition: u32,
+        start_bytes: u64,
+        size_bytes: u64,
+    },
     Whole,
 }
 
@@ -73,6 +80,7 @@ impl DiskOption {
         match &self.kind {
             OptionKind::Shrink(offer) => OptionId::Shrink(offer.partition),
             OptionKind::Free(region) => OptionId::Free(region.start_bytes),
+            OptionKind::Replace { partition, .. } => OptionId::Replace(*partition),
             OptionKind::Whole => OptionId::Whole,
         }
     }
@@ -85,6 +93,14 @@ impl DiskOption {
                 keeps_bytes: offer.size_bytes.saturating_sub(smoothie_bytes),
             },
             OptionKind::Free(region) => PlanKind::FreeSpace { region: *region },
+            OptionKind::Replace {
+                partition,
+                start_bytes,
+                ..
+            } => PlanKind::Manual {
+                delete: vec![*partition],
+                at_bytes: *start_bytes,
+            },
             OptionKind::Whole => PlanKind::Whole,
         }
     }
@@ -93,13 +109,13 @@ impl DiskOption {
     pub(crate) fn shrink(&self) -> Option<&ShrinkOffer> {
         match &self.kind {
             OptionKind::Shrink(offer) => Some(offer),
-            OptionKind::Free(_) | OptionKind::Whole => None,
+            OptionKind::Free(_) | OptionKind::Replace { .. } | OptionKind::Whole => None,
         }
     }
 }
 
 #[must_use]
-pub(crate) fn options_of(entry: &Disk, engine: &EngineView) -> Vec<DiskOption> {
+pub(crate) fn options_of(entry: &Disk, engine: &EngineView, every: bool) -> Vec<DiskOption> {
     let mut found = Vec::new();
     for offer in &entry.beside {
         let refusal = refusal_words(&offer.availability);
@@ -146,8 +162,16 @@ pub(crate) fn options_of(entry: &Disk, engine: &EngineView) -> Vec<DiskOption> {
             }),
         }
     }
+    if every {
+        found.extend(replaceable(entry));
+    }
+    found.push(whole_option(entry));
+    found
+}
+
+fn whole_option(entry: &Disk) -> DiskOption {
     let whole_refusal = refusal_words(&entry.whole);
-    found.push(DiskOption {
+    DiskOption {
         kind: OptionKind::Whole,
         title: disk::WHOLE.to_owned(),
         usable: whole_refusal.is_none(),
@@ -157,8 +181,29 @@ pub(crate) fn options_of(entry: &Disk, engine: &EngineView) -> Vec<DiskOption> {
                 &format::bytes(entry.size_bytes),
             )
         }),
-    });
-    found
+    }
+}
+
+fn replaceable(entry: &Disk) -> impl Iterator<Item = DiskOption> {
+    let several = entry.partitions.len() > 1 && !entry.beside.is_empty();
+    entry
+        .partitions
+        .iter()
+        .filter(move |part| several && part.size_bytes >= REPLACE_LEAST)
+        .filter_map(|part| {
+            let partition = part.number?;
+            let name = words::contents_name(part);
+            Some(DiskOption {
+                title: disk::replace(&name),
+                sub: disk::replace_sub(&name, &format::bytes(part.size_bytes)),
+                usable: true,
+                kind: OptionKind::Replace {
+                    partition,
+                    start_bytes: part.start_bytes,
+                    size_bytes: part.size_bytes,
+                },
+            })
+        })
 }
 
 fn refusal_words(availability: &Availability) -> Option<String> {

@@ -106,11 +106,13 @@ impl From<Request> for Routed {
                 sequence,
                 kind,
                 encrypt,
+                options,
             } => Command::Plan(PlanRequest {
                 disk,
                 sequence,
                 kind,
                 encrypt,
+                options,
             }),
             Request::CheckShrink {
                 disk,

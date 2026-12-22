@@ -9,6 +9,7 @@ use smoothie_efi::VariableName;
 use smoothie_efi::VariableStore;
 use smoothie_install_proto::DiskId;
 use smoothie_install_proto::PlanBody;
+use smoothie_install_proto::PlanChoices;
 use smoothie_install_proto::PlannedShrink;
 use smoothie_install_proto::ShrinkFs;
 use smoothie_install_proto::TypedWord;
@@ -47,6 +48,7 @@ fn record() -> JournalRecord {
             signature: None,
             lost: Vec::new(),
             beside: None,
+            choices: PlanChoices::default(),
         },
         plan_digest: "00".repeat(32),
         firmware: None,

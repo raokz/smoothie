@@ -8,6 +8,7 @@ use super::StepContext;
 use super::StepError;
 use super::boot_kernel;
 use super::failure::erased_and_unfinished;
+use super::target::Access;
 use super::target::EspPlace;
 use super::target::InstalledDisk;
 use super::target::SwapFile;
@@ -84,13 +85,41 @@ pub async fn set_up_boot<R: Runner, D: Devices>(
     let uki = boot_files::uki(&disk.esp);
     let sign_image = target.chrooted_write(SBCTL, &["sign", "-s", &uki], QUICK);
     tool::succeeded(runner, &sign_image, &effect).await?;
+    if disk.starts_windows {
+        place_windows_starter(runner, &files, &disk.esp).await?;
+    }
     let main_entry = loader_entry::main_entry_file(&files, &disk.esp).await?;
     files
-        .place(boot_files::loader_entries(&disk.esp, main_entry))
+        .place(boot_files::loader_entries(
+            &disk.esp,
+            disk.starts_windows,
+            main_entry,
+        ))
         .await?;
     if let Some(swap) = setup.swap {
         make_swap_file(runner, &files, swap).await?;
     }
+    Ok(())
+}
+
+async fn place_windows_starter<R: Runner>(
+    runner: &R,
+    files: &TargetFiles<'_>,
+    esp: &EspPlace,
+) -> Result<(), StepError> {
+    let starter = boot_files::windows_starter(esp);
+    let contents = files.read(boot_files::WINDOWS_STARTER).await?;
+    files
+        .place(vec![TargetEntry::File {
+            path: starter.clone(),
+            contents,
+            access: Access::FatVolume,
+        }])
+        .await?;
+    let sign = files
+        .system
+        .chrooted_write(SBCTL, &["sign", "-s", &starter], QUICK);
+    tool::succeeded(runner, &sign, files.effect).await?;
     Ok(())
 }
 

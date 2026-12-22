@@ -16,7 +16,27 @@ pub(super) fn installed(install: &Confirmed) -> DiskEffect {
         .map(|partition| DiskChange::PartitionCreated {
             partuuid: partition.partuuid.clone(),
         });
+    let deleted = body
+        .beside
+        .iter()
+        .flat_map(|beside| &beside.deleted)
+        .map(|partition| DiskChange::PartitionDeleted {
+            partuuid: partition.partuuid.clone(),
+        });
+    let home_disk = body
+        .choices
+        .home
+        .iter()
+        .filter(|home| home.erases_a_disk())
+        .map(|home| DiskChange::PartitionTableWritten {
+            disk: home.path.clone(),
+        });
     DiskEffect::ChangedSafely {
-        changes: table.into_iter().chain(created).collect(),
+        changes: table
+            .into_iter()
+            .chain(home_disk)
+            .chain(deleted)
+            .chain(created)
+            .collect(),
     }
 }

@@ -98,7 +98,7 @@ pub(crate) fn run(
         .map(|install| install.esp_may_add.as_slice())
         .unwrap_or_default();
     let allow = Allowances {
-        shrunk: shrink_target(&target, requested.kind),
+        shrunk: shrink_target(&target, &requested.kind),
         esp_may_add: may_add,
     };
     kept_partitions(&run.fixture.before, &after, &allow, &mut findings);
@@ -247,7 +247,7 @@ fn snapshot_partitions(run: &CaseRun<'_>, agent: &mut Agent) -> anyhow::Result<S
     Snapshot::take(agent, &requests, FileCheck::Skip)
 }
 
-fn shrink_target(target: &str, kind: PlanKind) -> Option<Shrunk> {
+fn shrink_target(target: &str, kind: &PlanKind) -> Option<Shrunk> {
     written_disk::shrunk(target, kind).map(|shrunk| Shrunk {
         keeps_bytes: None,
         ..shrunk
@@ -300,7 +300,7 @@ fn act(
                 });
             let written = Written {
                 target: finished.target,
-                kind: finished.requested.kind,
+                kind: finished.requested.kind.clone(),
                 plan: body,
             };
             written_disk::check(run, &mut again, &written, expected, findings)?;
@@ -331,7 +331,7 @@ fn check_removal(
     let after = snapshot_partitions(run, &mut again.agent)?;
     let target = run.disk(finished.target)?.serial();
     let allow = Allowances {
-        shrunk: shrink_target(&target, finished.requested.kind),
+        shrunk: shrink_target(&target, &finished.requested.kind),
         esp_may_add: &[],
     };
     kept_partitions(&run.fixture.before, &after, &allow, findings);

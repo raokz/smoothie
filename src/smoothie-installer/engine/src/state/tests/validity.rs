@@ -41,6 +41,7 @@ fn sample(kind: CommandKind) -> Command {
             sequence: 3,
             kind: PlanKind::Whole,
             encrypt: true,
+            options: PlanOptions::default(),
         }),
         CommandKind::CheckShrink => Command::CheckShrink(ShrinkTarget {
             disk: DiskId("serial-A".to_owned()),

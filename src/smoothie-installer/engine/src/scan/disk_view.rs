@@ -74,6 +74,7 @@ pub(super) fn sort_for_listing(disks: &mut [ScannedDisk]) {
 fn partition(node: &BlockNode, signature: Option<&Signature>) -> Partition {
     Partition {
         system: None,
+        can_be_home: false,
         path: node.path.clone(),
         number: node.partn,
         start_bytes: node.start_bytes().unwrap_or_default(),

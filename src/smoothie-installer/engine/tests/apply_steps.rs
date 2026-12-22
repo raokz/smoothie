@@ -72,6 +72,8 @@ fn disk(encryption: Encryption) -> InstalledDisk {
         esp: EspPlace::Ours,
         kept: Vec::new(),
         shrink: None,
+        home: None,
+        starts_windows: false,
     }
 }
 
@@ -269,6 +271,7 @@ fn answers() -> InstallAnswers {
         hardware_clock: HardwareClock::Local,
         secure_boot_after_first_start: true,
         state_seed: StateSeed::on_the_medium(),
+        swap: smoothie_install_proto::SwapChoice::Auto,
     }
 }
 

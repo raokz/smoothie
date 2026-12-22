@@ -1269,6 +1269,9 @@ QtObject {
     readonly property int installerKeyTile: 120
     readonly property real installerDiskStepBytes: 8e9
     readonly property real installerDiskPageBytes: 64e9
+    readonly property real installerRootLeastBytes: 40e9
+    readonly property real gibBytes: 1073741824
+    readonly property list<int> installerSwapGib: [4, 8, 16, 32, 64]
     readonly property int installerStrengthSteps: 4
     readonly property int installerStrengthBar: 4
     readonly property int installerStrengthWords: 64

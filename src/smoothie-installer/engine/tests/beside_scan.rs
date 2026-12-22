@@ -209,7 +209,7 @@ fn an_ntfs_that_ntfsresize_will_not_describe_is_refused() {
 }
 
 #[test]
-fn bitlocker_on_the_target_disk_refuses_beside_but_not_the_whole_disk() {
+fn bitlocker_on_the_target_disk_refuses_only_making_that_drive_smaller() {
     let mut spec = windows_disk(DISK_MIB, C_MIB, true);
     spec.parts[2].blkid = BITLOCKER.to_owned();
     let mut rig = Rig::new(vec![spec]);
@@ -218,7 +218,8 @@ fn bitlocker_on_the_target_disk_refuses_beside_but_not_the_whole_disk() {
     let locked = Refusal::Bitlocker {
         device: VDA3.to_owned(),
     };
-    assert!(every_option_refused_with(&vda, &locked));
+    assert_eq!(why(&shrink_option(&vda, 3)), Some(locked));
+    assert_eq!(why(&free_option(&vda)), None);
     assert_eq!(vda.whole, smoothie_install_proto::Availability::Available);
 }
 
@@ -238,7 +239,7 @@ fn bitlocker_on_another_disk_does_not_refuse_the_target() {
     let locked = Refusal::Bitlocker {
         device: "/dev/vdb1".to_owned(),
     };
-    assert!(every_option_refused_with(&vdb, &locked));
+    assert_eq!(why(&shrink_option(&vdb, 1)), Some(locked));
 }
 
 #[test]

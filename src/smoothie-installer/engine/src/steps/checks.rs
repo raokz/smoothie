@@ -24,6 +24,7 @@ use super::target::TargetSystem;
 use super::target::boot_files;
 use super::target::entries;
 use super::target::failures;
+use super::target::home_volume;
 use super::target::layout;
 use super::target::planned_table;
 use super::target::sbctl_report;
@@ -217,12 +218,35 @@ impl<R: Runner, D: Devices> Checks<'_, R, D> {
             Scope::Repair => layout::fstab_holds_every_line(&fstab, &planned)
                 .map_err(|why| self.wrong("read /etc/fstab", &why))?,
         }
+        self.home_opens_by_itself().await?;
         let verify =
             self.files
                 .system
                 .chrooted(FINDMNT, &["--verify", "--tab-file", "/etc/fstab"], QUICK);
         self.run(&verify).await?;
         Ok(())
+    }
+
+    async fn home_opens_by_itself(&self) -> Result<(), StepError> {
+        let Some(crypttab) = self
+            .disk
+            .home
+            .as_ref()
+            .and_then(home_volume::HomePlace::crypttab)
+        else {
+            return Ok(());
+        };
+        let written = self.files.read_text(home_volume::CRYPTTAB).await?;
+        self.same_text(home_volume::CRYPTTAB, &written, &crypttab)?;
+        if self
+            .files
+            .is_regular_file(home_volume::HOME_KEY_FILE)
+            .await?
+        {
+            Ok(())
+        } else {
+            Err(self.wrong("find the key of the home disk", "it is missing"))
+        }
     }
 
     async fn boot_image_config(&self) -> Result<(), StepError> {
@@ -433,7 +457,7 @@ impl<R: Runner, D: Devices> Checks<'_, R, D> {
     }
 
     async fn signatures(&self) -> Result<(), StepError> {
-        let verify = sbctl_report::Verify::of(&self.disk.esp);
+        let verify = sbctl_report::Verify::of(&self.disk.esp, self.disk.starts_windows);
         let mut args = vec![verify.esp_path.as_str(), SBCTL, "--json", "verify"];
         args.extend(verify.files.iter().map(String::as_str));
         let output = self

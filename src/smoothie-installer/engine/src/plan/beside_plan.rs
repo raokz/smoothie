@@ -1,8 +1,11 @@
 use smoothie_install_proto::BesidePlan;
 use smoothie_install_proto::BootPlace;
+use smoothie_install_proto::DeletedPartition;
+use smoothie_install_proto::Partition;
 use smoothie_install_proto::PartitionRole;
 use smoothie_install_proto::Plan;
 use smoothie_install_proto::PlanBody;
+use smoothie_install_proto::PlanChoices;
 use smoothie_install_proto::PlanKind;
 use smoothie_install_proto::PlannedPartition;
 use smoothie_install_proto::PlannedShrink;
@@ -24,10 +27,14 @@ use super::beside_gates::round_up_mib;
 use super::beside_gates::shrink_judgement;
 use super::beside_names::numbers_named;
 use super::digest_of;
+use super::manual::deleted_of;
+use super::manual::once_deleted;
+use super::manual::region_at;
 use super::whole_disk::ESP_NAME;
 use super::whole_disk::ROOT_X86_64_TYPE;
 use super::whole_disk::check_same_disk;
 use super::whole_disk::random_volume_id;
+use super::whole_disk::root_size;
 use crate::journal::RootName;
 use crate::scan::DiskSurvey;
 use crate::scan::ESP_TYPE;
@@ -44,6 +51,20 @@ const MAX_GPT_ENTRIES: u32 = 128;
 pub(crate) struct Chosen {
     pub(crate) region: Region,
     pub(crate) shrink: Option<PlannedShrink>,
+    pub(crate) deleted: Vec<DeletedPartition>,
+}
+
+struct Room {
+    region: Region,
+    wanted_root: Option<u64>,
+}
+
+impl Chosen {
+    fn deletes(&self, number: Option<u32>) -> bool {
+        self.deleted
+            .iter()
+            .any(|deleted| Some(deleted.number) == number)
+    }
 }
 
 pub(crate) fn judge_choice(
@@ -53,11 +74,34 @@ pub(crate) fn judge_choice(
     state: &BesideState,
     kind: &PlanKind,
 ) -> Result<Chosen, PlanRefusal> {
-    if let Some(why) = disk_refusal(disk, ds, survey) {
+    let refusal_now = match kind {
+        PlanKind::Manual { .. } => None,
+        _ => disk_refusal(disk, ds, survey),
+    };
+    if let Some(why) = refusal_now {
         return Err(PlanRefusal::Refused(why));
     }
     match *kind {
         PlanKind::Whole => Err(PlanRefusal::NotOffered),
+        PlanKind::Manual {
+            ref delete,
+            at_bytes,
+        } => {
+            let deleted = deleted_of(disk, ds, survey, delete)?;
+            let left = once_deleted(ds, &deleted);
+            if let Some(why) = disk_refusal(disk, &left, survey) {
+                return Err(PlanRefusal::Refused(why));
+            }
+            let region = region_at(&left, at_bytes).ok_or(PlanRefusal::NotOffered)?;
+            if let Some(why) = super::beside_gates::free_space_refusal(region) {
+                return Err(PlanRefusal::Refused(why));
+            }
+            Ok(Chosen {
+                region,
+                shrink: None,
+                deleted,
+            })
+        }
         PlanKind::FreeSpace { region } => {
             let region = ds
                 .regions
@@ -70,6 +114,7 @@ pub(crate) fn judge_choice(
             Ok(Chosen {
                 region: *region,
                 shrink: None,
+                deleted: Vec::new(),
             })
         }
         PlanKind::Shrink {
@@ -129,6 +174,7 @@ fn judge_shrink(
             new_size_bytes: new_size,
             checked_superblock: facts.checked_superblock,
         }),
+        deleted: Vec::new(),
     })
 }
 
@@ -159,39 +205,56 @@ pub(crate) fn plan_beside(
     survey: &Survey,
     state: &BesideState,
     fingerprint: &Fingerprint,
-    request: (&PlanKind, bool),
+    request: (&PlanKind, bool, Option<u64>),
 ) -> Result<Plan, PlanRefusal> {
-    let (kind, encrypt) = request;
+    let (kind, encrypt, wanted_root) = request;
     check_same_disk(disk, fingerprint).map_err(|_| PlanRefusal::DiskChanged)?;
     if !table_matches(ds, fingerprint) {
         return Err(PlanRefusal::DiskChanged);
     }
     let chosen = judge_choice(disk, ds, survey, state, kind)?;
-    let boot = boot_place(ds);
-    let partitions = layout(ds, survey, &disk.view.path, chosen.region, &boot)?;
+    let left = once_deleted(ds, &chosen.deleted);
+    let boot = boot_place(&left);
+    let room = Room {
+        region: chosen.region,
+        wanted_root,
+    };
+    let partitions = layout(ds, survey, &disk.view.path, &room, &boot)?;
     let view = &disk.view;
+    let (lost, kept): (Vec<Partition>, Vec<Partition>) = view
+        .partitions
+        .iter()
+        .cloned()
+        .partition(|partition| chosen.deletes(partition.number));
+    let typed_word = if chosen.shrink.is_some() {
+        Some(TypedWord::Shrink)
+    } else {
+        (!lost.is_empty()).then_some(TypedWord::Erase)
+    };
     let body = PlanBody {
         disk: view.id.clone(),
         path: view.path.clone(),
         model: view.model.clone(),
         size_bytes: view.size_bytes,
-        typed_word: chosen.shrink.is_some().then_some(TypedWord::Shrink),
+        typed_word,
         encrypt,
         partitions,
         esp_volume_id: fresh_volume_id(survey),
         luks_uuid: encrypt.then(|| fresh_uuid(survey)),
         signature: view.signature.clone(),
-        lost: Vec::new(),
+        lost,
         beside: Some(BesidePlan {
             boot,
             shrink: chosen.shrink,
-            neighbours: ds
+            neighbours: left
                 .neighbours
                 .iter()
                 .map(|(_, system)| system.clone())
                 .collect(),
-            kept: view.partitions.clone(),
+            kept,
+            deleted: chosen.deleted,
         }),
+        choices: PlanChoices::default(),
     };
     let digest = digest_of(&body, fingerprint);
     Ok(Plan { body, digest })
@@ -220,9 +283,10 @@ fn layout(
     ds: &DiskSurvey,
     survey: &Survey,
     disk_path: &str,
-    region: Region,
+    room: &Room,
     boot: &BootPlace,
 ) -> Result<Vec<PlannedPartition>, PlanRefusal> {
+    let region = room.region;
     let root_start = region.start_bytes + BOOT_BYTES;
     let root_end = round_down_mib(region.start_bytes + region.size_bytes);
     let root_bytes = root_end.saturating_sub(root_start);
@@ -234,6 +298,12 @@ fn layout(
             },
         ));
     }
+    let root_bytes = root_size(root_bytes, room.wanted_root).ok_or(PlanRefusal::Refused(
+        smoothie_install_proto::Refusal::NoRoom {
+            need_bytes: BOOT_BYTES + room.wanted_root.unwrap_or(0).max(ROOT_MIN_BYTES),
+            have_bytes: region.size_bytes,
+        },
+    ))?;
     let named = numbers_named(survey, disk_path);
     let highest = ds.parts.iter().map(|part| part.number).max().unwrap_or(0);
     let mut numbers = (highest + 1..).filter(|number| !named.contains(number));

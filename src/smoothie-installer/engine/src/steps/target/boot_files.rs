@@ -11,6 +11,9 @@ pub const FALLBACK_LOADER_ON_ESP: &str = "/efi/EFI/BOOT/BOOTX64.EFI";
 pub const LOADER_CONF: &str = "/efi/loader/loader.conf";
 pub const MAIN_ENTRY: &str = "/efi/loader/entries/smoothie.conf";
 pub const MAIN_ENTRY_ID: &str = "smoothie.conf";
+pub const WINDOWS_ENTRY_ID: &str = "windows.conf";
+pub const WINDOWS_STARTER: &str = "/usr/lib/smoothie/efi/windows.efi";
+const WINDOWS_STARTER_ON_ESP: &str = "/EFI/smoothie/windows.efi";
 const MAIN_ENTRY_ON_PARTITION: &str = "/loader/entries/smoothie.conf";
 const ENTRIES_ON_PARTITION: &str = "/loader/entries";
 const UKI_FOLDER_ON_PARTITION: &str = "/EFI/smoothie";
@@ -142,11 +145,27 @@ pub fn mkinitcpio_hooks(disk: &InstalledDisk) -> String {
 }
 
 #[must_use]
-pub fn loader_conf(esp: &EspPlace) -> &'static str {
+pub fn loader_conf(esp: &EspPlace, starts_windows: bool) -> &'static str {
     match esp {
+        EspPlace::Ours if starts_windows => "timeout 3\neditor no\n",
         EspPlace::Ours => "timeout 0\neditor no\n",
-        EspPlace::Windows { .. } => "timeout 3\neditor no\n",
+        EspPlace::Windows { .. } => "timeout 3\neditor no\nreboot-for-bitlocker yes\n",
     }
+}
+
+#[must_use]
+pub fn windows_entry() -> String {
+    format!("title Windows\nsort-key windows\nefi {WINDOWS_STARTER_ON_ESP}\n")
+}
+
+#[must_use]
+pub fn windows_starter(esp: &EspPlace) -> String {
+    format!("{}{WINDOWS_STARTER_ON_ESP}", esp.boot_mount_point())
+}
+
+#[must_use]
+pub fn windows_entry_path(esp: &EspPlace) -> String {
+    format!("{}/{WINDOWS_ENTRY_ID}", entries_folder(esp))
 }
 
 #[must_use]
@@ -178,23 +197,34 @@ pub fn image_config(disk: &InstalledDisk, kernel: &Kernel) -> Vec<TargetEntry> {
 }
 
 #[must_use]
-pub fn loader_entries(esp: &EspPlace, main_entry_file: String) -> Vec<TargetEntry> {
+pub fn loader_entries(
+    esp: &EspPlace,
+    starts_windows: bool,
+    main_entry_file: String,
+) -> Vec<TargetEntry> {
     let main = TargetEntry::File {
         path: main_entry_file,
         contents: main_entry().into_bytes(),
         access: Access::FatVolume,
     };
-    match esp {
+    let windows = starts_windows.then(|| TargetEntry::File {
+        path: windows_entry_path(esp),
+        contents: windows_entry().into_bytes(),
+        access: Access::FatVolume,
+    });
+    let mut entries = match esp {
         EspPlace::Ours => vec![
             TargetEntry::File {
                 path: LOADER_CONF.to_owned(),
-                contents: loader_conf(esp).as_bytes().to_vec(),
+                contents: loader_conf(esp, starts_windows).as_bytes().to_vec(),
                 access: Access::FatVolume,
             },
             main,
         ],
         EspPlace::Windows { .. } => vec![main],
-    }
+    };
+    entries.extend(windows);
+    entries
 }
 
 #[must_use]
@@ -444,12 +474,15 @@ mod tests {
             main_entry_path(&shared),
             "/boot/loader/entries/smoothie.conf"
         );
-        let placed: Vec<String> = loader_entries(&shared, main_entry_path(&shared))
+        let placed: Vec<String> = loader_entries(&shared, false, main_entry_path(&shared))
             .iter()
             .map(|entry| entry.path().to_owned())
             .collect();
         assert_eq!(placed, ["/boot/loader/entries/smoothie.conf"]);
-        assert_ne!(loader_conf(&shared), loader_conf(&EspPlace::Ours));
+        assert_ne!(
+            loader_conf(&shared, false),
+            loader_conf(&EspPlace::Ours, false)
+        );
     }
 
     const SMOOTHIE_UNDO: &str = include_str!("../../../../../smoothie-undo/smoothie-undo");

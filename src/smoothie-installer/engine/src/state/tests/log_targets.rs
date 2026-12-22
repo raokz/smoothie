@@ -78,6 +78,7 @@ fn the_planned_disk_the_unfinished_disk_and_an_unlocked_smoothie_are_kept_off() 
         sequence: 3,
         kind: PlanKind::Whole,
         encrypt: true,
+        options: PlanOptions::default(),
     }));
     assert!(asked_for(&effects).is_none());
     let requester = driver.requester();
@@ -88,6 +89,7 @@ fn the_planned_disk_the_unfinished_disk_and_an_unlocked_smoothie_are_kept_off() 
             sequence: 3,
             kind: PlanKind::Whole,
             encrypt: true,
+            options: PlanOptions::default(),
         },
         result: Box::new(Ok(plan(true))),
     });

@@ -380,6 +380,9 @@ build "smoothie-gio-launch failed to build" make -s -C src/smoothie-gio-launch i
 # smoothie-mount: connects a network share for the shell and answers its questions (login, a
 # new host's key) through smoothie-core, so gvfs keeps a remembered password itself
 build "smoothie-mount failed to build" make -s -C src/smoothie-mount install PREFIX="$SMOOTHIE_PREFIX"
+# smoothie-windows-boot: starts the Windows of another disk from the start menu; the installer and
+# its repair put it on the EFI partition
+build "smoothie-windows-boot failed to build" make -s -C src/smoothie-windows-boot install PREFIX="$SMOOTHIE_PREFIX"
 # smoothie-nightlight: the night light, fading the screen warmer on a schedule
 build "smoothie-nightlight failed to build" make -s -C src/smoothie-nightlight install PREFIX="$SMOOTHIE_PREFIX"
 # smoothie-qt-theme: Qt apps' colours and fonts, a plugin uwsm/env's QT_PLUGIN_PATH points Qt at

@@ -4,6 +4,7 @@ use smoothie_install_proto::DiskEffect;
 use smoothie_install_proto::ErrorCode;
 use smoothie_install_proto::FailureReason;
 
+use super::home_volume::HOME_MAPPER_NAME;
 use super::layout::Encryption;
 use super::layout::EspPlace;
 use super::layout::InstalledDisk;
@@ -38,11 +39,17 @@ pub async fn release_target<R: Runner, D: Devices>(
     if let EspPlace::Windows { .. } = disk.esp {
         devices.push(disk.esp_device());
     }
+    if let Some(home) = &disk.home {
+        devices.insert(0, home.device());
+    }
     for device in devices {
         unmount_everywhere(runner, &device, effect).await?;
     }
+    if let Some(uuid) = disk.home.as_ref().and_then(|home| home.luks_uuid.as_ref()) {
+        close_mapper(runner, (HOME_MAPPER_NAME, uuid), effect).await?;
+    }
     if let Encryption::Luks { uuid } = &disk.encryption {
-        close_mapper(runner, uuid, effect).await?;
+        close_mapper(runner, (MAPPER_NAME, uuid), effect).await?;
     }
     Ok(Released(()))
 }
@@ -64,25 +71,26 @@ async fn unmount_everywhere<R: Runner>(
 
 async fn close_mapper<R: Runner>(
     runner: &R,
-    luks_uuid: &str,
+    volume: (&str, &str),
     effect: &DiskEffect,
 ) -> Result<(), StepError> {
-    let Some(dm_uuid) = mapper_uuid(runner, effect).await? else {
+    let (name, luks_uuid) = volume;
+    let Some(dm_uuid) = mapper_uuid(runner, name, effect).await? else {
         return Ok(());
     };
-    let ours = format!("CRYPT-LUKS2-{}-{MAPPER_NAME}", luks_uuid.replace('-', ""));
+    let ours = format!("CRYPT-LUKS2-{}-{name}", luks_uuid.replace('-', ""));
     if dm_uuid != ours {
         return Err(still_held(
-            &format!("/dev/mapper/{MAPPER_NAME} is {dm_uuid}, not this install's volume"),
+            &format!("/dev/mapper/{name} is {dm_uuid}, not this install's volume"),
             effect,
         ));
     }
-    let close = ToolCall::write(CRYPTSETUP, &["close", MAPPER_NAME], CLOSE_TIMEOUT);
+    let close = ToolCall::write(CRYPTSETUP, &["close", name], CLOSE_TIMEOUT);
     tool::succeeded(runner, &close, effect).await?;
-    match mapper_uuid(runner, effect).await? {
+    match mapper_uuid(runner, name, effect).await? {
         None => Ok(()),
         Some(_) => Err(still_held(
-            &format!("/dev/mapper/{MAPPER_NAME} is still open"),
+            &format!("/dev/mapper/{name} is still open"),
             effect,
         )),
     }
@@ -90,11 +98,12 @@ async fn close_mapper<R: Runner>(
 
 async fn mapper_uuid<R: Runner>(
     runner: &R,
+    name: &str,
     effect: &DiskEffect,
 ) -> Result<Option<String>, StepError> {
     let call = ToolCall::new(
         DMSETUP,
-        &["info", "-c", "--noheadings", "-o", "uuid", MAPPER_NAME],
+        &["info", "-c", "--noheadings", "-o", "uuid", name],
         QUERY_TIMEOUT,
     );
     let output = tool::finished(runner, &call, effect).await?;

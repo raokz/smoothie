@@ -1,5 +1,6 @@
 use smoothie_install_proto::BesidePlan;
 use smoothie_install_proto::BootPlace;
+use smoothie_install_proto::DeletedPartition;
 use smoothie_install_proto::ErrorCode;
 use smoothie_install_proto::FailureReason;
 use smoothie_install_proto::PartitionRole;
@@ -30,6 +31,7 @@ use crate::runner::Runner;
 use crate::scan::ESP_TYPE;
 use crate::scan::XBOOTLDR_TYPE;
 use crate::table::Gpt;
+use crate::table::GptEntry;
 use crate::table::matches_planned;
 use crate::table::same_guid_text;
 use crate::table::sectors;
@@ -52,6 +54,11 @@ pub(crate) fn expected_extents(beside: &BesidePlan) -> Option<Vec<PartitionExten
             size_bytes,
         });
     }
+    extents.extend(beside.deleted.iter().map(|deleted| PartitionExtent {
+        number: deleted.number,
+        start_bytes: deleted.start_bytes,
+        size_bytes: deleted.size_bytes,
+    }));
     extents.sort_unstable();
     Some(extents)
 }
@@ -108,6 +115,7 @@ pub async fn partition_beside<R: Runner, D: Devices>(
     if !same {
         return Err(changed(FailureReason::TableChanged));
     }
+    delete_chosen(ctx, &disk_path, &beside.deleted, ledger).await?;
     let before = read_gpt(ctx, &disk_path, &NOTHING_IN_FLIGHT).await?;
     check_room(ctx, &before, plan, &disk_path, sector).await?;
     let planned = [boot, root];
@@ -121,6 +129,63 @@ pub async fn partition_beside<R: Runner, D: Devices>(
                 ..noting_cleanup(error, undone.map(drop))
             })
         }
+    }
+}
+
+async fn delete_chosen<R: Runner, D: Devices>(
+    ctx: &StepContext<R, D>,
+    disk_path: &str,
+    deleted: &[DeletedPartition],
+    ledger: &mut DiskLedger,
+) -> Result<(), StepError> {
+    if deleted.is_empty() {
+        return Ok(());
+    }
+    let effect = &NOTHING_IN_FLIGHT;
+    let before = read_gpt(ctx, disk_path, effect).await?;
+    let is_chosen = |entry: &GptEntry| {
+        deleted.iter().any(|chosen| {
+            entry.number == chosen.number && entry.unique_guid.matches_text(&chosen.partuuid)
+        })
+    };
+    if before
+        .entries
+        .iter()
+        .filter(|entry| is_chosen(entry))
+        .count()
+        != deleted.len()
+    {
+        return Err(changed(FailureReason::TableChanged));
+    }
+    for chosen in deleted {
+        let work = DiskWork::PartitionDeleted(chosen.clone());
+        ledger.record(work.clone());
+        let deleted = sfdisk::delete_partition(&ctx.runner, disk_path, chosen.number, effect).await;
+        if let Err(error) = deleted {
+            let now = read_gpt(ctx, disk_path, effect).await?;
+            if now
+                .entries
+                .iter()
+                .any(|entry| entry.unique_guid.matches_text(&chosen.partuuid))
+            {
+                ledger.never_made(&work);
+            }
+            return Err(error);
+        }
+    }
+    sfdisk::tell_kernel(&ctx.runner, disk_path, effect).await?;
+    let after = read_gpt(ctx, disk_path, effect).await?;
+    let left: Vec<&GptEntry> = before
+        .entries
+        .iter()
+        .filter(|entry| !is_chosen(entry))
+        .collect();
+    if after.entries.iter().collect::<Vec<_>>() == left {
+        Ok(())
+    } else {
+        Err(StepError::new(ErrorCode::VerifyFailed, NOTHING_IN_FLIGHT)
+            .because(FailureReason::ReadBackDiffers)
+            .with_line("deleting the chosen partitions left another table"))
     }
 }
 

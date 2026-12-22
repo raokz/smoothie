@@ -13,6 +13,7 @@ const UNDO_ENTRY_PREFIX: &str = "smoothie-undo-";
 pub enum SmoothieEntry {
     Main,
     Undo,
+    Windows,
 }
 
 #[must_use]
@@ -32,6 +33,9 @@ pub fn smoothie_entry(file_name: &str) -> Option<SmoothieEntry> {
     let id = entry_id(file_name);
     if id == boot_files::MAIN_ENTRY_ID {
         return Some(SmoothieEntry::Main);
+    }
+    if file_name == boot_files::WINDOWS_ENTRY_ID {
+        return Some(SmoothieEntry::Windows);
     }
     id.strip_prefix(UNDO_ENTRY_PREFIX)
         .and_then(|rest| rest.strip_suffix(ENTRY_SUFFIX))

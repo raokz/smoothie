@@ -20,6 +20,10 @@ QtObject {
     readonly property real plannedSmoothieBytes: (plan?.partitions ?? []).find(part => part.role === "root")?.size_bytes ?? 0
     readonly property var plannedShrink: plan?.beside?.shrink ?? null
     readonly property var shrunkPart: plannedShrink ? (disks.find(entry => entry.id === plan.disk)?.partitions ?? []).find(part => part.number === plannedShrink.partition) ?? null : null
+    readonly property var plannedHome: plan?.choices?.home ?? null
+    readonly property bool homeErased: plannedHome?.volume?.kind === "whole_disk"
+    readonly property var plannedLost: (plan?.lost ?? []).concat(homeErased ? plannedHome.volume.lost ?? [] : [])
+    readonly property bool replacing: (plan?.beside?.deleted ?? []).length > 0
     readonly property string shrunkName: !plannedShrink ? "" : shrunkPart ? InstallerCodeWords.contentsName(shrunkPart) : plannedShrink.path
     readonly property var values: state.answer_values ?? ({})
     readonly property bool locked: afterConfirm.includes(phase) || ((done || phase === "failed") && plan !== null)
@@ -90,6 +94,9 @@ QtObject {
     readonly property InstallerRepairFlow repairs: InstallerRepairFlow {
         flow: installerFlow
     }
+    readonly property InstallerChoices choices: InstallerChoices {
+        flow: installerFlow
+    }
     property string asking: ""
     property var problems: ({})
     readonly property string busyWith: state.busy ?? ""
@@ -100,7 +107,7 @@ QtObject {
     readonly property bool inRepair: repairing || repairSteps.includes(step)
     readonly property list<string> steps: inRepair ? repairSteps
         : (unfinished || step === "unfinished" ? ["unfinished"] : [])
-          .concat(["hello", "disk", "confirm", "keyboard", "account"])
+          .concat(["hello", "disk"], choices.open ? ["choices"] : [], ["confirm", "keyboard", "account"])
           .concat(encrypting ? ["passphrase", "recovery"] : [], InstallerWifi.present ? ["wifi"] : [], ["zone", "copilot"],
                   themes.length > 0 ? ["look"] : [], ["review", "finish"])
     readonly property var asked: [["keyboard", ["keyboard"]], ["account", ["user", "hostname"]], ["passphrase", ["disk_passphrase"]],

@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use smoothie_install_proto::CopilotDefault as AnswerDefault;
 use smoothie_install_proto::CopilotKey as AnswerKey;
+use smoothie_install_proto::SwapChoice;
 
 use crate::answers::FinalAnswers;
 use crate::steps::apply::InstallAnswers;
@@ -17,6 +18,7 @@ pub(super) fn install_answers(
     answers: &FinalAnswers,
     clock: HardwareClock,
     wifi_profile: Option<PathBuf>,
+    swap: SwapChoice,
 ) -> InstallAnswers {
     InstallAnswers {
         hostname: answers.hostname.clone(),
@@ -42,6 +44,7 @@ pub(super) fn install_answers(
         hardware_clock: clock,
         secure_boot_after_first_start: answers.secure_boot_after_first_start,
         state_seed: StateSeed::on_the_medium(),
+        swap,
     }
 }
 
@@ -100,7 +103,12 @@ mod tests {
     #[test]
     fn the_answers_map_field_for_field() {
         let profile = PathBuf::from("/var/lib/iwd/Home.psk");
-        let mapped = install_answers(&answers(), HardwareClock::Local, Some(profile.clone()));
+        let mapped = install_answers(
+            &answers(),
+            HardwareClock::Local,
+            Some(profile.clone()),
+            SwapChoice::Auto,
+        );
         assert_eq!(
             mapped.keyboard,
             Keyboard {
@@ -129,7 +137,7 @@ mod tests {
         assert!(!mapped.secure_boot_after_first_start);
         let mut asked = answers();
         asked.secure_boot_after_first_start = true;
-        let asked = install_answers(&asked, HardwareClock::Utc, None);
+        let asked = install_answers(&asked, HardwareClock::Utc, None, SwapChoice::Auto);
         assert!(asked.secure_boot_after_first_start);
     }
 }

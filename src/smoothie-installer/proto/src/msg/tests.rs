@@ -26,7 +26,8 @@ fn requests_are_tagged_by_t_beside_their_id() {
                 disk: DiskId("wwn-0x5002538e40a1b2c3".to_owned()),
                 sequence: 4,
                 kind: PlanKind::Whole,
-                encrypt: true
+                encrypt: true,
+                options: PlanOptions::default(),
             }
     );
 }
@@ -261,8 +262,7 @@ fn the_catalog_and_log_targets_are_facts_with_their_lists_at_the_top() {
                 ("accent".to_owned(), "#FF8A4C".to_owned()),
             ]),
             wallpaper: Some(
-                "/usr/share/smoothie/wallpapers/raokz/smoothie-wallpapers/licuado.jpg"
-                    .to_owned(),
+                "/usr/share/smoothie/wallpapers/raokz/smoothie-wallpapers/licuado.jpg".to_owned(),
             ),
         }],
     });

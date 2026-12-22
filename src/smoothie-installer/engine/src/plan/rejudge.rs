@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use smoothie_install_proto::BesidePlan;
 use smoothie_install_proto::DiskEffect;
 use smoothie_install_proto::ErrorCode;
 use smoothie_install_proto::FailureReason;
@@ -16,6 +17,7 @@ use super::beside_gates::round_down_mib;
 use super::beside_gates::shrink_judgement;
 use super::beside_plan::boot_place;
 use super::digest_of;
+use super::manual::once_deleted;
 use super::now::scan_filled;
 use crate::devices::Devices;
 use crate::runner::Runner;
@@ -66,8 +68,9 @@ pub async fn rejudge_beside<R: Runner, D: Devices>(
             .await
             .map_err(|_| StepError::new(ErrorCode::Cancelled, DiskEffect::Untouched))?
             .map_err(|error| changed_by(error.to_string()))?;
-    judge_again(disk, surveyed, &survey, state, plan, beside.shrink.as_ref())?;
-    if boot_place(surveyed) != beside.boot {
+    let left = still_deletable(surveyed, beside)?;
+    judge_again(disk, &left, &survey, state, plan, beside.shrink.as_ref())?;
+    if boot_place(&left) != beside.boot {
         return Err(changed(FailureReason::TableChanged));
     }
     if digest_of(&plan.body, &fingerprint) != plan.digest {
@@ -78,6 +81,21 @@ pub async fn rejudge_beside<R: Runner, D: Devices>(
         fingerprint,
         disk_guid: surveyed.disk_guid.clone(),
     })
+}
+
+fn still_deletable(surveyed: &DiskSurvey, beside: &BesidePlan) -> Result<DiskSurvey, StepError> {
+    let each_is_there = beside.deleted.iter().all(|deleted| {
+        surveyed.part(deleted.number).is_some_and(|part| {
+            part.partuuid == deleted.partuuid
+                && part.start_bytes == deleted.start_bytes
+                && part.size_bytes == deleted.size_bytes
+        })
+    });
+    if each_is_there {
+        Ok(once_deleted(surveyed, &beside.deleted))
+    } else {
+        Err(changed(FailureReason::TableChanged))
+    }
 }
 
 #[expect(
@@ -131,7 +149,7 @@ fn free_space_still_offered(surveyed: &DiskSurvey, plan: &Plan) -> Result<(), St
         .unwrap_or(first);
     let offered = surveyed.regions.iter().any(|region: &Region| {
         region.start_bytes == first
-            && round_down_mib(region.start_bytes + region.size_bytes) == end
+            && round_down_mib(region.start_bytes + region.size_bytes) >= end
             && free_space_refusal(*region).is_none()
     });
     if offered {

@@ -23,6 +23,7 @@ pub enum SecretKind {
     PreviousPassphrase,
     RecoveryKey,
     AccountPassword,
+    HomeKey,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,6 +74,7 @@ impl fmt::Display for SecretKind {
             Self::PreviousPassphrase => "previous_passphrase",
             Self::RecoveryKey => "recovery_key",
             Self::AccountPassword => "account_password",
+            Self::HomeKey => "home_key",
         })
     }
 }

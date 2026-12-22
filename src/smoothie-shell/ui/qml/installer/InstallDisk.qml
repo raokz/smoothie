@@ -45,6 +45,10 @@ InstallStep {
                              sub: open ? InstallerWords.disk.freeSub(Format.bytes(offer.region.size_bytes)) : InstallerCodeWords.refusal(offer.availability.why) })
             }
         }
+        if ((entry.partitions ?? []).some(part => part.system?.kind === "smoothie"))
+            found.unshift({ id: "reinstall", kind: "reinstall", usable: true, title: InstallerWords.disk.reinstall, sub: InstallerWords.disk.reinstallSub })
+        if ((entry.partitions ?? []).length > 0)
+            found.push({ id: "manual", kind: "manual", usable: true, title: InstallerWords.disk.manual, sub: InstallerWords.disk.manualSub })
         const whole = usable(entry.whole)
         found.push({ id: "whole", kind: "whole", usable: whole, title: InstallerWords.disk.whole,
                      sub: whole ? InstallerWords.disk.wholeSub(lostNames(entry), Format.bytes(entry.size_bytes)) : InstallerCodeWords.refusal(entry.whole?.why) })
@@ -58,13 +62,14 @@ InstallStep {
             flow.diskId = best.id
         }
         if (!option || !option.usable) {
-            const open = options.find(entry => entry.usable)
+            const open = options.find(entry => entry.usable && entry.kind !== "manual") ?? options.find(entry => entry.usable)
             pickOption(open ? open.id : "")
         }
     }
     function pickDisk(id: string): void {
         flow.diskId = id
         flow.option = ""
+        flow.choices.startOver()
         settleChoice()
     }
     function pickOption(id: string): void {
@@ -91,8 +96,21 @@ InstallStep {
             return { kind: "free_space", region: chosen.offer.region }
         return { kind: "whole" }
     }
+    function goOn(): void {
+        if (option.kind === "reinstall") {
+            flow.repairs.disk = disk.id
+            flow.repairs.start()
+            return
+        }
+        flow.bitlockerTick = false
+        flow.choices.kind = kindOf(option)
+        if (flow.choices.open)
+            flow.go("choices")
+        else
+            flow.choices.request(step)
+    }
     function barParts(): var {
-        if (!disk || !option)
+        if (!disk || !option || option.kind === "manual" || option.kind === "reinstall")
             return []
         const smoothie = { name: InstallerWords.disk.smoothie, value: flow.smoothieBytes, text: Format.bytes(flow.smoothieBytes), look: "strong" }
         if (option.kind === "whole")
@@ -127,10 +145,12 @@ InstallStep {
     onSmoothieLeastChanged: if (option?.kind === "shrink") flow.smoothieBytes = settledSize(flow.smoothieBytes)
     onSmoothieMostChanged: if (option?.kind === "shrink") flow.smoothieBytes = settledSize(flow.smoothieBytes)
     Component.onCompleted: settleChoice()
-    onProceeded: {
-        flow.bitlockerTick = false
-        flow.request(step, "plan", Object.assign({ disk: disk.id, sequence: disk.sequence ?? 0, encrypt: flow.encrypt }, kindOf(option)), "confirm")
+    actions: flow.choices.open || !nextEnabled || option.kind === "reinstall" ? [] : [{ id: "choices", text: InstallerWords.disk.more }]
+    onActed: {
+        flow.choices.wanted = true
+        goOn()
     }
+    onProceeded: goOn()
 
     Column {
         id: body
@@ -191,7 +211,7 @@ InstallStep {
         Group {
             id: settings
             width: parent.width
-            visible: page.options.length > 0
+            visible: page.options.length > 0 && page.option?.kind !== "reinstall"
 
             SliderRow {
                 visible: page.option?.kind === "shrink" && !page.needsCheck && page.smoothieMost > page.smoothieLeast

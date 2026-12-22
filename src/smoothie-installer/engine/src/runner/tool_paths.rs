@@ -21,6 +21,7 @@ pub const LOCALE_GEN: &str = "/usr/bin/locale-gen";
 pub const LSBLK: &str = "/usr/bin/lsblk";
 pub const LSINITCPIO: &str = "/usr/bin/lsinitcpio";
 pub const MDIR: &str = "/usr/bin/mdir";
+pub const MKFS_BTRFS: &str = "/usr/bin/mkfs.btrfs";
 pub const MKFS_VFAT: &str = "/usr/bin/mkfs.vfat";
 pub const MKINITCPIO: &str = "/usr/bin/mkinitcpio";
 pub const MOUNT: &str = "/usr/bin/mount";

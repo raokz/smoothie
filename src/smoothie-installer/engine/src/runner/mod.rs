@@ -46,6 +46,7 @@ pub use tool_paths::LOCALE_GEN;
 pub use tool_paths::LSBLK;
 pub use tool_paths::LSINITCPIO;
 pub use tool_paths::MDIR;
+pub use tool_paths::MKFS_BTRFS;
 pub use tool_paths::MKFS_VFAT;
 pub use tool_paths::MKINITCPIO;
 pub use tool_paths::MOUNT;

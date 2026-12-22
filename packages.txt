@@ -141,7 +141,7 @@ ufw
 # building: base-devel stays on every machine, since the Store builds AUR packages with makepkg
 base-devel wayland
 # building src/* (smoothie-press, smoothie-caret) from a checkout
-dev: pkgconf wayland-protocols cmake ninja ccache hyprwayland-scanner
+dev: pkgconf wayland-protocols cmake ninja ccache hyprwayland-scanner clang lld
 # Rust builds (uwsm/env turns them on where they are installed): sccache shares compiled
 # crates between build folders, mold links faster than the default linker (smoothie-ui too)
 dev: sccache mold

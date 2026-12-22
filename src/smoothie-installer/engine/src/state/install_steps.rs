@@ -5,6 +5,7 @@ use smoothie_install_proto::LogTarget;
 use smoothie_install_proto::Machine;
 use smoothie_install_proto::Plan;
 use smoothie_install_proto::PlanKind;
+use smoothie_install_proto::PlanOptions;
 use smoothie_install_proto::Progress;
 use smoothie_install_proto::Refusal;
 use smoothie_install_proto::Secret;
@@ -107,6 +108,7 @@ pub struct PlanRequest {
     pub sequence: u64,
     pub kind: PlanKind,
     pub encrypt: bool,
+    pub options: PlanOptions,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

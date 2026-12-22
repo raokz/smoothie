@@ -154,6 +154,8 @@ mod tests {
             },
             kept: vec![windows_esp(), windows(WINDOWS_END_BEFORE)],
             shrink,
+            home: None,
+            starts_windows: false,
         }
     }
 

@@ -29,6 +29,125 @@ pub struct PlanBody {
     pub lost: Vec<Partition>,
     #[serde(default)]
     pub beside: Option<BesidePlan>,
+    #[serde(default)]
+    pub choices: PlanChoices,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlanOptions {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub root_bytes: Option<u64>,
+    #[serde(default)]
+    pub swap: SwapChoice,
+    #[serde(default)]
+    pub home: HomeChoice,
+}
+
+impl PlanOptions {
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SwapChoice {
+    #[default]
+    Auto,
+    None,
+    Size {
+        bytes: u64,
+    },
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum HomeChoice {
+    #[default]
+    Inside,
+    Disk {
+        disk: DiskId,
+        sequence: u64,
+    },
+    Keep {
+        disk: DiskId,
+        sequence: u64,
+        partition: u32,
+    },
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlanChoices {
+    #[serde(default)]
+    pub swap: SwapChoice,
+    #[serde(default)]
+    pub home: Option<PlannedHome>,
+    #[serde(default)]
+    pub starts_windows: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlannedHome {
+    pub disk: DiskId,
+    pub sequence: u64,
+    pub path: String,
+    pub model: String,
+    pub size_bytes: u64,
+    pub volume: HomeVolume,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum HomeVolume {
+    WholeDisk {
+        partition: PlannedPartition,
+        luks_uuid: Option<String>,
+        signature: Option<Contents>,
+        lost: Vec<Partition>,
+        seen: String,
+    },
+    Kept {
+        partition: Partition,
+        partuuid: String,
+        fs: HomeFs,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HomeFs {
+    Ext4,
+    Xfs,
+    Btrfs,
+}
+
+impl HomeFs {
+    #[must_use]
+    pub fn of(blkid_name: &str) -> Option<Self> {
+        match blkid_name {
+            "ext4" => Some(Self::Ext4),
+            "xfs" => Some(Self::Xfs),
+            "btrfs" => Some(Self::Btrfs),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Ext4 => "ext4",
+            Self::Xfs => "xfs",
+            Self::Btrfs => "btrfs",
+        }
+    }
+}
+
+impl PlannedHome {
+    #[must_use]
+    pub fn erases_a_disk(&self) -> bool {
+        matches!(self.volume, HomeVolume::WholeDisk { .. })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,6 +156,16 @@ pub struct BesidePlan {
     pub shrink: Option<PlannedShrink>,
     pub neighbours: Vec<NamedSystem>,
     pub kept: Vec<Partition>,
+    #[serde(default)]
+    pub deleted: Vec<DeletedPartition>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeletedPartition {
+    pub number: u32,
+    pub partuuid: String,
+    pub start_bytes: u64,
+    pub size_bytes: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -115,14 +244,16 @@ pub enum PartitionRole {
     Esp,
     Xbootldr,
     Root,
+    Home,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PlanKind {
     Whole,
     FreeSpace { region: Region },
     Shrink { partition: u32, keeps_bytes: u64 },
+    Manual { delete: Vec<u32>, at_bytes: u64 },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

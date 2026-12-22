@@ -6,6 +6,7 @@ use smoothie_install_proto::Disk;
 use smoothie_install_proto::PartitionRole;
 use smoothie_install_proto::Plan;
 use smoothie_install_proto::PlanBody;
+use smoothie_install_proto::PlanChoices;
 use smoothie_install_proto::PlannedPartition;
 use smoothie_install_proto::Refusal;
 use smoothie_install_proto::TypedWord;
@@ -14,6 +15,7 @@ use uuid::Uuid;
 use super::Fingerprint;
 use super::PartitionExtent;
 use super::TableSeen;
+use super::beside_gates::ROOT_MIN_BYTES;
 use crate::journal::RootName;
 use crate::scan::ESP_TYPE;
 use crate::scan::ScannedDisk;
@@ -21,7 +23,7 @@ use crate::units;
 use crate::units::MIB;
 
 pub(super) const ESP_BYTES: u64 = 2048 * MIB;
-const FIRST_PARTITION_AT: u64 = MIB;
+pub(super) const FIRST_PARTITION_AT: u64 = MIB;
 const GPT_ENTRIES_BYTES: u64 = 16 * 1024;
 const LAST_MBR_PRIMARY: u32 = 4;
 pub(super) const ROOT_X86_64_TYPE: &str = "4f68bce3-e8cd-4db1-96e7-fbcaf984b709";
@@ -43,6 +45,7 @@ pub fn plan_whole_disk(
     scanned: &ScannedDisk,
     fingerprint: &Fingerprint,
     encrypt: bool,
+    root_bytes: Option<u64>,
 ) -> Result<Plan, PlanError> {
     let disk = &scanned.view;
     if let Availability::Refused { why } = &disk.whole {
@@ -57,12 +60,13 @@ pub fn plan_whole_disk(
         size_bytes: disk.size_bytes,
         typed_word: (!blank).then_some(TypedWord::Erase),
         encrypt,
-        partitions: partitions(fingerprint).ok_or(PlanError::NoRoom)?,
+        partitions: partitions(fingerprint, root_bytes).ok_or(PlanError::NoRoom)?,
         esp_volume_id: format!("{:08x}", random_volume_id()),
         luks_uuid: encrypt.then(|| Uuid::new_v4().to_string()),
         signature: disk.signature.clone(),
         lost: disk.partitions.clone(),
         beside: None,
+        choices: PlanChoices::default(),
     };
     let digest = digest_of(&body, fingerprint);
     Ok(Plan { body, digest })
@@ -125,12 +129,16 @@ fn sorted(mut extents: Vec<PartitionExtent>) -> Vec<PartitionExtent> {
     extents
 }
 
-fn partitions(fingerprint: &Fingerprint) -> Option<Vec<PlannedPartition>> {
+fn partitions(
+    fingerprint: &Fingerprint,
+    wanted_root: Option<u64>,
+) -> Option<Vec<PlannedPartition>> {
     let root_start = FIRST_PARTITION_AT + ESP_BYTES;
     let root_end = last_usable_byte_end(fingerprint)? / MIB * MIB;
-    let root_bytes = root_end
+    let room = root_end
         .checked_sub(root_start)
         .filter(|bytes| *bytes > 0)?;
+    let root_bytes = root_size(room, wanted_root)?;
     Some(vec![
         PlannedPartition {
             number: 1,
@@ -153,6 +161,16 @@ fn partitions(fingerprint: &Fingerprint) -> Option<Vec<PlannedPartition>> {
             no_auto: true,
         },
     ])
+}
+
+pub(super) fn root_size(room: u64, wanted: Option<u64>) -> Option<u64> {
+    let Some(wanted) = wanted else {
+        return Some(room);
+    };
+    let whole_mibs = wanted / MIB * MIB;
+    (ROOT_MIN_BYTES..=room)
+        .contains(&whole_mibs)
+        .then_some(whole_mibs)
 }
 
 pub(super) fn last_usable_byte_end(fingerprint: &Fingerprint) -> Option<u64> {

@@ -74,6 +74,9 @@ smoothie/.local/share/smoothie/libexec/smoothie-gio-launch
 # built by setup.sh (make -C src/smoothie-mount)
 src/smoothie-mount/smoothie-mount
 
+# built by setup.sh (make -C src/smoothie-windows-boot)
+src/smoothie-windows-boot/**/*.efi
+
 # Qt's compiled QML cache, written beside a .qml file by a stray qml run
 *.qmlc
 
@@ -82,6 +85,7 @@ src/smoothie-mount/smoothie-mount
 src/smoothie-shell/**/target/
 src/smoothie-shell/**/build/
 src/smoothie-link/target/
+src/smoothie-installer/target/
 
 # copied by setup.sh from smoothie/.local/share/smoothie/dbus while [files] file_manager is on
 # (where ~/.local/share/dbus-1 is stow's link into this package, the copy lands here)

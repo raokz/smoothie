@@ -47,6 +47,7 @@ impl LiveSteps {
         drop(held);
         *self.journal.lock().await = None;
         *self.temporary_key.lock().await = None;
+        *self.home_key.lock().await = None;
         self.log.line("the disk is closed");
         Ok(effect)
     }

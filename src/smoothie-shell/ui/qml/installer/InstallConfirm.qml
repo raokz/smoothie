@@ -11,9 +11,12 @@ InstallStep {
     readonly property var shrink: flow.plannedShrink
     readonly property bool shrinking: shrink !== null
     readonly property bool erasing: !!plan && !plan.beside
+    readonly property bool replacing: flow.replacing
+    readonly property var home: flow.plannedHome
+    readonly property var swap: plan?.choices?.swap ?? ({ kind: "auto" })
     readonly property string shrunkName: flow.shrunkName
     readonly property real smoothieBytes: flow.plannedSmoothieBytes
-    readonly property var lost: plan?.lost ?? []
+    readonly property var lost: flow.plannedLost
     readonly property var lostShown: lost.length <= Tokens.installerLostShown ? lost : lost.slice(0, Tokens.installerLostShown - 1)
     readonly property string typed: typedField.text
     readonly property bool near: typed !== "" && typed !== word && typed.toUpperCase() === word
@@ -46,11 +49,12 @@ InstallStep {
     }
 
     title: !plan ? "" : erasing ? InstallerWords.confirm.erase(plan.model)
-         : shrinking ? InstallerWords.confirm.shrink(shrunkName) : InstallerWords.confirm.free
+         : shrinking ? InstallerWords.confirm.shrink(shrunkName) : replacing ? InstallerWords.confirm.replace(plan.model) : InstallerWords.confirm.free
     line: !plan ? "" : erasing ? InstallerWords.confirm.eraseSub
-        : shrinking ? InstallerWords.confirm.shrinkSub(shrunkName) : InstallerWords.confirm.freeSub
-    nextText: erasing ? InstallerWords.confirm.eraseNext : shrinking ? InstallerWords.confirm.shrinkNext(shrunkName) : InstallerWords.confirm.freeNext
-    nextTone: erasing ? "danger" : ""
+        : shrinking ? InstallerWords.confirm.shrinkSub(shrunkName) : replacing ? InstallerWords.confirm.replaceSub : InstallerWords.confirm.freeSub
+    nextText: erasing ? InstallerWords.confirm.eraseNext : shrinking ? InstallerWords.confirm.shrinkNext(shrunkName)
+        : replacing ? InstallerWords.confirm.replaceNext : InstallerWords.confirm.freeNext
+    nextTone: erasing || replacing || flow.homeErased ? "danger" : ""
     nextEnabled: !!plan && typed === word && (!asksTick || flow.bitlockerTick) && medium === "passed"
     nextWhy: medium === "checking" ? InstallerWords.confirm.mediumChecking
            : medium === "failed" ? InstallerCodeWords.refused.medium_failed
@@ -119,6 +123,23 @@ InstallStep {
                 title: InstallerWords.confirm.gets(Format.bytes(page.smoothieBytes))
                 value: page.encrypted
             }
+            SettingsRow {
+                visible: page.home !== null
+                lead: Tokens.glyphDrive
+                title: !page.home ? "" : page.flow.homeErased ? InstallerWords.confirm.homeDisk(page.home.model)
+                    : InstallerWords.confirm.homeKept(InstallerCodeWords.contentsName(page.home.volume.partition), page.home.model)
+                value: page.flow.homeErased ? InstallerWords.confirm.erased : InstallerWords.confirm.kept
+            }
+            SettingsRow {
+                visible: page.swap.kind !== "auto"
+                title: InstallerWords.confirm.swap
+                value: page.swap.kind === "size" ? Format.bytes(page.swap.bytes) : InstallerWords.confirm.noSwap
+            }
+            SettingsRow {
+                visible: page.plan?.choices?.starts_windows === true
+                title: InstallerWords.confirm.startsWindows
+                titleLines: 2
+            }
         }
         Txt {
             width: parent.width
@@ -140,6 +161,7 @@ InstallStep {
             visible: page.word !== ""
             label: InstallerWords.confirm.typeTo(page.word, page.erasing ? InstallerWords.confirm.eraseVerb(page.plan?.model ?? "")
                                                  : page.shrinking ? InstallerWords.confirm.shrinkVerb(page.shrunkName)
+                                                 : page.replacing || page.flow.homeErased ? InstallerWords.confirm.replaceVerb
                                                  : InstallerWords.confirm.freeVerb)
             mono: true
             bad: page.near || page.problem !== ""

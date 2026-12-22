@@ -36,7 +36,7 @@ impl<R: Runner, D: Devices> Checks<'_, R, D> {
         self.same_text(
             boot_files::LOADER_CONF,
             &loader_conf,
-            boot_files::loader_conf(esp),
+            boot_files::loader_conf(esp, self.disk.starts_windows),
         )?;
         match self.expected.scope {
             Scope::Fresh => self.only_the_main_entry().await?,
@@ -54,7 +54,13 @@ impl<R: Runner, D: Devices> Checks<'_, R, D> {
             .files
             .names_in(&boot_files::entries_folder(esp))
             .await?;
-        if entry_files != [boot_files::MAIN_ENTRY_ID] {
+        let mut expected = vec![boot_files::MAIN_ENTRY_ID];
+        if self.disk.starts_windows {
+            expected.push(boot_files::WINDOWS_ENTRY_ID);
+        }
+        let mut entry_files = entry_files;
+        entry_files.sort_unstable();
+        if entry_files != expected {
             return Err(self.wrong("list the boot entries", &format!("found {entry_files:?}")));
         }
         let listed = self.bootctl_list().await?;

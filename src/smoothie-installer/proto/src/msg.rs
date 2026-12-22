@@ -12,6 +12,7 @@ use crate::log_target::LogTarget;
 use crate::plan::BitlockerAck;
 use crate::plan::Plan;
 use crate::plan::PlanKind;
+use crate::plan::PlanOptions;
 use crate::repair::RepairAction;
 use crate::reply::RequestRefusal;
 use crate::scan::DiskId;
@@ -42,6 +43,8 @@ pub enum Request {
         #[serde(flatten)]
         kind: PlanKind,
         encrypt: bool,
+        #[serde(default, skip_serializing_if = "PlanOptions::is_default")]
+        options: PlanOptions,
     },
     CheckShrink {
         disk: DiskId,
@@ -88,10 +91,6 @@ pub enum Request {
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "t", rename_all = "snake_case")]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "a message is built, serialised and dropped at once, never kept in bulk"
-)]
 pub enum EngineMsg {
     Reply {
         id: u64,

@@ -42,6 +42,7 @@ QtObject {
 
     readonly property var changes: ({
         partition_table_written: change => `The partition table on ${change.disk} was written.`,
+        partition_deleted: () => "A partition you chose to delete was deleted.",
         partition_created: () => "A partition for Smoothie was made.",
         partition_shrunk: change => `A partition shrank from ${Format.bytes(change.from_bytes)} to ${Format.bytes(change.to_bytes)}.`,
         filesystem_shrunk: change => `A partition's file system shrank from ${Format.bytes(change.from_bytes)} to ${Format.bytes(change.to_bytes)}, but the partition itself didn't.`,

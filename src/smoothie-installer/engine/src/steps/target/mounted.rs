@@ -4,6 +4,7 @@ use std::time::Duration;
 use smoothie_install_proto::DiskEffect;
 
 use super::failures;
+use super::home_volume::HOME_MOUNT_POINT;
 use super::layout;
 use super::layout::EspPlace;
 use super::layout::InstalledDisk;
@@ -68,6 +69,26 @@ pub async fn mount_target<R: Runner, D: Devices>(
         .await?;
     }
     Ok(target)
+}
+
+pub async fn mount_home<R: Runner, D: Devices>(
+    context: &StepContext<R, D>,
+    target: &TargetSystem,
+    disk: &InstalledDisk,
+) -> Result<(), StepError> {
+    let Some(home) = &disk.home else {
+        return Ok(());
+    };
+    let effect = erased_and_unfinished();
+    mount(
+        &context.runner,
+        home.fs.name(),
+        home.mount_options(),
+        &home.device(),
+        &target.host_path(HOME_MOUNT_POINT),
+        &effect,
+    )
+    .await
 }
 
 pub async fn mount_esp<R: Runner, D: Devices>(

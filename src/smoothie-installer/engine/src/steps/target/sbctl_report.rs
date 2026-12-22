@@ -19,9 +19,9 @@ pub struct Verify {
 
 impl Verify {
     #[must_use]
-    pub fn of(esp: &EspPlace) -> Self {
+    pub fn of(esp: &EspPlace, starts_windows: bool) -> Self {
         let uki = boot_files::uki(esp);
-        let files = match esp {
+        let mut files = match esp {
             EspPlace::Ours => vec![
                 uki,
                 boot_files::LOADER_ON_ESP.to_owned(),
@@ -29,6 +29,9 @@ impl Verify {
             ],
             EspPlace::Windows { .. } => vec![uki, boot_files::SYSTEMD_BOOT_SIGNED.to_owned()],
         };
+        if starts_windows {
+            files.push(boot_files::windows_starter(esp));
+        }
         Self {
             esp_path: format!("SYSTEMD_ESP_PATH={}", esp.boot_mount_point()),
             files,
@@ -124,7 +127,7 @@ mod tests {
 
     #[test]
     fn on_our_own_esp_sbctl_checks_the_boot_image_and_both_loaders() {
-        let verify = Verify::of(&EspPlace::Ours);
+        let verify = Verify::of(&EspPlace::Ours, false);
         assert_eq!(verify.esp_path, "SYSTEMD_ESP_PATH=/efi");
         assert_eq!(
             verify.files,
@@ -138,9 +141,12 @@ mod tests {
 
     #[test]
     fn beside_windows_sbctl_is_pointed_at_the_partition_holding_the_boot_image() {
-        let verify = Verify::of(&EspPlace::Windows {
-            partuuid: "8c2ba639-6454-456e-8bec-30bad8934e1a".to_owned(),
-        });
+        let verify = Verify::of(
+            &EspPlace::Windows {
+                partuuid: "8c2ba639-6454-456e-8bec-30bad8934e1a".to_owned(),
+            },
+            false,
+        );
         assert_eq!(verify.esp_path, "SYSTEMD_ESP_PATH=/boot");
         assert_eq!(
             verify.files,

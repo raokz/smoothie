@@ -89,6 +89,41 @@ pub(crate) mod disk {
     pub(crate) const ENCRYPT_ON: &str = "You choose the passphrase in a minute. It can't be turned off later without installing again.";
     pub(crate) const ENCRYPT_OFF: &str = "Anyone holding this computer can read your files. It can't be turned on later without installing again.";
     pub(crate) const UNNAMED: &str = "Partition";
+    pub(crate) const MORE: &str = "More choices: sizes, your files, swap, one partition";
+    pub(crate) const ROOM_ALL: &str = "All of it";
+    pub(crate) const ROOM_SUB: &str = "What Smoothie doesn't take stays free.";
+    pub(crate) const HOME: &str = "Your files";
+    pub(crate) const HOME_INSIDE: &str = "On the same disk";
+    pub(crate) const HOME_INSIDE_SUB: &str = "They live beside the system.";
+    pub(crate) const HOME_DISK_SUB: &str = "That disk is erased too, and holds every home folder.";
+    pub(crate) const HOME_KEEP_SUB: &str =
+        "Nothing on it is erased. Use the same account name to get your files back.";
+    pub(crate) const SWAP: &str = "Swap";
+    pub(crate) const SWAP_AUTO: &str = "Automatic";
+    pub(crate) const SWAP_AUTO_SUB: &str = "Sized for this computer's memory, so it can hibernate.";
+    pub(crate) const SWAP_NONE: &str = "None";
+    pub(crate) const SWAP_NONE_SUB: &str = "The computer can't hibernate.";
+    pub(crate) const SWAP_SIZE_SUB: &str = "Hibernating needs at least as much as the memory.";
+
+    #[must_use]
+    pub(crate) fn replace(name: &str) -> String {
+        format!("In place of {name}")
+    }
+
+    #[must_use]
+    pub(crate) fn replace_sub(name: &str, size: &str) -> String {
+        format!("{name} ({size}) is erased. The rest of the disk stays.")
+    }
+
+    #[must_use]
+    pub(crate) fn home_erases(model: &str) -> String {
+        format!("On the {model}, erased")
+    }
+
+    #[must_use]
+    pub(crate) fn home_keeps(name: &str, size: &str, model: &str) -> String {
+        format!("Keep {name}, {size}, on the {model}")
+    }
 
     #[must_use]
     pub(crate) fn one_disk(name: &str, size: &str) -> String {
@@ -160,6 +195,34 @@ pub(crate) mod confirm {
     pub(crate) const ERASE_NEXT: &str = "Erase disk and install";
     pub(crate) const FREE_NEXT: &str = "Install here";
     pub(crate) const TICK_FIRST: &str = "Tick that you have the BitLocker recovery key first.";
+    pub(crate) const REPLACE_NEXT: &str = "Erase and install";
+    pub(crate) const REPLACE_VERB: &str = "erase what is listed";
+    pub(crate) const REPLACE_SUB: &str =
+        "What is listed is erased for good. The rest of the disk stays.";
+    pub(crate) const STARTS_WINDOWS: &str =
+        "Windows on the other disk stays, and gets its own place in the start menu.";
+    pub(crate) const SWAP_NONE: &str = "No swap";
+
+    #[must_use]
+    pub(crate) fn replace(model: &str) -> String {
+        format!("Erase part of the {model}?")
+    }
+
+    #[must_use]
+    pub(crate) fn home_disk(model: &str) -> String {
+        format!("The {model} is erased and holds your files")
+    }
+
+    #[must_use]
+    pub(crate) fn home_kept(name: &str, model: &str) -> String {
+        format!("Your files stay on {name}, on the {model}")
+    }
+
+    #[must_use]
+    pub(crate) fn swap(size: &str) -> String {
+        format!("{size} of swap")
+    }
+
     pub(crate) const PLANNING: &str = "Working out the plan…";
 
     #[must_use]

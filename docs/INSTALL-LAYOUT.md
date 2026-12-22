@@ -12,6 +12,7 @@ Smoothie's programs and files through it (shell `${SMOOTHIE_PREFIX:-/usr}`, Lua 
 | `lib/smoothie/libexec/` | internal helpers, built (`smoothie-gio-launch`, `smoothie-mount`, `smoothie-link`, `smoothie-share-picker`) and scripts (`smoothie-first-login`, `smoothie-refresh`, `smoothie-desktop-recover`, ...) | `smoothie/.local/share/smoothie/libexec` |
 | `lib/smoothie/shims/` | `xdg-open`, first on the session's PATH | `smoothie/.local/share/smoothie/shims` |
 | `lib/smoothie/plugins/`, `lib/smoothie/qml/`, `lib/smoothie/dictate/` | Hyprland plugins, the Calculator's QML plugin, the dictation code | their projects |
+| `lib/smoothie/efi/windows.efi` | the start menu's way into a Windows on another disk, copied to the EFI partition by the installer | `src/smoothie-windows-boot` |
 | `lib/systemd/user/` | user units, slices and drop-ins (`hypridle.service.d`, ...) | `smoothie/.config/systemd/user`, `ghostty/.config/systemd/user` |
 | `lib/systemd/user-preset/90-smoothie.preset` | the units on by default | `tools/90-smoothie.preset` |
 | `share/smoothie/hypr/` | Smoothie's Hyprland settings and `hypridle.conf` | `hypr/.config/hypr` |

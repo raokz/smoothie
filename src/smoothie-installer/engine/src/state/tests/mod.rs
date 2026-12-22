@@ -29,7 +29,9 @@ use smoothie_install_proto::PartitionRole;
 use smoothie_install_proto::Phase;
 use smoothie_install_proto::Plan;
 use smoothie_install_proto::PlanBody;
+use smoothie_install_proto::PlanChoices;
 use smoothie_install_proto::PlanKind;
+use smoothie_install_proto::PlanOptions;
 use smoothie_install_proto::PlannedPartition;
 use smoothie_install_proto::RepairAction;
 use smoothie_install_proto::RequestRefusal;
@@ -174,6 +176,7 @@ impl Driver {
             sequence: 3,
             kind: PlanKind::Whole,
             encrypt,
+            options: PlanOptions::default(),
         };
         self.send(Command::Plan(request.clone()));
         let requester = self.requester();
@@ -308,6 +311,7 @@ fn partition(path: &str, number: u32, contents: Contents) -> Partition {
         size_bytes: 1 << 30,
         contents,
         system: None,
+        can_be_home: false,
     }
 }
 
@@ -350,6 +354,7 @@ fn plan(encrypt: bool) -> Plan {
             signature: None,
             lost: Vec::new(),
             beside: None,
+            choices: PlanChoices::default(),
         },
         digest: DIGEST.to_owned(),
     }

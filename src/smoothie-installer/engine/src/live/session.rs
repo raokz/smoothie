@@ -109,6 +109,7 @@ pub(super) fn out_of_order(what: &str, effect: &DiskEffect) -> StepError {
 mod tests {
     use smoothie_install_proto::DiskId;
     use smoothie_install_proto::PlanBody;
+    use smoothie_install_proto::PlanChoices;
 
     use super::*;
 
@@ -127,6 +128,7 @@ mod tests {
                 signature: None,
                 lost: Vec::new(),
                 beside: None,
+                choices: PlanChoices::default(),
             },
             digest: digest.to_owned(),
         }

@@ -27,6 +27,7 @@ use crate::steps::nodes;
 use crate::steps::target;
 use crate::steps::target::InstalledDisk;
 use crate::steps::target::TargetSystem;
+use crate::steps::target::boot_files;
 use crate::steps::tool;
 use smoothie_install_proto::ErrorCode;
 
@@ -161,10 +162,12 @@ impl LiveSteps {
         ];
         let flipped = write_access::made_writable(&self.ctx, &devices, &untouched()).await?;
         self.repair_writable.lock().await.extend(flipped);
-        let (disk, plan) = repair_disk::installed_disk(&self.ctx, &smoothie).await?;
+        let (mut disk, plan) = repair_disk::installed_disk(&self.ctx, &smoothie).await?;
         let target = target::mount_target(&self.ctx, &disk)
             .await
             .map_err(left_untouched)?;
+        disk.starts_windows =
+            Path::new(&target.host_path(&boot_files::windows_entry_path(&disk.esp))).exists();
         Ok(Writable {
             smoothie,
             disk,

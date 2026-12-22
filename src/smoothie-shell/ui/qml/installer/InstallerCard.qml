@@ -66,6 +66,11 @@ Glass {
             face: InstallDisk { flow: card.flow; step: "disk" }
         }
         InstallStepSlot {
+            name: "choices"
+            pageHeight: card.pageHeight
+            face: InstallChoices { flow: card.flow; step: "choices" }
+        }
+        InstallStepSlot {
             name: "confirm"
             pageHeight: card.pageHeight
             face: InstallConfirm { flow: card.flow; step: "confirm" }

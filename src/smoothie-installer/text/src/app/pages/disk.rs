@@ -3,6 +3,8 @@ use smoothie_install_proto::DiskId;
 use smoothie_install_proto::Request;
 use smoothie_install_proto::ShrinkCheckStatus;
 
+use super::disk_extras::ExtraControl;
+use super::disk_extras::Extras;
 use super::disk_option::DiskOption;
 use super::disk_option::OptionId;
 use super::disk_option::OptionKind;
@@ -35,6 +37,7 @@ pub(crate) enum DiskControl {
     Size,
     Check,
     Encrypt,
+    Extra(ExtraControl),
 }
 
 pub(crate) struct DiskForm {
@@ -42,6 +45,7 @@ pub(crate) struct DiskForm {
     pub(crate) option: Option<OptionId>,
     pub(crate) smoothie_bytes: u64,
     pub(crate) encrypt: bool,
+    pub(crate) extras: Extras,
     pub(crate) focus: Option<DiskControl>,
 }
 
@@ -52,6 +56,7 @@ impl Default for DiskForm {
             option: None,
             smoothie_bytes: 0,
             encrypt: true,
+            extras: Extras::default(),
             focus: None,
         }
     }
@@ -75,7 +80,7 @@ impl Flow {
     #[must_use]
     pub(in crate::app) fn disk_options(&self) -> Vec<DiskOption> {
         self.chosen_disk()
-            .map(|entry| options_of(entry, &self.engine))
+            .map(|entry| options_of(entry, &self.engine, self.disk.extras.open))
             .unwrap_or_default()
     }
 
@@ -107,6 +112,7 @@ impl Flow {
         }
         if !options.is_empty() {
             controls.push(DiskControl::Encrypt);
+            controls.extend(self.extra_controls().into_iter().map(DiskControl::Extra));
         }
         controls
     }
@@ -135,6 +141,7 @@ impl Flow {
         if let Some(offer) = self.chosen_option().as_ref().and_then(DiskOption::shrink) {
             self.disk.smoothie_bytes = offer.settled(self.disk.smoothie_bytes);
         }
+        self.settle_extras();
         let controls = self.disk_controls();
         if !self
             .disk
@@ -162,6 +169,7 @@ impl Flow {
                 offer.settled(offer.smoothie_least() / 2 + offer.smoothie_most() / 2)
             }
             OptionKind::Free(region) => region.size_bytes,
+            OptionKind::Replace { size_bytes, .. } => *size_bytes,
             OptionKind::Whole => self.chosen_disk().map_or(0, |entry| entry.size_bytes),
         };
     }
@@ -207,6 +215,7 @@ impl Flow {
             (Some(DiskControl::Disk), Key::Left) => self.pick_disk(-1),
             (Some(DiskControl::Disk), Key::Right) => self.pick_disk(1),
             (Some(DiskControl::Size), _) => self.resize(key),
+            (Some(DiskControl::Extra(control)), _) => self.extra_key(control, key),
             (Some(DiskControl::Check), Key::Char(' ')) => self.check_shrink(),
             (Some(DiskControl::Encrypt), Key::Char(' ')) => self.disk.encrypt = !self.disk.encrypt,
             (Some(DiskControl::Option(id)), Key::Char(' ')) => self.pick_usable(id),
@@ -283,6 +292,7 @@ impl Flow {
             sequence: entry.sequence.unwrap_or(0),
             kind: chosen.plan_kind(self.disk.smoothie_bytes),
             encrypt: self.disk.encrypt,
+            options: self.disk.extras.options(),
         };
         self.problem = None;
         self.send(request, Pending::Plan);
@@ -303,7 +313,9 @@ impl Flow {
         let mut hints = vec![Hint::new(keys::ARROWS, keys::PICK)];
         if matches!(
             self.disk.focus,
-            Some(DiskControl::Encrypt | DiskControl::Check)
+            Some(
+                DiskControl::Encrypt | DiskControl::Check | DiskControl::Extra(ExtraControl::More)
+            )
         ) {
             hints.push(Hint::new(keys::SPACE, keys::SWITCH));
         }
@@ -327,6 +339,7 @@ impl Flow {
                 DiskControl::Size => self.size_row(),
                 DiskControl::Check => self.check_row(),
                 DiskControl::Encrypt => self.encrypt_row(),
+                DiskControl::Extra(control) => self.extra_row(control),
             };
             rows.push(row.focused_if(focused));
         }

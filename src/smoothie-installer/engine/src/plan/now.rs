@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use smoothie_efi::Guid;
 use smoothie_efi::VariableName;
+use smoothie_install_proto::HomeChoice;
 use smoothie_install_proto::Plan;
 use smoothie_install_proto::PlanKind;
 use smoothie_install_proto::Refusal;
@@ -12,7 +13,12 @@ use super::FreshPlanError;
 use super::PlanError;
 use super::beside_gates::options_for;
 use super::beside_plan::plan_beside;
-use super::plan_whole_disk_now;
+use super::choices::Reading;
+use super::choices::can_be_home;
+use super::choices::settle;
+use super::choices::starts_windows_unasked;
+use super::digest_of;
+use super::fresh::whole_disk_now;
 use crate::devices::Devices;
 use crate::runner::Runner;
 use crate::scan;
@@ -95,6 +101,17 @@ pub(crate) async fn scan_filled<R: Runner, D: Devices>(
         let options = options_for(disk, surveyed, &survey, state);
         disk.view.beside = options;
         name_partitions(disk, surveyed);
+        let homes: Vec<u32> = surveyed
+            .parts
+            .iter()
+            .filter(|part| can_be_home(disk, surveyed, &survey, part))
+            .map(|part| part.number)
+            .collect();
+        for partition in &mut disk.view.partitions {
+            partition.can_be_home = partition
+                .number
+                .is_some_and(|number| homes.contains(&number));
+        }
     }
     Ok((scan, survey))
 }
@@ -122,15 +139,7 @@ pub async fn plan_now<R: Runner, D: Devices>(
             id: request.disk.clone(),
             sequence: request.sequence,
         };
-        return plan_whole_disk_now(
-            &ctx.runner,
-            &ctx.devices,
-            &ctx.system,
-            &chosen,
-            request.encrypt,
-        )
-        .await
-        .map_err(whole_refusal);
+        return plan_whole(ctx, state, request, &chosen).await;
     }
     let (scan, survey) = scan_filled(ctx, state)
         .await
@@ -145,23 +154,75 @@ pub async fn plan_now<R: Runner, D: Devices>(
             .await
             .map_err(|_| PlanRefusal::CantRead)?
             .map_err(|_| PlanRefusal::DiskChanged)?;
-    plan_beside(
+    let mut body = plan_beside(
         disk,
         surveyed,
         &survey,
         state,
         &fingerprint,
-        (&request.kind, request.encrypt),
-    )
+        (&request.kind, request.encrypt, request.options.root_bytes),
+    )?
+    .body;
+    let reading = Reading {
+        scan: &scan,
+        survey: &survey,
+        disks: Arc::clone(&ctx.disks),
+        system: ctx.system.clone(),
+    };
+    settle(&mut body, &request.options, &reading).await?;
+    let digest = digest_of(&body, &fingerprint);
+    Ok(Plan { body, digest })
 }
 
-fn whole_refusal(error: FreshPlanError) -> PlanRefusal {
+async fn plan_whole<R: Runner, D: Devices>(
+    ctx: &StepContext<R, D>,
+    state: &BesideState,
+    request: &PlanRequest,
+    chosen: &ChosenDisk,
+) -> Result<Plan, PlanRefusal> {
+    let scan = scan::scan(&ctx.runner, &ctx.devices, &ctx.system)
+        .await
+        .map_err(|_| PlanRefusal::CantRead)?;
+    let have_bytes = scan
+        .find_again(&chosen.id, chosen.sequence, None)
+        .map_or(0, |(_, disk)| disk.view.size_bytes);
+    let fresh = whole_disk_now(
+        scan,
+        Arc::clone(&ctx.disks),
+        &ctx.system,
+        chosen,
+        (request.encrypt, request.options.root_bytes),
+    )
+    .await
+    .map_err(|error| whole_refusal(error, request.options.root_bytes, have_bytes))?;
+    let mut body = fresh.plan.body;
+    let asks_about_other_disks =
+        request.options.home != HomeChoice::Inside || starts_windows_unasked(&body, &fresh.scan);
+    let (scan, survey) = if asks_about_other_disks {
+        scan_filled(ctx, state)
+            .await
+            .map_err(|_| PlanRefusal::CantRead)?
+    } else {
+        (fresh.scan, Survey::nothing())
+    };
+    let reading = Reading {
+        scan: &scan,
+        survey: &survey,
+        disks: Arc::clone(&ctx.disks),
+        system: ctx.system.clone(),
+    };
+    settle(&mut body, &request.options, &reading).await?;
+    let digest = digest_of(&body, &fresh.fingerprint);
+    Ok(Plan { body, digest })
+}
+
+fn whole_refusal(error: FreshPlanError, wanted_bytes: Option<u64>, have_bytes: u64) -> PlanRefusal {
     match error {
         FreshPlanError::DiskGone(_) => PlanRefusal::DiskGone,
         FreshPlanError::Plan(PlanError::Refused(why)) => PlanRefusal::Refused(why),
         FreshPlanError::Plan(PlanError::NoRoom) => PlanRefusal::Refused(Refusal::NoRoom {
-            need_bytes: 0,
-            have_bytes: 0,
+            need_bytes: wanted_bytes.unwrap_or(have_bytes),
+            have_bytes,
         }),
         FreshPlanError::Plan(_) | FreshPlanError::Fingerprint(_) => PlanRefusal::DiskChanged,
         FreshPlanError::Scan(_) | FreshPlanError::Interrupted => PlanRefusal::CantRead,

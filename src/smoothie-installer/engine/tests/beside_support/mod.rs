@@ -24,6 +24,7 @@ use smoothie_install_proto::Disk;
 use smoothie_install_proto::DiskId;
 use smoothie_install_proto::Plan;
 use smoothie_install_proto::PlanKind;
+use smoothie_install_proto::PlanOptions;
 use smoothie_install_proto::Refusal;
 use smoothie_installd::devices::FakeDevices;
 use smoothie_installd::plan::BesideState;
@@ -626,6 +627,7 @@ impl Rig {
             sequence: spec.sequence,
             kind,
             encrypt: false,
+            options: PlanOptions::default(),
         }
     }
 }

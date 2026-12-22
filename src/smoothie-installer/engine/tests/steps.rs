@@ -218,7 +218,7 @@ impl Install {
         let mut setup = Setup::new();
         let scanned = setup.scanned_target();
         let mut fingerprint = fingerprint_of(&scanned);
-        let plan = plan_whole_disk(&scanned, &fingerprint, true).unwrap();
+        let plan = plan_whole_disk(&scanned, &fingerprint, true, None).unwrap();
         let names = Names {
             esp_partuuid: plan.body.partitions[0].partuuid.clone(),
             esp: format!("/dev/disk/by-partuuid/{}", plan.body.partitions[0].partuuid),

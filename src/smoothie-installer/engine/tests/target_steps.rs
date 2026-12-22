@@ -553,6 +553,8 @@ fn whole_disk() -> InstalledDisk {
         esp: EspPlace::Ours,
         kept: Vec::new(),
         shrink: None,
+        home: None,
+        starts_windows: false,
     }
 }
 

@@ -131,7 +131,7 @@ impl Install {
         self.put(boot_files::FALLBACK_LOADER_ON_ESP, b"loader");
         self.put(
             boot_files::LOADER_CONF,
-            boot_files::loader_conf(&EspPlace::Ours).as_bytes(),
+            boot_files::loader_conf(&EspPlace::Ours, false).as_bytes(),
         );
         if self.used {
             self.put(
@@ -414,6 +414,8 @@ fn disk() -> InstalledDisk {
         esp: EspPlace::Ours,
         kept: Vec::new(),
         shrink: None,
+        home: None,
+        starts_windows: false,
     }
 }
 

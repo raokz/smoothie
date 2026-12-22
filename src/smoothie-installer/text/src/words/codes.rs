@@ -253,6 +253,9 @@ pub(crate) fn change(change: &DiskChange) -> String {
         DiskChange::PartitionTableWritten { disk } => {
             format!("The partition table on {disk} was written.")
         }
+        DiskChange::PartitionDeleted { .. } => {
+            "A partition you chose to delete was deleted.".to_owned()
+        }
         DiskChange::PartitionCreated { .. } => "A partition for Smoothie was made.".to_owned(),
         DiskChange::PartitionShrunk {
             from_bytes,

@@ -2,6 +2,7 @@ mod account;
 mod confirm;
 mod control;
 mod disk;
+mod disk_extras;
 mod disk_option;
 mod finish;
 mod hello;

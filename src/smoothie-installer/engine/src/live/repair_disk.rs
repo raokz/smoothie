@@ -9,6 +9,7 @@ use smoothie_install_proto::FailureReason;
 use smoothie_install_proto::FoundSmoothie;
 use smoothie_install_proto::PartitionRole;
 use smoothie_install_proto::PlanBody;
+use smoothie_install_proto::PlanChoices;
 use smoothie_install_proto::PlannedPartition;
 
 use super::live_steps::LiveContext;
@@ -175,6 +176,7 @@ pub(super) async fn installed_disk(
         signature: None,
         lost: Vec::new(),
         beside: None,
+        choices: PlanChoices::default(),
     };
     let disk = InstalledDisk {
         disk_path: smoothie.view.path.clone(),
@@ -185,6 +187,8 @@ pub(super) async fn installed_disk(
         esp: EspPlace::Ours,
         kept,
         shrink: None,
+        home: None,
+        starts_windows: false,
     };
     Ok((disk, plan))
 }

@@ -144,7 +144,7 @@ impl Flow {
         let smoothie = format::bytes(self.planned_smoothie_bytes());
         let words = match self.planned() {
             Some(Planned::Shrink { name, .. }) => review::beside(&name, &smoothie),
-            Some(Planned::Free) => review::free(&smoothie),
+            Some(Planned::Free | Planned::Replace) => review::free(&smoothie),
             Some(Planned::Erase) | None => review::WHOLE.to_owned(),
         };
         if self.planned_encrypt() {

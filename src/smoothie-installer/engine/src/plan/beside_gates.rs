@@ -63,7 +63,6 @@ pub(super) fn disk_refusal(
     table_refusal(disk, ds)
         .or_else(|| survey.beside.refusal(&disk.view.path, None))
         .or_else(|| shared_id_refusal(ds, survey))
-        .or_else(|| bitlocker_refusal(ds))
         .or_else(|| dynamic_refusal(ds))
         .or_else(|| xbootldr_refusal(ds))
         .or_else(|| windows_refusal(ds))
@@ -103,15 +102,6 @@ fn shared_id_refusal(ds: &DiskSurvey, survey: &Survey) -> Option<Refusal> {
     (partuuid_repeats || disk_guid_repeats).then_some(Refusal::SharedId)
 }
 
-fn bitlocker_refusal(ds: &DiskSurvey) -> Option<Refusal> {
-    ds.parts
-        .iter()
-        .find(|part| part.contents == Contents::BitLocker)
-        .map(|part| Refusal::Bitlocker {
-            device: part.path.clone(),
-        })
-}
-
 fn dynamic_refusal(ds: &DiskSurvey) -> Option<Refusal> {
     ds.parts
         .iter()
@@ -143,7 +133,7 @@ fn linux_refusal(ds: &DiskSurvey) -> Option<Refusal> {
         .or_else(|| hibernate_location_refusal(ds))
 }
 
-fn part_unclean(part: &PartFacts) -> Option<Refusal> {
+pub(super) fn part_unclean(part: &PartFacts) -> Option<Refusal> {
     let device = part.path.clone();
     if part.contents == (Contents::Swap { hibernated: true }) {
         return Some(Refusal::LinuxHibernated { device });
@@ -217,7 +207,7 @@ pub(super) fn shrink_candidate(part: &PartFacts) -> bool {
             "ext2" | "ext3" | "ext4" | "btrfs" | "xfs" | "f2fs" => true,
             _ => false,
         },
-        Contents::Luks | Contents::LvmMember => true,
+        Contents::Luks | Contents::LvmMember | Contents::BitLocker => true,
         _ => false,
     }
 }
@@ -244,6 +234,11 @@ pub(super) fn shrink_judgement(
         Contents::Filesystem { fs, .. } => fs.as_str(),
         Contents::Luks => return Err(Refusal::CantShrinkEncrypted),
         Contents::LvmMember => return Err(Refusal::CantShrinkLvm),
+        Contents::BitLocker => {
+            return Err(Refusal::Bitlocker {
+                device: part.path.clone(),
+            });
+        }
         _ => return Err(cant_tell(&part.path)),
     };
     let floor = floor_of(disk, survey, state, part, fs)?;

@@ -49,7 +49,7 @@ const ROOT: &str = "@";
 const OLD_ROOT_PREFIX: &str = "@old-";
 const IMAGE_FILE: &str = "root.img";
 const LOCALE_GEN_LIST: &str = "/etc/locale.gen";
-const CARRIED: [&str; 18] = [
+const CARRIED: [&str; 19] = [
     "etc/hostname",
     "etc/hosts",
     "etc/machine-id",
@@ -60,6 +60,7 @@ const CARRIED: [&str; 18] = [
     "etc/adjtime",
     "etc/fstab",
     "etc/crypttab",
+    "etc/cryptsetup-keys.d",
     "etc/X11/xorg.conf.d/00-keyboard.conf",
     "etc/NetworkManager/system-connections",
     "etc/snapper/configs",

@@ -6,6 +6,8 @@ use smoothie_install_proto::PlanBody;
 use smoothie_install_proto::PlannedPartition;
 use smoothie_install_proto::PlannedShrink;
 
+use super::home_volume::HOME_MOUNT_POINT;
+use super::home_volume::HomePlace;
 use super::swap::SwapFile;
 use crate::steps::format::MAPPER_NAME;
 use crate::steps::nodes;
@@ -20,6 +22,7 @@ pub const ESP_OPTIONS: &str = "umask=0077,noauto,x-systemd.automount,x-systemd.i
 pub const BOOT_STATE_MOUNT_POINT: &str = "/var/lib/smoothie-boot";
 const NO_GPT_AUTO: [&str; 2] = ["systemd.gpt_auto=0", "rd.systemd.gpt_auto=0"];
 const QUIET_BOOT: [&str; 2] = ["quiet", "splash"];
+const HOME_FOLDER: &str = "home";
 const UNLOCK_OPTIONS: &str = "tries=0";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,6 +47,8 @@ pub struct InstalledDisk {
     pub esp: EspPlace,
     pub kept: Vec<GptEntry>,
     pub shrink: Option<PlannedShrink>,
+    pub home: Option<HomePlace>,
+    pub starts_windows: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -118,6 +123,8 @@ impl InstalledDisk {
                 .beside
                 .as_ref()
                 .and_then(|beside| beside.shrink.clone()),
+            home: HomePlace::of(plan),
+            starts_windows: plan.choices.starts_windows,
         })
     }
 
@@ -177,6 +184,10 @@ impl InstalledDisk {
         };
         let mut table = String::new();
         for subvolume in SUBVOLUMES {
+            if let (Some(home), HOME_FOLDER) = (&self.home, subvolume.mount_point) {
+                table.push_str(&home.fstab_line());
+                continue;
+            }
             writeln!(
                 table,
                 "{source}\t/{}\tbtrfs\t{MOUNT_OPTIONS},subvol={}\t0 0",
@@ -213,8 +224,12 @@ impl InstalledDisk {
 
 pub fn fstab_holds_every_line(fstab: &str, planned: &str) -> Result<(), String> {
     let present: Vec<Vec<&str>> = fstab.lines().map(fstab_fields).collect();
+    let home_is_elsewhere = present
+        .iter()
+        .any(|fields| fields.get(1) == Some(&HOME_MOUNT_POINT));
     match planned
         .lines()
+        .filter(|line| !(home_is_elsewhere && fstab_fields(line).get(1) == Some(&HOME_MOUNT_POINT)))
         .find(|line| !present.contains(&fstab_fields(line)))
     {
         Some(missing) => Err(format!("it lacks {missing:?}")),
@@ -273,6 +288,8 @@ mod tests {
             esp: EspPlace::Ours,
             kept: Vec::new(),
             shrink: None,
+            home: None,
+            starts_windows: false,
         }
     }
 

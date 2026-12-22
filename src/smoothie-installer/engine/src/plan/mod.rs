@@ -3,8 +3,10 @@ mod beside_names;
 mod beside_plan;
 mod beside_state;
 mod check_shrink;
+mod choices;
 mod fingerprint;
 mod fresh;
+mod manual;
 mod now;
 mod rejudge;
 mod whole_disk;
@@ -23,6 +25,7 @@ pub use whole_disk::plan_whole_disk;
 
 pub use beside_state::BesideState;
 pub use check_shrink::check_shrink_now;
+pub(crate) use choices::same_home_disk;
 pub use now::plan_now;
 pub use now::scan_machine;
 pub use rejudge::Rejudged;

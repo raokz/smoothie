@@ -1,6 +1,11 @@
+use smoothie_install_proto::HomeVolume;
 use smoothie_install_proto::MediumCheck;
+use smoothie_install_proto::Partition;
 use smoothie_install_proto::PartitionRole;
+use smoothie_install_proto::PlanBody;
+use smoothie_install_proto::PlannedHome;
 use smoothie_install_proto::Request;
+use smoothie_install_proto::SwapChoice;
 
 use super::labelled::labelled_field;
 use crate::app::flow::Flow;
@@ -50,6 +55,19 @@ pub(in crate::app) enum Planned {
         to_bytes: u64,
     },
     Free,
+    Replace,
+}
+
+fn lost_partitions(body: &PlanBody) -> Vec<Partition> {
+    let mut lost = body.lost.clone();
+    if let Some(PlannedHome {
+        volume: HomeVolume::WholeDisk { lost: on_home, .. },
+        ..
+    }) = &body.choices.home
+    {
+        lost.extend(on_home.iter().cloned());
+    }
+    lost
 }
 
 impl Flow {
@@ -83,7 +101,11 @@ impl Flow {
             return Some(Planned::Erase);
         };
         let Some(shrink) = &beside.shrink else {
-            return Some(Planned::Free);
+            return Some(if beside.deleted.is_empty() {
+                Planned::Free
+            } else {
+                Planned::Replace
+            });
         };
         let scanned = self
             .engine
@@ -197,6 +219,12 @@ impl Flow {
                 confirm::shrink_next(name),
                 confirm::shrink_verb(name),
             ),
+            Planned::Replace => (
+                confirm::replace(model),
+                confirm::REPLACE_SUB.to_owned(),
+                confirm::REPLACE_NEXT.to_owned(),
+                confirm::REPLACE_VERB.to_owned(),
+            ),
             Planned::Free => (
                 confirm::FREE.to_owned(),
                 confirm::FREE_SUB.to_owned(),
@@ -244,6 +272,7 @@ impl Flow {
             &format!("{} · {encrypted}", confirm::gets(&smoothie)),
             Tone::Plain,
         ));
+        rows.extend(self.choice_rows());
         if matches!(planned, Planned::Shrink { .. }) {
             rows.push(Row::text(confirm::POWER, Tone::Quiet));
         }
@@ -279,7 +308,7 @@ impl Flow {
         let Some(offered) = &self.engine.plan else {
             return Vec::new();
         };
-        let lost = &offered.plan.body.lost;
+        let lost = lost_partitions(&offered.plan.body);
         if lost.is_empty() {
             return Vec::new();
         }
@@ -307,6 +336,32 @@ impl Flow {
         }
         rows.push(Row::blank());
         rows
+    }
+
+    fn choice_rows(&self) -> Vec<Row> {
+        let Some(offered) = &self.engine.plan else {
+            return Vec::new();
+        };
+        let choices = &offered.plan.body.choices;
+        let home = choices.home.as_ref().map(|home| match &home.volume {
+            HomeVolume::WholeDisk { .. } => confirm::home_disk(&home.model),
+            HomeVolume::Kept { partition, .. } => {
+                confirm::home_kept(&words::contents_name(partition), &home.model)
+            }
+        });
+        let swap = match choices.swap {
+            SwapChoice::Auto => None,
+            SwapChoice::None => Some(confirm::SWAP_NONE.to_owned()),
+            SwapChoice::Size { bytes } => Some(confirm::swap(&format::bytes(bytes))),
+        };
+        let windows = choices
+            .starts_windows
+            .then(|| confirm::STARTS_WINDOWS.to_owned());
+        [home, swap, windows]
+            .into_iter()
+            .flatten()
+            .map(|line| Row::text(&line, Tone::Plain))
+            .collect()
     }
 
     fn word_row(&self, word: &str, verb: &str) -> Row {

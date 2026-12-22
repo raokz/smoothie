@@ -20,6 +20,7 @@ pub fn only_default_entry(bootctl_list_json: &str) -> Result<String, String> {
     let boot_entries: Vec<&ListedEntry> = listed
         .iter()
         .filter(|entry| BOOT_ENTRY_KINDS.contains(&entry.kind.as_str()))
+        .filter(|entry| loader_entry::smoothie_entry(&entry.id) != Some(SmoothieEntry::Windows))
         .collect();
     match boot_entries.as_slice() {
         [entry] if entry.is_default => Ok(entry.id.clone()),

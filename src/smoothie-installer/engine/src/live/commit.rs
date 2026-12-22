@@ -50,6 +50,7 @@ impl LiveSteps {
         };
         *self.journal.lock().await = None;
         *self.temporary_key.lock().await = None;
+        *self.home_key.lock().await = None;
         *self.session.lock().await = Some(Session {
             digest: install.plan.digest.clone(),
             chosen,
@@ -254,6 +255,7 @@ mod tests {
                         size_bytes: 1 << 30,
                         contents,
                         system: None,
+                        can_be_home: false,
                     })
                     .collect(),
                 whole: Availability::Available,

@@ -6,11 +6,13 @@ use smoothie_install_proto::DiskEffect;
 use smoothie_install_proto::ErrorCode;
 use smoothie_install_proto::FailureReason;
 use smoothie_install_proto::Secret;
+use smoothie_install_proto::SwapChoice;
 use tokio::fs;
 use tokio::task;
 
 use super::StepContext;
 use super::StepError;
+use super::TemporaryKey;
 use super::failure::erased_and_unfinished;
 use super::target::Account;
 use super::target::CopilotKey;
@@ -30,6 +32,8 @@ use super::target::account;
 use super::target::account::PasswdEntry;
 use super::target::entries;
 use super::target::failures;
+use super::target::home_volume;
+use super::target::mount_home;
 use super::target::swap;
 use super::target::system_files;
 use super::tool;
@@ -71,6 +75,7 @@ pub struct InstallAnswers {
     pub hardware_clock: HardwareClock,
     pub secure_boot_after_first_start: bool,
     pub state_seed: StateSeed,
+    pub swap: SwapChoice,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,14 +103,27 @@ pub async fn apply_answers<R: Runner, D: Devices>(
     if !files.is_regular_file(&zone_file).await? {
         return Err(refused("the time zone", &effect));
     }
-    let swap = swap_for_machine(target, &effect).await?;
+    remove_live_user(&context.runner, &files).await?;
+    mount_home(context, target, disk).await?;
+    let swap = match answers.swap {
+        SwapChoice::Auto => swap_for_machine(target, &effect).await?,
+        SwapChoice::None => None,
+        SwapChoice::Size { bytes } => Some(SwapFile { bytes }),
+    };
     files
         .place(system_entries(&files, disk, answers, swap).await?)
         .await?;
     let runner = &context.runner;
     let locale_gen = target.chrooted_write(LOCALE_GEN, &[], LOCALE_GEN_TIMEOUT);
     tool::succeeded(runner, &locale_gen, &effect).await?;
-    let user = create_user(runner, &files, &answers.account, chpasswd_input).await?;
+    let home_kept = disk.home.as_ref().is_some_and(|home| home.kept);
+    let user = create_user(
+        runner,
+        &files,
+        (&answers.account, home_kept),
+        chpasswd_input,
+    )
+    .await?;
     let home = answers.account.home();
     let zshrc = new_zshrc(&files, &home).await?;
     let first_login = FirstLogin {
@@ -116,13 +134,47 @@ pub async fn apply_answers<R: Runner, D: Devices>(
         copilot_key: answers.copilot_key.as_ref(),
         secure_boot_after_first_start: answers.secure_boot_after_first_start,
     };
-    files.place(first_login.entries()).await?;
-    files
-        .place(seed_entries(&answers.state_seed, &home, user, &effect).await?)
-        .await?;
+    let mut in_home = first_login.entries();
+    in_home.extend(seed_entries(&answers.state_seed, &home, user, &effect).await?);
+    if home_kept {
+        in_home = only_missing(&files, in_home).await?;
+    }
+    files.place(in_home).await?;
     let verify_fstab = target.chrooted(FINDMNT, &["--verify", "--tab-file", "/etc/fstab"], QUICK);
     tool::succeeded(runner, &verify_fstab, &effect).await?;
     Ok(Applied { user, swap })
+}
+
+pub async fn place_home_key(
+    target: &TargetSystem,
+    crypttab: String,
+    key: &TemporaryKey,
+) -> Result<(), StepError> {
+    let effect = erased_and_unfinished();
+    target
+        .files(&effect)
+        .place(home_volume::unlock_entries(
+            crypttab,
+            key.bytes().as_bytes(),
+        ))
+        .await
+}
+
+async fn only_missing(
+    files: &TargetFiles<'_>,
+    entries: Vec<TargetEntry>,
+) -> Result<Vec<TargetEntry>, StepError> {
+    let mut missing = Vec::new();
+    for entry in entries {
+        let overwrites = match &entry {
+            TargetEntry::Absent { .. } => true,
+            _ => files.status(entry.path()).await?.is_some(),
+        };
+        if !overwrites {
+            missing.push(entry);
+        }
+    }
+    Ok(missing)
 }
 
 async fn seed_entries(
@@ -232,11 +284,18 @@ async fn system_entries(
 async fn create_user<R: Runner>(
     runner: &R,
     files: &TargetFiles<'_>,
-    account: &Account,
+    who: (&Account, bool),
     chpasswd_input: Secret,
 ) -> Result<Owner, StepError> {
+    let (account, home_kept) = who;
     let target = files.system;
-    remove_live_user(runner, files).await?;
+    let kept_uid = if home_kept {
+        owner_of_kept_home(files, account)
+            .await?
+            .map(|uid| uid.to_string())
+    } else {
+        None
+    };
     let call = match passwd_entry(files, account).await? {
         Some(entry) if entry.owner.uid < FIRST_ORDINARY_UID => {
             return Err(refused("the account name", files.effect));
@@ -244,6 +303,9 @@ async fn create_user<R: Runner>(
         Some(_) => target.chrooted_write(USERMOD, &user_args(account), QUICK),
         None => {
             let mut args = vec!["--create-home"];
+            if let Some(uid) = &kept_uid {
+                args.extend(["--uid", uid.as_str()]);
+            }
             args.extend(user_args(account));
             target.chrooted_write(USERADD, &args, QUICK)
         }
@@ -265,7 +327,7 @@ async fn create_user<R: Runner>(
     let owned = home.is_some_and(|stat| {
         entries::is_directory(&stat)
             && stat.st_uid == entry.owner.uid
-            && stat.st_gid == entry.owner.gid
+            && (home_kept || stat.st_gid == entry.owner.gid)
     });
     if !owned {
         return Err(not_as_written(
@@ -274,6 +336,20 @@ async fn create_user<R: Runner>(
         ));
     }
     Ok(entry.owner)
+}
+
+async fn owner_of_kept_home(
+    files: &TargetFiles<'_>,
+    account: &Account,
+) -> Result<Option<u32>, StepError> {
+    let Some(stat) = files.status(&account.home()).await? else {
+        return Ok(None);
+    };
+    if entries::is_directory(&stat) && stat.st_uid >= FIRST_ORDINARY_UID {
+        Ok(Some(stat.st_uid))
+    } else {
+        Err(refused("the account name", files.effect))
+    }
 }
 
 async fn set_password<R: Runner>(

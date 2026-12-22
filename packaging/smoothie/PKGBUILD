@@ -24,7 +24,7 @@ options=(!debug !lto)
 
 _src=$SMOOTHIE_SRC/src
 _plugins=($(cd "$_src/hypr/plugins" && printf '%s\n' */Makefile | sed 's|/Makefile||'))
-_tools=(smoothie-gio-launch smoothie-mount smoothie-shell-send smoothie-nightlight)
+_tools=(smoothie-gio-launch smoothie-mount smoothie-shell-send smoothie-nightlight smoothie-windows-boot)
 
 build() {
   local p
@@ -94,7 +94,7 @@ package_smoothie-hypr-plugins() {
 }
 
 package_smoothie-tools() {
-  pkgdesc="Smoothie's small programs: night light, mounts, launching"
+  pkgdesc="Smoothie's small programs: night light, mounts, launching, starting Windows"
   depends=(glibc wayland glib2)
   local p
   for p in "${_tools[@]}"; do _project "$p"; done

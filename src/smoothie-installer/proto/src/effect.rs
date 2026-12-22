@@ -21,6 +21,9 @@ pub enum DiskChange {
     PartitionTableWritten {
         disk: String,
     },
+    PartitionDeleted {
+        partuuid: String,
+    },
     PartitionCreated {
         partuuid: String,
     },
