@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Refuses a commit whose message, author, committer or branch names an AI assistant (AGENTS.md).
+set -euo pipefail
+source "$(dirname "$0")/names"
+
+refuse() { echo "commit refused: $1 (AGENTS.md, \"Commits, branches and pull requests\")" >&2; exit 1; }
+
+# As git keeps it: without the diff `commit -v` shows, nor comment lines
+message=$(sed '/^# -* >8 -*$/,$d' "$1" | sed '/^#/d')
+! names_an_assistant "$message" || refuse "the message names an assistant"
+! names_an_assistant "$(git var GIT_AUTHOR_IDENT)" || refuse "the author is an assistant; set user.name and user.email"
+! names_an_assistant "$(git var GIT_COMMITTER_IDENT)" || refuse "the committer is an assistant; set user.name and user.email"
+! names_an_assistant "$(git symbolic-ref -q --short HEAD || true)" || refuse "the branch names an assistant; rename it with git branch -m"

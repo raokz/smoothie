@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Refuses to push a branch, a tag or a commit that names an AI assistant (AGENTS.md).
+set -euo pipefail
+source "$(dirname "$0")/names"
+
+refuse() { echo "push refused: $1 (AGENTS.md, \"Commits, branches and pull requests\")" >&2; exit 1; }
+
+while read -r _ local_sha remote_ref _; do
+  [[ $local_sha =~ ^0+$ ]] && continue   # deleting a branch is always allowed
+  ! names_an_assistant "$remote_ref" || refuse "$remote_ref names an assistant"
+  if [[ $(git cat-file -t "$local_sha") == tag ]]; then
+    ! names_an_assistant "$(git cat-file tag "$local_sha")" || refuse "the tag's message or author names an assistant"
+  fi
+  for commit in $(git rev-list "$local_sha" --not --remotes="$1"); do
+    ! names_an_assistant "$(git show -s --format='%an %ae %cn %ce %B' "$commit")" ||
+      refuse "commit ${commit:0:10} names an assistant"
+  done
+done

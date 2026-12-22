@@ -1,0 +1,2 @@
+# Sourced by the hooks: what may not appear in a commit, a branch or a tag (AGENTS.md).
+names_an_assistant() { grep -qiE 'claude|anthropic|co-authored-by:.*(copilot|chatgpt|openai|codex|gemini|cursor)' <<<"$1"; }

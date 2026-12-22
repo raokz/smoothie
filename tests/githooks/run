@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# The rules of .githooks, tried in a throwaway repository. No arguments, a few seconds.
+set -uo pipefail
+hooks=$(cd "$(dirname "$0")/../../.githooks" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+unset "${!GIT_AUTHOR_@}" "${!GIT_COMMITTER_@}"
+git init -q --bare "$work/remote"
+git init -q -b main "$work/repo"
+cd "$work/repo"
+git config user.name raokz; git config user.email raokz@example.com
+git config core.hooksPath "$hooks"; git remote add origin "$work/remote"
+
+failed=0
+check() { # accepts|refuses NAME COMMAND...
+  local want=$1 name=$2 got=accepts; shift 2
+  "$@" >/dev/null 2>&1 || got=refuses
+  if [[ $got == "$want" ]]; then echo "ok    $name"; else echo "FAIL  $name: $got"; failed=1; fi
+}
+commit() { git commit -q --allow-empty "$@"; }
+
+check accepts "a plain commit" commit -m "Fix the disk list"
+check refuses "a co-author trailer" commit -m "Fix" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+check refuses "a session link" commit -m "Fix" -m "https://claude.ai/code/session_1"
+check refuses "another assistant as co-author" commit -m "Fix" -m "Co-authored-by: Copilot <c@example.com>"
+check accepts "a person as co-author" commit -m "Fix" -m "Co-authored-by: Ana <ana@example.com>"
+check refuses "the assistant as author" commit -m "Fix" --author "Claude <noreply@anthropic.com>"
+check refuses "the assistant as committer" git -c user.name=Claude commit -q --allow-empty -m "Fix"
+git switch -q -c claude/fix
+check refuses "a commit on an assistant's branch" commit -m "Fix"
+git switch -q main
+check accepts "pushing a clean branch" git push -q origin main
+check refuses "pushing to an assistant's branch" git push -q origin main:claude/fix
+git switch -q -c feature/x; git commit -q --no-verify --allow-empty -m "Generated with Claude"
+check refuses "pushing a commit made around the hook" git push -q origin feature/x
+git switch -q main; git -c core.hooksPath=/dev/null tag -a v1 -m "by Claude"
+check refuses "pushing a tag that names it" git push -q origin v1
+git -c core.hooksPath=/dev/null push -q origin main:claude/old
+check accepts "deleting an old branch" git push -q origin :claude/old
+exit $failed
